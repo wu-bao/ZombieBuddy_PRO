@@ -1,0 +1,8 @@
+{
+  "version": "v2.3.4+v2.3.3",
+  "generated_at": "2026-12-09T12:47:09Z",
+  "files": {
+    "zbNative.dll": { "sha256": "c2ae9335e717ee24b2f4a40d1a3bf77f1519762a72a0459e766a2bbafc077f6c", "size": 5120, "url": "https://raw.githubusercontent.com/wu-bao/ZombieBuddy_PRO/zb-bin/zbNative.dll" },
+    "ZombieBuddy.jar": { "sha256": "eb79b9876332010733a8e0d7ce4fe0377846059a9e28859029e2a0fb449f6cf2", "size": 13254999, "url": "https://raw.githubusercontent.com/wu-bao/ZombieBuddy_PRO/zb-bin/ZombieBuddy.jar" }
+  }
+}
