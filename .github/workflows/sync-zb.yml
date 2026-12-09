@@ -1,0 +1,81 @@
+name: Sync ZombieBuddy
+
+on:
+  schedule:
+    # Daily at 04:00 UTC
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve latest assets from upstream
+        id: resolve
+        run: |
+          set -euo pipefail
+          curl -sSL -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/zed-0xff/ZombieBuddy/releases?per_page=50" -o releases.json
+          JAR=$(jq -c '[.[] | {tag: .tag_name, at: .published_at, a: (.assets[] | select(.name=="ZombieBuddy.jar"))}] | sort_by(.at) | reverse | .[0]' releases.json)
+          DLL=$(jq -c '[.[] | {tag: .tag_name, at: .published_at, a: (.assets[] | select(.name=="zbNative.dll"))}] | sort_by(.at) | reverse | .[0]' releases.json)
+          echo "jar_url=$(echo "$JAR" | jq -r .a.browser_download_url)" >> "$GITHUB_OUTPUT"
+          echo "jar_tag=$(echo "$JAR" | jq -r .tag)" >> "$GITHUB_OUTPUT"
+          echo "dll_url=$(echo "$DLL" | jq -r .a.browser_download_url)" >> "$GITHUB_OUTPUT"
+          echo "dll_tag=$(echo "$DLL" | jq -r .tag)" >> "$GITHUB_OUTPUT"
+
+      - name: Download binaries
+        run: |
+          set -euo pipefail
+          curl -sSL "${{ steps.resolve.outputs.dll_url }}" -o zbNative.dll
+          curl -sSL "${{ steps.resolve.outputs.jar_url }}" -o ZombieBuddy.jar
+          ls -l zbNative.dll ZombieBuddy.jar
+          sha256sum zbNative.dll ZombieBuddy.jar
+
+      - name: Write manifest
+        run: |
+          set -euo pipefail
+          DLL_SHA=$(sha256sum zbNative.dll | cut -d' ' -f1)
+          JAR_SHA=$(sha256sum ZombieBuddy.jar | cut -d' ' -f1)
+          DLL_SIZE=$(stat -c%s zbNative.dll)
+          JAR_SIZE=$(stat -c%s ZombieBuddy.jar)
+          BASE="https://github.com/${{ github.repository }}/releases/download/zb-latest"
+          cat > update.json <<EOF
+          {
+            "version": "${{ steps.resolve.outputs.jar_tag }}",
+            "generated_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "files": {
+              "zbNative.dll": { "sha256": "$DLL_SHA", "size": $DLL_SIZE, "url": "$BASE/zbNative.dll" },
+              "ZombieBuddy.jar": { "sha256": "$JAR_SHA", "size": $JAR_SIZE, "url": "$BASE/ZombieBuddy.jar" }
+            }
+          }
+          EOF
+          cat update.json
+
+      - name: Publish release (zb-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view zb-latest >/dev/null 2>&1 || \
+            gh release create zb-latest --title "ZombieBuddy latest" \
+              --notes "Auto-synced from zed-0xff/ZombieBuddy (MIT)."
+          gh release upload zb-latest zbNative.dll ZombieBuddy.jar update.json --clobber
+
+      - name: Commit manifest to repo
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.json
+          if git diff --cached --quiet; then
+            echo "manifest unchanged"
+          else
+            git commit -m "chore: sync ZombieBuddy manifest"
+            git push
+          fi

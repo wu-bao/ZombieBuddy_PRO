@@ -59,6 +59,20 @@ async function download() {
   }
 }
 
+async function update() {
+  const url = document.querySelector<HTMLInputElement>("#update-url")!.value.trim();
+  if (!url) {
+    log("请填写 update.json 地址");
+    return;
+  }
+  try {
+    const lines = await invoke<string[]>("sync_update", { manifestUrl: url });
+    logLines(["=== update ===", ...lines]);
+  } catch (err) {
+    log(`update failed:\n${String(err)}`);
+  }
+}
+
 async function launch() {
   try {
     log(await invoke<string>("launch"));
@@ -70,6 +84,7 @@ async function launch() {
 window.addEventListener("DOMContentLoaded", () => {
   document.querySelector("#btn-detect")!.addEventListener("click", detect);
   document.querySelector("#btn-download")!.addEventListener("click", download);
+  document.querySelector("#btn-update")!.addEventListener("click", update);
   document.querySelector("#btn-install")!.addEventListener("click", install);
   document.querySelector("#btn-uninstall")!.addEventListener("click", uninstall);
   document.querySelector("#btn-launch")!.addEventListener("click", launch);

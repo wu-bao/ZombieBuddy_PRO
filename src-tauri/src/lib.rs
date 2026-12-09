@@ -150,6 +150,16 @@ fn download_zb(base_url: String) -> Result<Vec<String>, String> {
     zb::download_files(&pz_path, &base_url)
 }
 
+/// Incrementally update the binaries from an `update.json` manifest.
+#[tauri::command]
+fn sync_update(manifest_url: String) -> Result<Vec<String>, String> {
+    let steam_path = steam::detect_steam_path()?;
+    let pz_path = steam::find_pz(&steam_path)?;
+    let (version, mut log) = zb::sync_from_manifest(&pz_path, &manifest_url)?;
+    log.insert(0, format!("version: {version}"));
+    Ok(log)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -161,7 +171,8 @@ pub fn run() {
             launch,
             open_zb_page,
             import_zb,
-            download_zb
+            download_zb,
+            sync_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

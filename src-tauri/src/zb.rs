@@ -1,7 +1,9 @@
 //! ZombieBuddy discovery, file installation, and install/uninstall orchestration.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
 use crate::config;
@@ -346,4 +348,111 @@ pub fn download_files(pz_path: &Path, base_url: &str) -> Result<Vec<String>, Str
         ));
     }
     Ok(log)
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Manifest {
+    pub version: String,
+    pub files: HashMap<String, ManifestFile>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ManifestFile {
+    pub sha256: String,
+    #[allow(dead_code)]
+    pub size: Option<u64>,
+    pub url: String,
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+/// Incrementally sync the two ZombieBuddy binaries from a manifest
+/// (`update.json`), downloading only the files whose sha256 differs.
+pub fn sync_from_manifest(
+    pz_path: &Path,
+    manifest_url: &str,
+) -> Result<(String, Vec<String>), String> {
+    let mut response = ureq::get(manifest_url)
+        .call()
+        .map_err(|e| format!("GET {manifest_url}: {e}"))?;
+    let text = response
+        .body_mut()
+        .with_config()
+        .limit(1024 * 1024)
+        .read_to_string()
+        .map_err(|e| format!("reading {manifest_url}: {e}"))?;
+    let manifest: Manifest = serde_json::from_str(&text)
+        .map_err(|e| format!("parsing manifest {manifest_url}: {e}"))?;
+
+    let mut log = Vec::new();
+    log.push(format!("manifest version: {}", manifest.version));
+
+    for name in ZB_FILES {
+        let Some(file) = manifest.files.get(name) else {
+            return Err(format!("manifest is missing {name}"));
+        };
+        let expected = file.sha256.to_ascii_lowercase();
+        let local = pz_path.join(name);
+
+        if local.is_file() {
+            if let Ok(bytes) = std::fs::read(&local) {
+                if sha256_hex(&bytes) == expected {
+                    log.push(format!("{name}: up to date"));
+                    continue;
+                }
+            }
+        }
+
+        let mut resp = ureq::get(&file.url)
+            .call()
+            .map_err(|e| format!("GET {}: {e}", file.url))?;
+        let bytes = resp
+            .body_mut()
+            .with_config()
+            .limit(MAX_DOWNLOAD_BYTES)
+            .read_to_vec()
+            .map_err(|e| format!("reading {}: {e}", file.url))?;
+
+        let actual = sha256_hex(&bytes);
+        if actual != expected {
+            return Err(format!(
+                "{name}: sha256 mismatch (expected {expected}, got {actual})"
+            ));
+        }
+
+        std::fs::write(&local, &bytes)
+            .map_err(|e| format!("writing {}: {e}", local.display()))?;
+        log.push(format!(
+            "{name}: updated ({} bytes, sha256={actual})",
+            bytes.len()
+        ));
+    }
+
+    Ok((manifest.version, log))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sha256_hex_matches_known_vector() {
+        assert_eq!(
+            sha256_hex(b""),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
+    }
+
+    #[test]
+    fn parses_manifest() {
+        let manifest: Manifest = serde_json::from_str(
+            r#"{"version":"v2.3.4","files":{"zbNative.dll":{"sha256":"AA","url":"https://x/dll"},"ZombieBuddy.jar":{"sha256":"BB","size":12,"url":"https://x/jar"}}}"#,
+        )
+        .unwrap();
+        assert_eq!(manifest.version, "v2.3.4");
+        assert_eq!(manifest.files["zbNative.dll"].sha256, "AA");
+        assert!(manifest.files.contains_key("ZombieBuddy.jar"));
+    }
 }
