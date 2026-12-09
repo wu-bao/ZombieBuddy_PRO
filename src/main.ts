@@ -45,6 +45,11 @@ async function uninstall() {
   }
 }
 
+function proxy(): string | null {
+  const value = document.querySelector<HTMLInputElement>("#proxy")!.value.trim();
+  return value ? value : null;
+}
+
 async function download() {
   const base = document.querySelector<HTMLInputElement>("#zb-url")!.value.trim();
   if (!base) {
@@ -52,7 +57,7 @@ async function download() {
     return;
   }
   try {
-    const lines = await invoke<string[]>("download_zb", { baseUrl: base });
+    const lines = await invoke<string[]>("download_zb", { baseUrl: base, proxy: proxy() });
     logLines(["=== download ===", ...lines]);
   } catch (err) {
     log(`download failed:\n${String(err)}`);
@@ -66,7 +71,7 @@ async function update() {
     return;
   }
   try {
-    const lines = await invoke<string[]>("sync_update", { manifestUrl: url });
+    const lines = await invoke<string[]>("sync_update", { manifestUrl: url, proxy: proxy() });
     logLines(["=== update ===", ...lines]);
   } catch (err) {
     log(`update failed:\n${String(err)}`);

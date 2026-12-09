@@ -144,18 +144,18 @@ fn import_zb() -> Result<String, String> {
 
 /// Download the two ZombieBuddy binaries from a self-hosted base URL.
 #[tauri::command]
-fn download_zb(base_url: String) -> Result<Vec<String>, String> {
+fn download_zb(base_url: String, proxy: Option<String>) -> Result<Vec<String>, String> {
     let steam_path = steam::detect_steam_path()?;
     let pz_path = steam::find_pz(&steam_path)?;
-    zb::download_files(&pz_path, &base_url)
+    zb::download_files(&pz_path, &base_url, proxy.as_deref())
 }
 
 /// Incrementally update the binaries from an `update.json` manifest.
 #[tauri::command]
-fn sync_update(manifest_url: String) -> Result<Vec<String>, String> {
+fn sync_update(manifest_url: String, proxy: Option<String>) -> Result<Vec<String>, String> {
     let steam_path = steam::detect_steam_path()?;
     let pz_path = steam::find_pz(&steam_path)?;
-    let (version, mut log) = zb::sync_from_manifest(&pz_path, &manifest_url)?;
+    let (version, mut log) = zb::sync_from_manifest(&pz_path, &manifest_url, proxy.as_deref())?;
     log.insert(0, format!("version: {version}"));
     Ok(log)
 }

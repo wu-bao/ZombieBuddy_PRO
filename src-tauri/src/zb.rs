@@ -306,13 +306,25 @@ pub fn launch(pz_path: &Path) -> Result<String, String> {
     Err("ProjectZomboid64.exe / .bat not found".into())
 }
 
+/// Prepend an optional proxy prefix (e.g. `https://gh-proxy.com`) to a URL.
+pub fn with_proxy(url: &str, proxy: Option<&str>) -> String {
+    match proxy.map(str::trim).filter(|p| !p.is_empty()) {
+        Some(prefix) => format!("{}/{}", prefix.trim_end_matches('/'), url),
+        None => url.to_string(),
+    }
+}
+
 /// Download `zbNative.dll` and `ZombieBuddy.jar` from `<base_url>/<file>` and
 /// write them into the game root. ZombieBuddy is MIT-licensed, so self-hosting
 /// the two binaries is allowed.
 ///
 /// Returns one log line per file, including its sha256 so a launcher can pin
 /// hashes later.
-pub fn download_files(pz_path: &Path, base_url: &str) -> Result<Vec<String>, String> {
+pub fn download_files(
+    pz_path: &Path,
+    base_url: &str,
+    proxy: Option<&str>,
+) -> Result<Vec<String>, String> {
     let base = base_url.trim().trim_end_matches('/');
     if base.is_empty() {
         return Err("download URL is empty".into());
@@ -320,7 +332,7 @@ pub fn download_files(pz_path: &Path, base_url: &str) -> Result<Vec<String>, Str
 
     let mut log = Vec::new();
     for file in ZB_FILES {
-        let url = format!("{base}/{file}");
+        let url = with_proxy(&format!("{base}/{file}"), proxy);
         let mut response = ureq::get(&url)
             .call()
             .map_err(|e| format!("GET {url}: {e}"))?;
@@ -373,8 +385,10 @@ fn sha256_hex(bytes: &[u8]) -> String {
 pub fn sync_from_manifest(
     pz_path: &Path,
     manifest_url: &str,
+    proxy: Option<&str>,
 ) -> Result<(String, Vec<String>), String> {
-    let mut response = ureq::get(manifest_url)
+    let manifest_url = with_proxy(manifest_url, proxy);
+    let mut response = ureq::get(&manifest_url)
         .call()
         .map_err(|e| format!("GET {manifest_url}: {e}"))?;
     let text = response
@@ -405,15 +419,16 @@ pub fn sync_from_manifest(
             }
         }
 
-        let mut resp = ureq::get(&file.url)
+        let file_url = with_proxy(&file.url, proxy);
+        let mut resp = ureq::get(&file_url)
             .call()
-            .map_err(|e| format!("GET {}: {e}", file.url))?;
+            .map_err(|e| format!("GET {file_url}: {e}"))?;
         let bytes = resp
             .body_mut()
             .with_config()
             .limit(MAX_DOWNLOAD_BYTES)
             .read_to_vec()
-            .map_err(|e| format!("reading {}: {e}", file.url))?;
+            .map_err(|e| format!("reading {file_url}: {e}"))?;
 
         let actual = sha256_hex(&bytes);
         if actual != expected {
@@ -442,6 +457,16 @@ mod tests {
         assert_eq!(
             sha256_hex(b""),
             "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
+    }
+
+    #[test]
+    fn proxy_prefixing() {
+        assert_eq!(with_proxy("https://a/b", None), "https://a/b");
+        assert_eq!(with_proxy("https://a/b", Some("")), "https://a/b");
+        assert_eq!(
+            with_proxy("https://a/b", Some("https://gh-proxy.com/")),
+            "https://gh-proxy.com/https://a/b"
         );
     }
 
