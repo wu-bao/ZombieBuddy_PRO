@@ -18,10 +18,18 @@ jobs:
 
       - name: Resolve latest assets from upstream
         id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           curl -sSL -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
             "https://api.github.com/repos/zed-0xff/ZombieBuddy/releases?per_page=50" -o releases.json
+          if ! jq -e 'type == "array"' releases.json >/dev/null; then
+            echo "unexpected API response:"
+            head -c 500 releases.json
+            exit 1
+          fi
           JAR=$(jq -c '[.[] | {tag: .tag_name, at: .published_at, a: (.assets[] | select(.name=="ZombieBuddy.jar"))}] | sort_by(.at) | reverse | .[0]' releases.json)
           DLL=$(jq -c '[.[] | {tag: .tag_name, at: .published_at, a: (.assets[] | select(.name=="zbNative.dll"))}] | sort_by(.at) | reverse | .[0]' releases.json)
           echo "jar_url=$(echo "$JAR" | jq -r .a.browser_download_url)" >> "$GITHUB_OUTPUT"
