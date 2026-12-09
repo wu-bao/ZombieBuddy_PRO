@@ -2,8 +2,8 @@ name: Sync ZombieBuddy
 
 on:
   schedule:
-    # Daily at 04:00 UTC
-    - cron: "0 4 * * *"
+    # Every 5 minutes (GitHub minimum interval; runs may be delayed at peak times)
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -29,7 +29,21 @@ jobs:
           echo "dll_url=$(echo "$DLL" | jq -r .a.browser_download_url)" >> "$GITHUB_OUTPUT"
           echo "dll_tag=$(echo "$DLL" | jq -r .tag)" >> "$GITHUB_OUTPUT"
 
+      - name: Check if sync needed
+        id: check
+        run: |
+          set -euo pipefail
+          LIVE="$(jq -r '.version // ""' update.json 2>/dev/null || echo "")"
+          WANT="${{ steps.resolve.outputs.jar_tag }}+${{ steps.resolve.outputs.dll_tag }}"
+          echo "live=$LIVE want=$WANT"
+          if [ -n "$LIVE" ] && [ "$LIVE" = "$WANT" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Download binaries
+        if: steps.check.outputs.skip == 'false'
         run: |
           set -euo pipefail
           curl -sSL "${{ steps.resolve.outputs.dll_url }}" -o zbNative.dll
@@ -38,6 +52,7 @@ jobs:
           sha256sum zbNative.dll ZombieBuddy.jar
 
       - name: Write manifest
+        if: steps.check.outputs.skip == 'false'
         run: |
           set -euo pipefail
           DLL_SHA=$(sha256sum zbNative.dll | cut -d' ' -f1)
@@ -47,7 +62,7 @@ jobs:
           BASE="https://github.com/${{ github.repository }}/releases/download/zb-latest"
           cat > update.json <<EOF
           {
-            "version": "${{ steps.resolve.outputs.jar_tag }}",
+            "version": "${{ steps.resolve.outputs.jar_tag }}+${{ steps.resolve.outputs.dll_tag }}",
             "generated_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
             "files": {
               "zbNative.dll": { "sha256": "$DLL_SHA", "size": $DLL_SIZE, "url": "$BASE/zbNative.dll" },
@@ -58,6 +73,7 @@ jobs:
           cat update.json
 
       - name: Publish release (zb-latest)
+        if: steps.check.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -68,6 +84,7 @@ jobs:
           gh release upload zb-latest zbNative.dll ZombieBuddy.jar update.json --clobber
 
       - name: Commit manifest to repo
+        if: steps.check.outputs.skip == 'false'
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
