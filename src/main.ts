@@ -324,8 +324,12 @@ function resetBrandSpin() {
 const GH_RELEASE_MANIFEST =
   "https://github.com/wu-bao/ZombieBuddy_PRO/releases/download/zb-latest/update.json";
 
+/** Primary source: public-read OSS bucket (oss-cn-beijing). */
+const OSS_MANIFEST = "https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/update-oss.json";
+
 /** Tried in order; first working manifest wins. */
 const MANIFEST_SOURCES: { url: string; proxy: string | null; label: string }[] = [
+  { url: OSS_MANIFEST, proxy: null, label: "阿里云 OSS" },
   { url: GH_RELEASE_MANIFEST, proxy: "https://ghfast.top", label: "ghfast.top" },
   { url: GH_RELEASE_MANIFEST, proxy: "https://gh-proxy.com", label: "gh-proxy.com" },
   {
