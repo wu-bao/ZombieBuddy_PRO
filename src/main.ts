@@ -327,10 +327,14 @@ const GH_RELEASE_MANIFEST =
 /** Primary source: public-read OSS bucket (oss-cn-beijing). */
 const OSS_MANIFEST = "https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/update-oss.json";
 
+/** Stable fallback mirror on the user's own VPS (slow but always reachable). */
+const VPS_MANIFEST = "http://38.95.75.2:8082/update-server.json";
+
 /** Tried in order; first working manifest wins. */
 const MANIFEST_SOURCES: { url: string; proxy: string | null; label: string }[] = [
   { url: OSS_MANIFEST, proxy: null, label: "阿里云 OSS" },
   { url: GH_RELEASE_MANIFEST, proxy: "https://ghfast.top", label: "ghfast.top" },
+  { url: VPS_MANIFEST, proxy: null, label: "自建镜像" },
   { url: GH_RELEASE_MANIFEST, proxy: "https://gh-proxy.com", label: "gh-proxy.com" },
   {
     url: "https://raw.githubusercontent.com/wu-bao/ZombieBuddy_PRO/zb-bin/update.json",
