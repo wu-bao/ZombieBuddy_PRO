@@ -326,23 +326,13 @@ const GH_RELEASE_MANIFEST =
 
 /** Tried in order; first working manifest wins. */
 const MANIFEST_SOURCES: { url: string; proxy: string | null; label: string }[] = [
-  {
-    url: "https://gitee.com/shinato/ZombieBuddy_PRO/raw/zb-bin/update.json",
-    proxy: null,
-    label: "gitee 直链",
-  },
-  {
-    url: "https://gitee.com/shinato/ZombieBuddy_PRO/releases/download/zb-latest/update.json",
-    proxy: null,
-    label: "gitee release",
-  },
+  { url: GH_RELEASE_MANIFEST, proxy: "https://ghfast.top", label: "ghfast.top" },
+  { url: GH_RELEASE_MANIFEST, proxy: "https://gh-proxy.com", label: "gh-proxy.com" },
   {
     url: "https://raw.githubusercontent.com/wu-bao/ZombieBuddy_PRO/zb-bin/update.json",
     proxy: null,
     label: "github raw",
   },
-  { url: GH_RELEASE_MANIFEST, proxy: "https://ghfast.top", label: "ghfast.top" },
-  { url: GH_RELEASE_MANIFEST, proxy: "https://gh-proxy.com", label: "gh-proxy.com" },
 ];
 interface DetectResultLite {
   pz_path: string | null;
