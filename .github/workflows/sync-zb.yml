@@ -5,6 +5,11 @@ on:
     # Every 5 minutes (GitHub minimum interval; runs may be delayed at peak times)
     - cron: "*/5 * * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: Re-publish even if the upstream version is unchanged
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -43,8 +48,9 @@ jobs:
           set -euo pipefail
           LIVE="$(jq -r '.version // ""' update.json 2>/dev/null || echo "")"
           WANT="${{ steps.resolve.outputs.jar_tag }}+${{ steps.resolve.outputs.dll_tag }}"
-          echo "live=$LIVE want=$WANT"
-          if [ -n "$LIVE" ] && [ "$LIVE" = "$WANT" ]; then
+          FORCE="${{ inputs.force || 'false' }}"
+          echo "live=$LIVE want=$WANT force=$FORCE"
+          if [ -n "$LIVE" ] && [ "$LIVE" = "$WANT" ] && [ "$FORCE" != "true" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
