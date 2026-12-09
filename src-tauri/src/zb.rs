@@ -484,7 +484,8 @@ fn fetch_whole(
 
     let mut bytes = Vec::with_capacity(total.unwrap_or(0) as usize);
     let mut received: u64 = 0;
-    read_into(&mut response, &mut bytes, &mut |n| {
+    let mut reader = response.body_mut().as_reader();
+    read_into(&mut reader, &mut bytes, &mut |n| {
         received += n as u64;
         progress(name, received, total);
     })
@@ -534,7 +535,8 @@ fn fetch_ranges(
                         ));
                     }
                     let mut part = Vec::with_capacity((end - start + 1) as usize);
-                    read_into(&mut response, &mut part, &mut |n| {
+                    let mut reader = response.body_mut().as_reader();
+                    read_into(&mut reader, &mut part, &mut |n| {
                         let received = done.fetch_add(n as u64, Ordering::Relaxed) + n as u64;
                         progress(name, received, Some(total));
                     })
