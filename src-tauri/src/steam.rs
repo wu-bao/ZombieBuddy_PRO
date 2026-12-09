@@ -53,31 +53,74 @@ pub fn detect_steam_path() -> Result<PathBuf, String> {
 
 /// Whether the Steam client process is currently running.
 ///
-/// Steam rewrites `localconfig.vdf` on exit, so launch options edited while it
-/// is open are silently lost — the launcher warns about this.
+/// Walks a Toolhelp process snapshot (~1ms) instead of spawning `tasklist`
+/// (~200ms). Steam rewrites `localconfig.vdf` on exit, so launch options
+/// edited while it is open are silently lost.
+#[cfg(windows)]
 pub fn steam_running() -> bool {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        let output = std::process::Command::new("tasklist")
-            .args(["/FI", "IMAGENAME eq steam.exe", "/NH"])
-            .creation_flags(CREATE_NO_WINDOW)
-            .output();
-        if let Ok(output) = output {
-            let text = String::from_utf8_lossy(&output.stdout).to_ascii_lowercase();
-            return text.contains("steam.exe");
+    use std::ffi::c_void;
+
+    #[repr(C)]
+    struct ProcessEntry32W {
+        dw_size: u32,
+        cnt_usage: u32,
+        th32_process_id: u32,
+        th32_default_heap_id: usize,
+        th32_module_id: u32,
+        cnt_threads: u32,
+        th32_parent_process_id: u32,
+        pc_pri_class_base: i32,
+        dw_flags: u32,
+        sz_exe_file: [u16; 260],
+    }
+
+    unsafe extern "system" {
+        fn CreateToolhelp32Snapshot(dw_flags: u32, th32_process_id: u32) -> *mut c_void;
+        fn Process32FirstW(snapshot: *mut c_void, entry: *mut ProcessEntry32W) -> i32;
+        fn Process32NextW(snapshot: *mut c_void, entry: *mut ProcessEntry32W) -> i32;
+        fn CloseHandle(handle: *mut c_void) -> i32;
+    }
+
+    const TH32CS_SNAPPROCESS: u32 = 0x0000_0002;
+    let invalid = usize::MAX as *mut c_void;
+
+    unsafe {
+        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snapshot == invalid || snapshot.is_null() {
+            return false;
         }
-        false
+
+        let mut entry: ProcessEntry32W = std::mem::zeroed();
+        entry.dw_size = std::mem::size_of::<ProcessEntry32W>() as u32;
+
+        let mut running = false;
+        let mut has_entry = Process32FirstW(snapshot, &mut entry) != 0;
+        while has_entry {
+            let len = entry
+                .sz_exe_file
+                .iter()
+                .position(|&c| c == 0)
+                .unwrap_or(entry.sz_exe_file.len());
+            let name = String::from_utf16_lossy(&entry.sz_exe_file[..len]);
+            if name.eq_ignore_ascii_case("steam.exe") {
+                running = true;
+                break;
+            }
+            has_entry = Process32NextW(snapshot, &mut entry) != 0;
+        }
+
+        CloseHandle(snapshot);
+        running
     }
-    #[cfg(not(windows))]
-    {
-        std::process::Command::new("pgrep")
-            .args(["-x", "steam"])
-            .output()
-            .map(|o| o.status.success())
-            .unwrap_or(false)
-    }
+}
+
+#[cfg(not(windows))]
+pub fn steam_running() -> bool {
+    std::process::Command::new("pgrep")
+        .args(["-x", "steam"])
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
 }
 
 /// All Steam library roots (the folders that contain `steamapps`).
@@ -96,17 +139,30 @@ pub fn library_paths(steam_path: &Path) -> Vec<PathBuf> {
 }
 
 /// Locate the Project Zomboid client install ("ProjectZomboid" folder).
+/// Every library is probed in parallel.
 pub fn find_pz(steam_path: &Path) -> Result<PathBuf, String> {
     let libs = library_paths(steam_path);
 
-    for lib in &libs {
-        let candidate = lib
-            .join("steamapps")
-            .join("common")
-            .join("ProjectZomboid");
-        if is_pz_dir(&candidate) {
-            return Ok(candidate);
-        }
+    let hit = std::thread::scope(|scope| {
+        let handles: Vec<_> = libs
+            .iter()
+            .map(|lib| {
+                scope.spawn(move || {
+                    let candidate = lib
+                        .join("steamapps")
+                        .join("common")
+                        .join("ProjectZomboid");
+                    is_pz_dir(&candidate).then_some(candidate)
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .find_map(|handle| handle.join().ok().flatten())
+    });
+
+    if let Some(path) = hit {
+        return Ok(path);
     }
 
     if let Some(from_registry) = registry_install_location(PZ_APP_ID) {

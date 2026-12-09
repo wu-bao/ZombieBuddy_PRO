@@ -1,363 +1,492 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { listen } from "@tauri-apps/api/event";
+import "@fontsource/bebas-neue/400.css";
 
 const appWindow = getCurrentWindow();
 
+/**
+ * Riot-style boot sequence: the head drops in huge and invisible, settles,
+ * glides left, and only after it lands does the wordmark appear on the right —
+ * first line the instant it lands, second line 200ms later, each one snapping
+ * in with no transition. The window stays transparent the whole time.
+ *
+ * SPEED > 1 stretches every beat so the sequence can be inspected frame by
+ * frame (debug knob).
+ */
+const SPLASH_SPEED = 1;
+
+// Beat lengths, ms at 1x.
+const DROP_MS = 640;
+const PAN_DELAY_MS = 640;
+const PAN_MS = 720;
+const PAN_END_MS = PAN_DELAY_MS + PAN_MS; // 1360
+const LINE1_MS = PAN_END_MS; // first line snaps in the moment the pan ends
+const LINE2_MS = LINE1_MS + 200; // second line 200ms later
+const HOLD_END_MS = 2400; // begin hand-off into the main surface
+
+let splashToken = 0;
+
+interface SplashNodes {
+  splash: HTMLElement;
+  lockup: HTMLElement;
+  icon: HTMLImageElement;
+  wordmark: HTMLElement;
+  line1: HTMLElement;
+  line2: HTMLElement;
+}
+
+/**
+ * Rebuild the splash subtree from a clean clone. Replaying after the window has
+ * been dragged around can leave paused WAAPI animations attached to the old
+ * nodes; replacing them guarantees a clean start (no in-place jitter).
+ */
+function rebuildSplash(): SplashNodes | null {
+  const old = document.getElementById("splash");
+  if (!old) return null;
+  const fresh = old.cloneNode(true) as HTMLElement;
+  fresh.hidden = false;
+  old.replaceWith(fresh);
+  return {
+    splash: fresh,
+    lockup: fresh.querySelector<HTMLElement>("#splash-lockup")!,
+    icon: fresh.querySelector<HTMLImageElement>("#splash-icon")!,
+    wordmark: fresh.querySelector<HTMLElement>("#splash-wordmark")!,
+    line1: fresh.querySelector<HTMLElement>("#word-line-1")!,
+    line2: fresh.querySelector<HTMLElement>("#word-line-2")!,
+  };
+}
+
+async function playSplash(): Promise<void> {
+  const token = ++splashToken;
+  const app = document.getElementById("app");
+  const nodes = rebuildSplash();
+  if (!app || !nodes) return;
+
+  const { splash, lockup, icon, wordmark, line1, line2 } = nodes;
+  const S = SPLASH_SPEED;
+
+  // cloneNode copies inline styles from the previous run
+  lockup.style.transform = "";
+  line1.style.opacity = "";
+  line2.style.opacity = "";
+  resetCredits();
+  resetBrandSpin();
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    splash.hidden = true;
+    app.hidden = false;
+    return;
+  }
+
+  app.hidden = true;
+  for (const el of [
+    app,
+    document.querySelector<HTMLElement>(".backdrop"),
+    document.getElementById("titlebar"),
+  ]) {
+    if (!el) continue;
+    for (const animation of el.getAnimations()) animation.cancel();
+    el.style.opacity = "";
+  }
+
+  // Land on a decoded bitmap, never on an empty image box.
+  try {
+    await icon.decode();
+  } catch {
+    // not fatal: the cached bitmap is still usable
+  }
+  // Measure the wordmark only after the web font is ready, otherwise the
+  // offset is computed from the fallback metrics and the lockup lands off-center.
+  try {
+    await document.fonts.ready;
+  } catch {
+    // keep going with fallback metrics
+  }
+  if (token !== splashToken) return;
+
+  // Shift the lockup right so the icon starts dead center; the pan then lands
+  // icon + wordmark as one centered group.
+  const gap = Number.parseFloat(getComputedStyle(lockup).columnGap) || 31;
+  const offset = (wordmark.offsetWidth + gap) / 2;
+  lockup.style.transform = `translateX(${offset}px)`;
+
+  // 1) drop: huge + invisible -> settled + visible, small overshoot.
+  // Every keyframe carries opacity: a missing value falls back to the CSS
+  // opacity (0) and would fade the icon back out at the end.
+  icon.animate(
+    [
+      { transform: "translateY(-8%) scale(4.4)", opacity: 0 },
+      { transform: "translateY(0) scale(0.965)", opacity: 1, offset: 0.72 },
+      { transform: "translateY(0) scale(1)", opacity: 1, offset: 1 },
+    ],
+    { duration: DROP_MS * S, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" },
+  );
+
+  // 2) glide left; the right side stays empty until the icon has landed
+  lockup.animate([{ transform: `translateX(${offset}px)` }, { transform: "translateX(0px)" }], {
+    duration: PAN_MS * S,
+    delay: PAN_DELAY_MS * S,
+    easing: "cubic-bezier(0.05, 0.7, 0.1, 1)",
+    fill: "forwards",
+  });
+
+  // 3) instant reveals: first line the moment the pan ends, second 200ms later
+  window.setTimeout(() => {
+    if (token === splashToken) line1.style.opacity = "1";
+  }, LINE1_MS * S);
+  window.setTimeout(() => {
+    if (token === splashToken) line2.style.opacity = "1";
+  }, LINE2_MS * S);
+
+  // 4) the main surface takes over the exact same lockup box in the same
+  //    frame, so the splash can be hidden instantly — the wordmark never
+  //    fades. Only the white sheet and the title bar fade in.
+  await new Promise<void>((resolve) => {
+    window.setTimeout(
+      () => {
+        if (token !== splashToken) {
+          resolve();
+          return;
+        }
+        app.hidden = false;
+        splash.hidden = true;
+
+        const layers = [document.querySelector<HTMLElement>(".backdrop"), document.getElementById("titlebar")];
+        const fades = layers
+          .filter((el): el is HTMLElement => el !== null)
+          .map((el) =>
+            el.animate([{ opacity: 0 }, { opacity: 1 }], {
+              duration: 340 * S,
+              easing: "cubic-bezier(0.2, 0, 0, 1)",
+              fill: "none",
+            }),
+          );
+        Promise.all(fades.map((animation) => animation.finished.catch(() => {}))).then(() => {
+          resolve();
+          window.setTimeout(() => {
+            if (token === splashToken) playCredits();
+          }, 140);
+        });
+      },
+      HOLD_END_MS * S,
+    );
+  });
+}
+
+let splashReplaying = false;
+
+async function replaySplash() {
+  if (splashReplaying) return;
+  splashReplaying = true;
+  try {
+    // Hide the main surface first, otherwise the credit line flashes while the
+    // window is being re-centred (80ms before the splash starts).
+    const app = document.getElementById("app");
+    if (app) app.hidden = true;
+    // Replay always happens from the centre of the screen: un-maximize if
+    // needed, then re-centre the window before the lockup starts.
+    try {
+      if (await appWindow.isMaximized()) await appWindow.unmaximize();
+    } catch {
+      // not fatal
+    }
+    try {
+      await appWindow.center();
+    } catch {
+      // not fatal
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, 80));
+    await playSplash();
+  } finally {
+    splashReplaying = false;
+  }
+}
+
 // ---------------------------------------------------------------------------
-// types mirroring the Rust side
+// author credits
 // ---------------------------------------------------------------------------
 
-interface DetectResult {
-  steam_path: string | null;
+const CREDIT_ENTER_EASING = "cubic-bezier(0.05, 0.7, 0.1, 1)"; // M3 emphasized-decelerate
+const CREDIT_BOUNCE_EASING = "cubic-bezier(0.34, 1.56, 0.64, 1)"; // back-out
+
+/** Split author names into single-letter spans (once, at boot). */
+function splitAuthors() {
+  for (const word of document.querySelectorAll<HTMLElement>("#credits .is-author")) {
+    if (word.dataset.split === "1") continue;
+    const text = word.textContent ?? "";
+    word.textContent = "";
+    for (const ch of text) {
+      const span = document.createElement("span");
+      span.className = "credit-char";
+      span.textContent = ch;
+      word.appendChild(span);
+    }
+    word.dataset.split = "1";
+  }
+}
+
+function resetCredits() {
+  for (const word of document.querySelectorAll<HTMLElement>("#credits .credit-word")) {
+    for (const animation of word.getAnimations()) animation.cancel();
+    word.style.opacity = "";
+    word.style.color = "";
+    word.style.transform = "";
+  }
+  for (const ch of document.querySelectorAll<HTMLElement>("#credits .credit-char")) {
+    for (const animation of ch.getAnimations()) animation.cancel();
+    ch.style.color = "";
+    ch.style.transform = "";
+  }
+}
+
+/**
+ * "By Shinato & zed-0xff" — each word drops in from a large scale, then every
+ * letter of the two author names bounces and turns green, one after another.
+ */
+function playCredits() {
+  const words = Array.from(document.querySelectorAll<HTMLElement>("#credits .credit-word"));
+  if (words.length === 0) return;
+
+  const ENTER_STEP = 120;
+  const ENTER_MS = 420;
+  const CHAR_STEP = 42;
+  const text = getComputedStyle(document.documentElement);
+
+  words.forEach((word, index) => {
+    word.animate(
+      [
+        { opacity: 0, transform: "scale(2.1)" },
+        { opacity: 1, transform: "scale(1)" },
+      ],
+      {
+        duration: ENTER_MS,
+        delay: index * ENTER_STEP,
+        easing: CREDIT_ENTER_EASING,
+        fill: "both",
+      },
+    );
+  });
+
+  const muted = text.getPropertyValue("--ink-dim").trim() || "#6b7078";
+  const green = text.getPropertyValue("--green").trim() || "#2f8f3c";
+
+  // Each author name lights up letter by letter as soon as *that* word has
+  // landed — it does not wait for "&" or the other name to finish entering.
+  words.forEach((word, wordIndex) => {
+    if (!word.classList.contains("is-author")) return;
+    const wordEnd = wordIndex * ENTER_STEP + ENTER_MS;
+    const chars = Array.from(word.querySelectorAll<HTMLElement>(".credit-char"));
+    chars.forEach((ch, index) => {
+      ch.animate(
+        [
+          { color: muted, transform: "translateY(0)" },
+          { color: green, transform: "translateY(-3.5px)", offset: 0.4 },
+          { color: green, transform: "translateY(0)" },
+        ],
+        {
+          duration: 320,
+          delay: wordEnd + 80 + index * CHAR_STEP,
+          easing: CREDIT_BOUNCE_EASING,
+          fill: "both",
+        },
+      );
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// brand easter egg: click the lockup, the head spins one full turn
+// ---------------------------------------------------------------------------
+
+let brandSpin = 0;
+
+function bindBrandSpin() {
+  const brand = document.getElementById("brand-lockup");
+  const icon = document.querySelector<HTMLImageElement>(".brand-icon");
+  if (!brand || !icon) return;
+  brand.addEventListener("click", () => {
+    brandSpin += 360;
+    icon.style.transform = `rotate(${brandSpin}deg)`;
+  });
+}
+
+function resetBrandSpin() {
+  brandSpin = 0;
+  const icon = document.querySelector<HTMLImageElement>(".brand-icon");
+  if (icon) icon.style.transform = "";
+}
+
+// ---------------------------------------------------------------------------
+// silent background work: library scan + ZombieBuddy sync
+// ---------------------------------------------------------------------------
+
+const GH_RELEASE_MANIFEST =
+  "https://github.com/wu-bao/ZombieBuddy_PRO/releases/download/zb-latest/update.json";
+
+/** Tried in order; first working manifest wins. */
+const MANIFEST_SOURCES: { url: string; proxy: string | null; label: string }[] = [
+  {
+    url: "https://gitee.com/shinato/ZombieBuddy_PRO/raw/zb-bin/update.json",
+    proxy: null,
+    label: "gitee 直链",
+  },
+  {
+    url: "https://gitee.com/shinato/ZombieBuddy_PRO/releases/download/zb-latest/update.json",
+    proxy: null,
+    label: "gitee release",
+  },
+  {
+    url: "https://raw.githubusercontent.com/wu-bao/ZombieBuddy_PRO/zb-bin/update.json",
+    proxy: null,
+    label: "github raw",
+  },
+  { url: GH_RELEASE_MANIFEST, proxy: "https://ghfast.top", label: "ghfast.top" },
+  { url: GH_RELEASE_MANIFEST, proxy: "https://gh-proxy.com", label: "gh-proxy.com" },
+];
+interface DetectResultLite {
   pz_path: string | null;
-  zb_libs: string | null;
-  files_installed: string[];
-  json_patched: boolean;
-  bat_patched: boolean;
-  steam_patched: boolean;
-  steam_running: boolean;
-  steam_launch_options: string | null;
   errors: string[];
 }
 
-interface InstallReport {
-  copied: boolean;
-  json_changed: boolean;
-  bat_changed: boolean;
-  steam_changed: boolean;
-  log: string[];
+interface ZbProgress {
+  file: string;
+  received: number;
+  total: number | null;
 }
 
-type Level = "info" | "ok" | "warn" | "err" | "head";
-type ProxyChoice = "auto" | "gh-proxy" | "githubproxy" | "none";
+const progressMap = new Map<string, { received: number; total: number }>();
 
-const PROXIES = ["https://gh-proxy.com", "https://githubproxy.cc"];
-
-// ---------------------------------------------------------------------------
-// DOM helpers
-// ---------------------------------------------------------------------------
-
-function $<T extends Element = HTMLElement>(selector: string): T {
-  const el = document.querySelector(selector);
-  if (!el) throw new Error(`missing element: ${selector}`);
-  return el as T;
+function setScan(ms: number, path: string | null) {
+  const el = document.getElementById("dbg-scan");
+  if (!el) return;
+  el.textContent = ms >= 0 ? `${ms} ms` : "失败";
+  el.title = path ?? "";
 }
 
-const logEl = $<HTMLPreElement>("#log");
-const logEmpty = $("#log-empty");
-
-// ---------------------------------------------------------------------------
-// log
-// ---------------------------------------------------------------------------
-
-function classify(line: string): Level {
-  const s = line.toLowerCase();
-  if (/(skipped|warning|not patched|was not)/.test(s)) return "warn";
-  if (/(error|failed|mismatch|denied|missing|not found|cannot|unavailable)/.test(s)) return "err";
-  if (/(patched|updated|copied|started|imported|up to date|opened|already|not needed|version:)/.test(s))
-    return "ok";
-  return "info";
+function setZb(text: string) {
+  const el = document.getElementById("dbg-zb");
+  if (el) el.textContent = text;
 }
 
-function appendLog(lines: string | string[], level?: Level) {
-  const list = Array.isArray(lines) ? lines : [lines];
-  for (const line of list) {
-    const span = document.createElement("span");
-    span.className = `log-line l-${level ?? classify(line)}`;
-    span.textContent = line;
-    logEl.appendChild(span);
-    logEl.appendChild(document.createTextNode("\n"));
-  }
-  logEmpty.classList.toggle("hidden", logEl.childNodes.length > 0);
-  logEl.scrollTop = logEl.scrollHeight;
+function setSource(label: string) {
+  const el = document.getElementById("dbg-source");
+  if (el) el.textContent = label;
 }
 
-function section(title: string) {
-  const ts = new Date().toLocaleTimeString("zh-CN", { hour12: false });
-  appendLog(`\n── ${title} · ${ts} ──`, "head");
+function setFill(pct: number) {
+  const el = document.getElementById("dbg-fill");
+  if (el) el.style.width = `${Math.max(0, Math.min(100, pct))}%`;
 }
 
-// ---------------------------------------------------------------------------
-// busy guard: one long task at a time, all buttons disabled while running
-// ---------------------------------------------------------------------------
+async function bindProgress() {
+  await listen<ZbProgress>("zb-progress", (event) => {
+    const { file, received, total } = event.payload;
+    progressMap.set(file, { received, total: total ?? 0 });
 
-let busy = false;
-
-function actionButtons(): HTMLButtonElement[] {
-  return Array.from(document.querySelectorAll<HTMLButtonElement>("button.btn"));
+    let got = 0;
+    let all = 0;
+    for (const item of progressMap.values()) {
+      got += item.received;
+      all += item.total;
+    }
+    const pct = all > 0 ? (got / all) * 100 : 0;
+    setFill(pct);
+    setZb(`下载中 ${Math.round(pct)}%`);
+  });
 }
 
-function setBusy(on: boolean) {
-  busy = on;
-  $("#busybar").hidden = !on;
-  document.body.classList.toggle("busy", on);
-  for (const button of actionButtons()) button.disabled = on;
-}
-
-async function task(label: string, fn: () => Promise<void>) {
-  if (busy) return;
-  section(label);
-  setBusy(true);
-  const started = performance.now();
-  let ok = true;
-  try {
-    await fn();
-  } catch (err) {
-    ok = false;
-    appendLog(String(err), "err");
-  } finally {
-    const ms = Math.round(performance.now() - started);
-    appendLog(`[${label}] ${ok ? "完成" : "失败"} · ${ms} ms`, ok ? "ok" : "err");
-    setBusy(false);
-  }
-}
-
-// ---------------------------------------------------------------------------
-// proxy fallback
-// ---------------------------------------------------------------------------
-
-function proxyChain(): (string | null)[] {
-  const choice = ($<HTMLSelectElement>("#proxy").value || "auto") as ProxyChoice;
-  switch (choice) {
-    case "gh-proxy":
-      return [PROXIES[0]];
-    case "githubproxy":
-      return [PROXIES[1]];
-    case "none":
-      return [null];
-    default:
-      return [...PROXIES, null];
-  }
-}
-
-async function withProxyFallback<T>(fn: (proxy: string | null) => Promise<T>): Promise<T> {
-  let lastErr: unknown;
-  for (const proxy of proxyChain()) {
+async function syncZb(): Promise<string[]> {
+  let lastError: unknown;
+  for (const source of MANIFEST_SOURCES) {
+    setSource(source.label);
     try {
-      if (proxy) appendLog(`→ 尝试代理 ${proxy}`, "info");
-      return await fn(proxy);
-    } catch (err) {
-      lastErr = err;
-      appendLog(proxy ? `代理 ${proxy} 失败：${err}` : `直连失败：${err}`, "warn");
+      return await invoke<string[]>("sync_update", {
+        manifestUrl: source.url,
+        proxy: source.proxy,
+      });
+    } catch (error) {
+      lastError = error;
     }
   }
-  throw new Error(lastErr instanceof Error ? lastErr.message : String(lastErr));
+  throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
-// ---------------------------------------------------------------------------
-// status rendering
-// ---------------------------------------------------------------------------
-
-function setBadge(key: string, on: boolean) {
-  const badge = document.querySelector<HTMLElement>(`.badge[data-key="${key}"]`);
-  if (!badge) return;
-  badge.classList.toggle("on", on);
-}
-
-/** Keep the drive and the tail (folder name) visible; elide the middle. */
-function shortenPath(path: string, max = 40): string {
-  if (path.length <= max) return path;
-  const tailLen = Math.floor(max * 0.62);
-  let head = path.slice(0, max - tailLen - 1);
-  if (head.endsWith("\\")) head = head.slice(0, -1);
-  let tail = path.slice(-tailLen);
-  // Start the tail on a separator so the ellipsis never cuts a folder name.
-  const sep = tail.indexOf("\\");
-  if (sep > 0) tail = tail.slice(sep);
-  return `${head}\\…${tail}`;
-}
-
-function renderStatus(result: DetectResult) {
-  const pzPath = $("#pz-path");
-  if (result.pz_path) {
-    pzPath.textContent = shortenPath(result.pz_path);
-    pzPath.title = result.pz_path;
-  } else {
-    pzPath.textContent = "未找到游戏目录";
-    pzPath.title = result.errors.join("\n");
-  }
-
-  const steamSub = $("#steam-path");
-  steamSub.classList.toggle("err", !result.steam_path && result.errors.length > 0);
-  if (result.steam_path) {
-    steamSub.textContent = `Steam: ${shortenPath(result.steam_path, 46)}`;
-    steamSub.title = result.steam_path;
-  } else {
-    steamSub.textContent = result.errors[0] ?? "";
-    steamSub.title = result.errors.join("\n");
-  }
-
-  const count = result.files_installed.length;
-  const fileBox = $("#zb-files");
-  fileBox.replaceChildren();
-  const dot = document.createElement("span");
-  dot.className = `dot ${count === 2 ? "dot-ok" : count > 0 ? "dot-warn" : "dot-idle"}`;
-  const text = document.createElement("span");
-  text.className = "ov-text";
-  text.textContent = count === 2 ? "已就位（2/2）" : count === 0 ? "未安装" : `不完整（${count}/2）`;
-  fileBox.append(dot, text);
-
-  const libs = $("#zb-libs");
-  if (result.zb_libs) {
-    libs.textContent = `工坊源：${shortenPath(result.zb_libs)}`;
-    libs.title = result.zb_libs;
-  } else {
-    libs.textContent = "工坊源未找到 · 可直接从 GitHub 下载";
-    libs.title = "";
-  }
-
-  setBadge("json", result.json_patched);
-  setBadge("bat", result.bat_patched);
-  setBadge("steam", result.steam_patched);
-
-  const patched = [result.json_patched, result.bat_patched, result.steam_patched].filter(Boolean).length;
-  const hint = $("#inject-hint");
-  hint.classList.toggle("warn", result.steam_running);
-  if (result.steam_running) {
-    hint.textContent = "Steam 正在运行 · 启动项退出时会被回写";
-  } else {
-    hint.textContent =
-      patched === 3 ? "三路均已注入" : patched === 0 ? "未注入任何启动路径" : `${patched}/3 路已注入`;
-  }
-
-  $<HTMLInputElement>("#steam-options").value = result.steam_launch_options ?? "—";
-}
-
-async function refreshDetect(verbose: boolean): Promise<DetectResult | undefined> {
-  try {
-    const result = await invoke<DetectResult>("detect");
-    renderStatus(result);
-    if (verbose) {
-      if (result.errors.length > 0) appendLog(result.errors, "warn");
-      else appendLog("环境检测完成。", "ok");
-    }
+/** Scan and download start together, both silent. */
+async function runBackgroundWork() {
+  const scanStarted = performance.now();
+  const scan = invoke<DetectResultLite>("detect").then((result) => {
+    setScan(Math.round(performance.now() - scanStarted), result.pz_path);
     return result;
-  } catch (err) {
-    appendLog(`检测失败：${err}`, "err");
-    return undefined;
-  }
+  });
+
+  const sync = (async () => {
+    setZb("检查更新…");
+    try {
+      const lines = await syncZb();
+      const version = lines.find((line) => line.startsWith("version: "));
+      setFill(100);
+      setZb(version ? `就绪 ${version.replace("version: ", "")}` : "就绪");
+    } catch {
+      setFill(0);
+      setZb("获取失败");
+    }
+  })();
+
+  await Promise.allSettled([scan, sync]);
 }
 
-// ---------------------------------------------------------------------------
-// actions
-// ---------------------------------------------------------------------------
-
-function targets(): string[] {
-  const picked: string[] = [];
-  if ($<HTMLInputElement>("#t-json").checked) picked.push("json");
-  if ($<HTMLInputElement>("#t-bat").checked) picked.push("bat");
-  if ($<HTMLInputElement>("#t-steam").checked) picked.push("steam");
-  return picked;
-}
-
-async function doInstall() {
-  const picked = targets();
-  appendLog(`注入目标：${picked.length > 0 ? picked.join(", ") : "（无，仅复制文件）"}`);
-  const report = await invoke<InstallReport>("install", { targets: picked });
-  appendLog(report.log);
-  await refreshDetect(false);
-}
-
-async function doUninstall() {
-  if (
-    !confirm(
-      "确定卸载？\n\n将删除游戏根目录的 zbNative.dll / ZombieBuddy.jar，并清除 JSON / BAT / Steam 三处注入。",
-    )
-  ) {
-    appendLog("已取消卸载。", "warn");
-    return;
-  }
-  const report = await invoke<InstallReport>("uninstall");
-  appendLog(report.log);
-  await refreshDetect(false);
-}
-
-async function doUpdate() {
-  const url = $<HTMLInputElement>("#update-url").value.trim();
-  if (!url) {
-    appendLog("请先在高级设置里填写更新清单 URL。", "warn");
-    return;
-  }
-  const lines = await withProxyFallback((proxy) =>
-    invoke<string[]>("sync_update", { manifestUrl: url, proxy }),
-  );
-  appendLog(lines);
-  await refreshDetect(false);
-}
-
-async function doDownload() {
-  const base = $<HTMLInputElement>("#zb-url").value.trim();
-  if (!base) {
-    appendLog("请先在高级设置里填写自建下载基址。", "warn");
-    return;
-  }
-  const lines = await withProxyFallback((proxy) =>
-    invoke<string[]>("download_zb", { baseUrl: base, proxy }),
-  );
-  appendLog(lines);
-  await refreshDetect(false);
-}
-
-async function doLaunch() {
-  appendLog(await invoke<string>("launch"), "ok");
-}
-
-async function doImport() {
-  appendLog(await invoke<string>("import_zb"));
-  await refreshDetect(false);
-}
-
-async function doOpenWorkshop() {
-  appendLog(await invoke<string>("open_zb_page"));
-}
-
-// ---------------------------------------------------------------------------
-// log tools
-// ---------------------------------------------------------------------------
-
-async function copyLog() {
-  const text = logEl.innerText;
-  if (!text.trim()) {
-    appendLog("日志为空，没有可复制的内容。", "warn");
-    return;
-  }
+async function deleteAndRedownload() {
+  setZb("删除中…");
+  setFill(0);
+  progressMap.clear();
   try {
-    await navigator.clipboard.writeText(text);
-    appendLog("日志已复制到剪贴板。", "ok");
+    await invoke<string[]>("delete_zb");
+    setZb("重新下载…");
+    const lines = await syncZb();
+    const version = lines.find((line) => line.startsWith("version: "));
+    setFill(100);
+    setZb(version ? `就绪 ${version.replace("version: ", "")}` : "就绪");
   } catch {
-    const area = document.createElement("textarea");
-    area.value = text;
-    document.body.appendChild(area);
-    area.select();
-    document.execCommand("copy");
-    area.remove();
-    appendLog("日志已复制到剪贴板。", "ok");
+    setZb("重下失败");
   }
 }
 
-function clearLog() {
-  logEl.replaceChildren();
-  logEmpty.classList.remove("hidden");
-}
+// ---------------------------------------------------------------------------
+// window chrome
+// ---------------------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
-// title bar
-// ---------------------------------------------------------------------------
+let windowDragging = false;
+
+/** Drop the shadow gutter and rounding when the window is maximized. */
+async function syncWindowShape() {
+  try {
+    document.body.classList.toggle("maximized", await appWindow.isMaximized());
+  } catch {
+    // ignore: the class simply stays as-is
+  }
+}
 
 function bindTitlebar() {
-  const titlebar = $("#titlebar");
+  const titlebar = document.getElementById("titlebar");
 
-  titlebar.addEventListener("mousedown", async (event) => {
+  titlebar?.addEventListener("mousedown", async (event) => {
     if (event.button !== 0) return;
     if ((event.target as HTMLElement).closest("button")) return;
+    // Re-entering the OS move loop (a second startDragging before the first
+    // one returns) is what makes the window jitter in place after a few drags.
+    if (windowDragging) return;
+    windowDragging = true;
     try {
       await appWindow.startDragging();
     } catch (err) {
       console.error("startDragging failed:", err);
+    } finally {
+      windowDragging = false;
     }
   });
 
-  titlebar.addEventListener("dblclick", async (event) => {
+  titlebar?.addEventListener("dblclick", async (event) => {
     if ((event.target as HTMLElement).closest("button")) return;
     try {
       await appWindow.toggleMaximize();
@@ -366,61 +495,29 @@ function bindTitlebar() {
     }
   });
 
-  $("#win-min").addEventListener("click", () => void appWindow.minimize());
-  $("#win-max").addEventListener("click", () => void appWindow.toggleMaximize());
-  $("#win-close").addEventListener("click", () => void appWindow.close());
+  document
+    .getElementById("win-min")
+    ?.addEventListener("click", () => void appWindow.minimize());
+  document
+    .getElementById("win-max")
+    ?.addEventListener("click", () => void appWindow.toggleMaximize());
+  document
+    .getElementById("win-close")
+    ?.addEventListener("click", () => void appWindow.close());
 }
 
 // ---------------------------------------------------------------------------
 // boot
 // ---------------------------------------------------------------------------
 
-function bindProxyHint() {
-  const labels: Record<ProxyChoice, string> = {
-    auto: "自动",
-    "gh-proxy": "gh-proxy.com",
-    githubproxy: "githubproxy.cc",
-    none: "直连",
-  };
-  const select = $<HTMLSelectElement>("#proxy");
-  const hint = $("#proxy-hint");
-
-  const saved = localStorage.getItem("zb.proxy");
-  if (saved && saved in labels) select.value = saved;
-
-  const sync = () => (hint.textContent = labels[select.value as ProxyChoice] ?? "自动");
-  select.addEventListener("change", () => {
-    localStorage.setItem("zb.proxy", select.value);
-    sync();
-  });
-  sync();
-}
-
-/** Restore a text field from localStorage and save it on every edit. */
-function persistInput(id: string, key: string) {
-  const el = $<HTMLInputElement>(`#${id}`);
-  const saved = localStorage.getItem(key);
-  if (saved !== null) el.value = saved;
-  el.addEventListener("input", () => localStorage.setItem(key, el.value));
-}
-
 window.addEventListener("DOMContentLoaded", () => {
   bindTitlebar();
-  bindProxyHint();
-  persistInput("update-url", "zb.updateUrl");
-  persistInput("zb-url", "zb.baseUrl");
-
-  $("#btn-detect").addEventListener("click", () => void task("重新检测", () => refreshDetect(true).then(() => undefined)));
-  $("#btn-install").addEventListener("click", () => void task("安装 / 修复", doInstall));
-  $("#btn-uninstall").addEventListener("click", () => void task("卸载", doUninstall));
-  $("#btn-update").addEventListener("click", () => void task("检查更新", doUpdate));
-  $("#btn-launch").addEventListener("click", () => void task("启动游戏", doLaunch));
-  $("#btn-download").addEventListener("click", () => void task("从基址下载", doDownload));
-  $("#btn-import").addEventListener("click", () => void task("从创意工坊导入", doImport));
-  $("#btn-workshop").addEventListener("click", () => void task("打开创意工坊", doOpenWorkshop));
-  $("#btn-copy-log").addEventListener("click", () => void copyLog());
-  $("#btn-clear-log").addEventListener("click", clearLog);
-
-  appendLog("ZombieBuddy_PRO 启动器已就绪，正在检测环境…", "info");
-  void task("初始检测", () => refreshDetect(true).then(() => undefined));
+  splitAuthors();
+  bindBrandSpin();
+  document.getElementById("btn-replay")?.addEventListener("click", () => void replaySplash());
+  document.getElementById("btn-del")?.addEventListener("click", () => void deleteAndRedownload());
+  void syncWindowShape();
+  void appWindow.onResized(() => void syncWindowShape());
+  void playSplash();
+  void bindProgress().then(runBackgroundWork);
 });

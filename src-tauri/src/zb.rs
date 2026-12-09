@@ -1,6 +1,7 @@
 //! ZombieBuddy discovery, file installation, and install/uninstall orchestration.
 
 use std::collections::HashMap;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -417,12 +418,168 @@ fn sha256_hex(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
+/// `(file_name, bytes_received, total_bytes_if_known)`
+pub type ProgressFn<'a> = dyn Fn(&str, u64, Option<u64>) + Sync + 'a;
+
+/// Stream one file into memory, reporting progress as it arrives.
+fn fetch_with_progress(
+    agent: &ureq::Agent,
+    url: &str,
+    name: &str,
+    progress: &ProgressFn<'_>,
+) -> Result<Vec<u8>, String> {
+    // Large files are split into Range chunks and fetched concurrently: a
+    // single mirror connection is typically throttled to a few hundred KB/s.
+    if let Some(total) = probe_total(agent, url) {
+        if total > 1_500_000 {
+            return fetch_ranges(agent, url, name, total, progress);
+        }
+    }
+    fetch_whole(agent, url, name, progress)
+}
+
+/// Ask for one byte and read the total size out of `Content-Range`.
+fn probe_total(agent: &ureq::Agent, url: &str) -> Option<u64> {
+    let response = agent.get(url).header("Range", "bytes=0-0").call().ok()?;
+    if response.status().as_u16() != 206 {
+        return None;
+    }
+    let header = response.headers().get("content-range")?.to_str().ok()?;
+    header.rsplit('/').next()?.trim().parse().ok()
+}
+
+fn read_into(
+    reader: &mut impl Read,
+    out: &mut Vec<u8>,
+    on_bytes: &mut dyn FnMut(usize),
+) -> Result<(), String> {
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = reader.read(&mut buffer).map_err(|e| e.to_string())?;
+        if read == 0 {
+            break;
+        }
+        out.extend_from_slice(&buffer[..read]);
+        on_bytes(read);
+    }
+    Ok(())
+}
+
+fn fetch_whole(
+    agent: &ureq::Agent,
+    url: &str,
+    name: &str,
+    progress: &ProgressFn<'_>,
+) -> Result<Vec<u8>, String> {
+    let mut response = agent
+        .get(url)
+        .call()
+        .map_err(|e| format!("GET {url}: {e}"))?;
+
+    let total = response
+        .headers()
+        .get("content-length")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.parse::<u64>().ok());
+
+    let mut bytes = Vec::with_capacity(total.unwrap_or(0) as usize);
+    let mut received: u64 = 0;
+    read_into(&mut response, &mut bytes, &mut |n| {
+        received += n as u64;
+        progress(name, received, total);
+    })
+    .map_err(|e| format!("reading {url}: {e}"))?;
+
+    if received > MAX_DOWNLOAD_BYTES {
+        return Err(format!("{url}: exceeded {MAX_DOWNLOAD_BYTES} bytes"));
+    }
+    Ok(bytes)
+}
+
+fn fetch_ranges(
+    agent: &ureq::Agent,
+    url: &str,
+    name: &str,
+    total: u64,
+    progress: &ProgressFn<'_>,
+) -> Result<Vec<u8>, String> {
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    const CHUNK: u64 = 2 * 1024 * 1024;
+    if total > MAX_DOWNLOAD_BYTES {
+        return Err(format!("{url}: exceeded {MAX_DOWNLOAD_BYTES} bytes"));
+    }
+
+    let chunks: Vec<(u64, u64)> = (0..total)
+        .step_by(CHUNK as usize)
+        .map(|start| (start, (start + CHUNK - 1).min(total - 1)))
+        .collect();
+
+    let done = AtomicU64::new(0);
+    let parts: Vec<Result<Vec<u8>, String>> = std::thread::scope(|scope| {
+        let handles: Vec<_> = chunks
+            .iter()
+            .map(|&(start, end)| {
+                let done = &done;
+                scope.spawn(move || {
+                    let mut response = agent
+                        .get(url)
+                        .header("Range", format!("bytes={start}-{end}"))
+                        .call()
+                        .map_err(|e| format!("GET {url} [{start}-{end}]: {e}"))?;
+                    if response.status().as_u16() != 206 {
+                        return Err(format!(
+                            "{url}: range request rejected (status {})",
+                            response.status()
+                        ));
+                    }
+                    let mut part = Vec::with_capacity((end - start + 1) as usize);
+                    read_into(&mut response, &mut part, &mut |n| {
+                        let received = done.fetch_add(n as u64, Ordering::Relaxed) + n as u64;
+                        progress(name, received, Some(total));
+                    })
+                    .map_err(|e| format!("reading {url} [{start}-{end}]: {e}"))?;
+                    if part.len() as u64 != end - start + 1 {
+                        return Err(format!(
+                            "{url} [{start}-{end}]: short read ({} bytes)",
+                            part.len()
+                        ));
+                    }
+                    Ok(part)
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|handle| {
+                handle
+                    .join()
+                    .unwrap_or_else(|_| Err("download thread panicked".to_string()))
+            })
+            .collect()
+    });
+
+    let mut bytes = Vec::with_capacity(total as usize);
+    for part in parts {
+        bytes.extend_from_slice(&part?);
+    }
+    if bytes.len() as u64 != total {
+        return Err(format!(
+            "{url}: assembled {} bytes, expected {total}",
+            bytes.len()
+        ));
+    }
+    Ok(bytes)
+}
+
 /// Incrementally sync the two ZombieBuddy binaries from a manifest
-/// (`update.json`), downloading only the files whose sha256 differs.
+/// (`update.json`), downloading only the files whose sha256 differs. The two
+/// files are fetched in parallel.
 pub fn sync_from_manifest(
     pz_path: &Path,
     manifest_url: &str,
     proxy: Option<&str>,
+    progress: &ProgressFn<'_>,
 ) -> Result<(String, Vec<String>), String> {
     let manifest_url = with_proxy(manifest_url, proxy);
     let agent = http_agent();
@@ -442,6 +599,9 @@ pub fn sync_from_manifest(
     let mut log = Vec::new();
     log.push(format!("manifest version: {}", manifest.version));
 
+    let mut up_to_date: Vec<&'static str> = Vec::new();
+    let mut pending: Vec<(&'static str, String)> = Vec::new();
+
     for name in ZB_FILES {
         let Some(file) = manifest.files.get(name) else {
             return Err(format!("manifest is missing {name}"));
@@ -452,24 +612,60 @@ pub fn sync_from_manifest(
         if local.is_file() {
             if let Ok(bytes) = std::fs::read(&local) {
                 if sha256_hex(&bytes) == expected {
-                    log.push(format!("{name}: up to date"));
+                    up_to_date.push(name);
                     continue;
                 }
             }
         }
+        pending.push((name, with_proxy(&file.url, proxy)));
+    }
 
-        let file_url = with_proxy(&file.url, proxy);
-        let mut resp = agent
-            .get(&file_url)
-            .call()
-            .map_err(|e| format!("GET {file_url}: {e}"))?;
-        let bytes = resp
-            .body_mut()
-            .with_config()
-            .limit(MAX_DOWNLOAD_BYTES)
-            .read_to_vec()
-            .map_err(|e| format!("reading {file_url}: {e}"))?;
+    // Fetch the missing files concurrently.
+    let fetched: Vec<Result<(&'static str, Vec<u8>), String>> = if pending.is_empty() {
+        Vec::new()
+    } else {
+        let agent_ref = &agent;
+        std::thread::scope(|scope| {
+            let handles: Vec<_> = pending
+                .iter()
+                .map(|(name, url)| {
+                    scope.spawn(move || {
+                        fetch_with_progress(agent_ref, url.as_str(), *name, progress)
+                            .map(|bytes| (*name, bytes))
+                    })
+                })
+                .collect();
+            handles
+                .into_iter()
+                .map(|handle| {
+                    handle
+                        .join()
+                        .unwrap_or_else(|_| Err("download thread panicked".to_string()))
+                })
+                .collect()
+        })
+    };
 
+    let mut downloaded: HashMap<&'static str, Vec<u8>> = HashMap::new();
+    for result in fetched {
+        let (name, bytes) = result?;
+        downloaded.insert(name, bytes);
+    }
+
+    for name in ZB_FILES {
+        if up_to_date.contains(&name) {
+            log.push(format!("{name}: up to date"));
+            continue;
+        }
+
+        let Some(bytes) = downloaded.remove(name) else {
+            return Err(format!("{name}: download result missing"));
+        };
+        let file = manifest
+            .files
+            .get(name)
+            .ok_or_else(|| format!("manifest is missing {name}"))?;
+        let expected = file.sha256.to_ascii_lowercase();
         let actual = sha256_hex(&bytes);
         if actual != expected {
             return Err(format!(
@@ -477,8 +673,8 @@ pub fn sync_from_manifest(
             ));
         }
 
-        std::fs::write(&local, &bytes)
-            .map_err(|e| format!("writing {}: {e}", local.display()))?;
+        std::fs::write(pz_path.join(name), &bytes)
+            .map_err(|e| format!("writing {}: {e}", pz_path.join(name).display()))?;
         log.push(format!(
             "{name}: updated ({} bytes, sha256={actual})",
             bytes.len()

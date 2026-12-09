@@ -5,7 +5,7 @@
   "identifier": "com.zombiebuddy.pro",
   "build": {
     "beforeDevCommand": "npm run dev",
-    "devUrl": "http://localhost:1420",
+    "devUrl": "http://127.0.0.1:5173",
     "beforeBuildCommand": "npm run build",
     "frontendDist": "../dist"
   },
@@ -18,7 +18,10 @@
         "height": 680,
         "minWidth": 720,
         "minHeight": 520,
-        "decorations": false
+        "center": true,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false
       }
     ],
     "security": {

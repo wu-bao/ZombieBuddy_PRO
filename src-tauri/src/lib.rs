@@ -5,6 +5,7 @@ mod zb;
 
 use serde::Serialize;
 use std::path::PathBuf;
+use tauri::Emitter;
 
 #[derive(Debug, Default, Serialize)]
 struct DetectResult {
@@ -21,10 +22,7 @@ struct DetectResult {
 }
 
 fn detect_inner() -> DetectResult {
-    let mut out = DetectResult {
-        steam_running: steam::steam_running(),
-        ..Default::default()
-    };
+    let mut out = DetectResult::default();
 
     let steam_path = match steam::detect_steam_path() {
         Ok(p) => {
@@ -37,7 +35,18 @@ fn detect_inner() -> DetectResult {
         }
     };
 
-    let pz_path: PathBuf = match steam::find_pz(&steam_path) {
+    // The registry / library scan and the process check are independent.
+    let (pz_path, steam_running) = std::thread::scope(|scope| {
+        let pz = scope.spawn(|| steam::find_pz(&steam_path));
+        let running = scope.spawn(steam::steam_running);
+        (
+            pz.join().unwrap_or_else(|_| Err("find_pz panicked".to_string())),
+            running.join().unwrap_or(false),
+        )
+    });
+    out.steam_running = steam_running;
+
+    let pz_path: PathBuf = match pz_path {
         Ok(p) => {
             out.pz_path = Some(p.display().to_string());
             p
@@ -189,16 +198,49 @@ async fn download_zb(base_url: String, proxy: Option<String>) -> Result<Vec<Stri
     .await
 }
 
-/// Incrementally update the binaries from an `update.json` manifest.
+/// Incrementally update the binaries from an `update.json` manifest. The two
+/// files are fetched in parallel and progress is streamed as `zb-progress`.
 #[tauri::command]
-async fn sync_update(manifest_url: String, proxy: Option<String>) -> Result<Vec<String>, String> {
+async fn sync_update(
+    app: tauri::AppHandle,
+    manifest_url: String,
+    proxy: Option<String>,
+) -> Result<Vec<String>, String> {
     blocking(move || {
         let steam_path = steam::detect_steam_path()?;
         let pz_path = steam::find_pz(&steam_path)?;
+
+        let progress = |file: &str, received: u64, total: Option<u64>| {
+            let _ = app.emit(
+                "zb-progress",
+                serde_json::json!({
+                    "file": file,
+                    "received": received,
+                    "total": total,
+                }),
+            );
+        };
+
         let (version, mut log) =
-            zb::sync_from_manifest(&pz_path, &manifest_url, proxy.as_deref())?;
+            zb::sync_from_manifest(&pz_path, &manifest_url, proxy.as_deref(), &progress)?;
         log.insert(0, format!("version: {version}"));
         Ok(log)
+    })
+    .await
+}
+
+/// Delete the two installed binaries (the next sync will fetch them again).
+#[tauri::command]
+async fn delete_zb() -> Result<Vec<String>, String> {
+    blocking(|| {
+        let steam_path = steam::detect_steam_path()?;
+        let pz_path = steam::find_pz(&steam_path)?;
+        zb::remove_files(&pz_path)?;
+        Ok(vec![format!(
+            "removed {} from {}",
+            zb::ZB_FILES.join(", "),
+            pz_path.display()
+        )])
     })
     .await
 }
@@ -215,7 +257,8 @@ pub fn run() {
             open_zb_page,
             import_zb,
             download_zb,
-            sync_update
+            sync_update,
+            delete_zb
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
