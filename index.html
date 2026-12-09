@@ -21,8 +21,13 @@
       </p>
 
       <p>
-        代理前缀（可选）：
-        <input id="proxy" type="text" placeholder="https://gh-proxy.com" size="30" />
+        下载代理：
+        <select id="proxy">
+          <option value="auto" selected>自动（gh-proxy → githubproxy.cc → 直连）</option>
+          <option value="gh-proxy">gh-proxy.com</option>
+          <option value="githubproxy">githubproxy.cc</option>
+          <option value="none">不使用（直连）</option>
+        </select>
       </p>
 
       <p>

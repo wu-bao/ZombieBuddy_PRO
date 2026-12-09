@@ -45,9 +45,39 @@ async function uninstall() {
   }
 }
 
-function proxy(): string | null {
-  const value = document.querySelector<HTMLInputElement>("#proxy")!.value.trim();
-  return value ? value : null;
+const PROXIES = ["https://gh-proxy.com", "https://githubproxy.cc"];
+
+type ProxyChoice = "auto" | "gh-proxy" | "githubproxy" | "none";
+
+function proxyChain(): (string | null)[] {
+  const choice = (document.querySelector<HTMLSelectElement>("#proxy")?.value ??
+    "auto") as ProxyChoice;
+  switch (choice) {
+    case "gh-proxy":
+      return [PROXIES[0]];
+    case "githubproxy":
+      return [PROXIES[1]];
+    case "none":
+      return [null];
+    default:
+      // auto: try each mirror, then direct connection
+      return [...PROXIES, null];
+  }
+}
+
+async function withProxyFallback<T>(fn: (proxy: string | null) => Promise<T>): Promise<T> {
+  let lastErr: unknown;
+  for (const proxy of proxyChain()) {
+    try {
+      return await fn(proxy);
+    } catch (err) {
+      lastErr = err;
+      if (proxy) {
+        log(`代理 ${proxy} 失败，尝试下一个…\n${String(err)}`);
+      }
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
 }
 
 async function download() {
@@ -57,7 +87,9 @@ async function download() {
     return;
   }
   try {
-    const lines = await invoke<string[]>("download_zb", { baseUrl: base, proxy: proxy() });
+    const lines = await withProxyFallback((proxy) =>
+      invoke<string[]>("download_zb", { baseUrl: base, proxy }),
+    );
     logLines(["=== download ===", ...lines]);
   } catch (err) {
     log(`download failed:\n${String(err)}`);
@@ -71,7 +103,9 @@ async function update() {
     return;
   }
   try {
-    const lines = await invoke<string[]>("sync_update", { manifestUrl: url, proxy: proxy() });
+    const lines = await withProxyFallback((proxy) =>
+      invoke<string[]>("sync_update", { manifestUrl: url, proxy }),
+    );
     logLines(["=== update ===", ...lines]);
   } catch (err) {
     log(`update failed:\n${String(err)}`);
