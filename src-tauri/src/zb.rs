@@ -1,0 +1,349 @@
+//! ZombieBuddy discovery, file installation, and install/uninstall orchestration.
+
+use std::path::{Path, PathBuf};
+
+use sha2::{Digest, Sha256};
+
+use crate::config;
+use crate::steam;
+use crate::vdf;
+
+pub const STABLE_MOD_ID: &str = "3619862853";
+pub const BETA_MOD_ID: &str = "3812624292";
+pub const ZB_FILES: [&str; 2] = ["zbNative.dll", "ZombieBuddy.jar"];
+pub const LAUNCH_OPTIONS: &str = "-agentlib:zbNative --";
+const MAX_DOWNLOAD_BYTES: u64 = 64 * 1024 * 1024;
+
+/// Locate the `.../mods/ZombieBuddy/libs` folder of a subscribed ZombieBuddy
+/// Workshop item, searching every Steam library (content lives in whichever
+/// library the game is installed in).
+pub fn find_zb_libs(steam_path: &Path) -> Result<PathBuf, String> {
+    let libs = steam::library_paths(steam_path);
+    for mod_id in [STABLE_MOD_ID, BETA_MOD_ID] {
+        for lib in &libs {
+            let candidate = lib
+                .join("steamapps")
+                .join("workshop")
+                .join("content")
+                .join("108600")
+                .join(mod_id)
+                .join("mods")
+                .join("ZombieBuddy")
+                .join("libs");
+            if ZB_FILES.iter().all(|f| candidate.join(f).is_file()) {
+                return Ok(candidate);
+            }
+        }
+    }
+    Err(format!(
+        "ZombieBuddy not found in Workshop. Subscribe to the stable ({STABLE_MOD_ID}) or beta ({BETA_MOD_ID}) item first."
+    ))
+}
+
+pub fn copy_files(pz_path: &Path, zb_libs: &Path) -> Result<(), String> {
+    for file in ZB_FILES {
+        let src = zb_libs.join(file);
+        let dst = pz_path.join(file);
+        std::fs::copy(&src, &dst).map_err(|e| {
+            format!(
+                "copying {} -> {}: {e}",
+                src.display(),
+                dst.display()
+            )
+        })?;
+    }
+    Ok(())
+}
+
+pub fn remove_files(pz_path: &Path) -> Result<(), String> {
+    for file in ZB_FILES {
+        let path = pz_path.join(file);
+        if path.exists() {
+            std::fs::remove_file(&path)
+                .map_err(|e| format!("removing {}: {e}", path.display()))?;
+        }
+    }
+    Ok(())
+}
+
+pub fn json_path(pz_path: &Path) -> PathBuf {
+    pz_path.join("ProjectZomboid64.json")
+}
+
+pub fn bat_path(pz_path: &Path) -> PathBuf {
+    pz_path.join("ProjectZomboid64.bat")
+}
+
+pub fn installed_files(pz_path: &Path) -> Vec<&'static str> {
+    ZB_FILES
+        .into_iter()
+        .filter(|f| pz_path.join(f).is_file())
+        .collect()
+}
+
+/// All `localconfig.vdf` files (one per Steam user profile).
+pub fn steam_localconfigs(steam_path: &Path) -> Vec<PathBuf> {
+    let userdata = steam_path.join("userdata");
+    let Ok(entries) = std::fs::read_dir(&userdata) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for entry in entries.flatten() {
+        if !entry.file_type().map(|t| t.is_dir()).unwrap_or(false) {
+            continue;
+        }
+        let config = entry.path().join("config").join("localconfig.vdf");
+        if config.is_file() {
+            out.push(config);
+        }
+    }
+    out
+}
+
+fn add_launch_options(options: &str) -> String {
+    let options = options.trim();
+    if options.is_empty() {
+        return LAUNCH_OPTIONS.to_string();
+    }
+    if let Some(idx) = options.find("%command%") {
+        // Only tokens after %command% reach the game.
+        let split = idx + "%command%".len();
+        let rest = options[split..].trim();
+        let mut out = format!("{} {}", &options[..split], LAUNCH_OPTIONS);
+        if !rest.is_empty() {
+            out.push(' ');
+            out.push_str(rest);
+        }
+        return out;
+    }
+    format!("{LAUNCH_OPTIONS} {options}")
+}
+
+fn strip_launch_options(options: &str) -> (String, bool) {
+    let tokens: Vec<&str> = options.split_whitespace().collect();
+    let mut out: Vec<&str> = Vec::with_capacity(tokens.len());
+    let mut changed = false;
+    let mut i = 0;
+    while i < tokens.len() {
+        let token = tokens[i];
+        if token == "-agentlib:zbNative" || token.starts_with("-agentlib:zbNative=") {
+            changed = true;
+            i += 1;
+            // Drop the separator that belongs to our launch-options form.
+            if i < tokens.len() && tokens[i] == "--" {
+                i += 1;
+            }
+            continue;
+        }
+        out.push(token);
+        i += 1;
+    }
+    (out.join(" "), changed)
+}
+
+fn has_launch_options(options: &str) -> bool {
+    strip_launch_options(options).1
+}
+
+#[derive(Debug, Default, serde::Serialize)]
+pub struct InstallReport {
+    pub copied: bool,
+    pub json_changed: bool,
+    pub bat_changed: bool,
+    pub steam_changed: bool,
+    pub log: Vec<String>,
+}
+
+pub fn install(pz_path: &Path, steam_path: &Path, targets: &[String]) -> Result<InstallReport, String> {
+    let mut report = InstallReport::default();
+
+    let zb_libs = find_zb_libs(steam_path)?;
+    report
+        .log
+        .push(format!("ZombieBuddy files: {}", zb_libs.display()));
+    copy_files(pz_path, &zb_libs)?;
+    report.copied = true;
+    report
+        .log
+        .push(format!("copied {} to {}", ZB_FILES.join(", "), pz_path.display()));
+
+    let want = |name: &str| targets.iter().any(|t| t == name);
+
+    if want("json") {
+        let path = json_path(pz_path);
+        report.json_changed = config::patch_json(&path, true)?;
+        report.log.push(format!(
+            "ProjectZomboid64.json: {}",
+            if report.json_changed { "patched" } else { "already patched" }
+        ));
+    }
+
+    if want("bat") {
+        let path = bat_path(pz_path);
+        if path.is_file() {
+            report.bat_changed = config::patch_bat(&path, true)?;
+            report.log.push(format!(
+                "ProjectZomboid64.bat: {}",
+                if report.bat_changed { "patched" } else { "already patched" }
+            ));
+        } else {
+            report.log.push("ProjectZomboid64.bat not found (skipped)".into());
+        }
+    }
+
+    if want("steam") {
+        let configs = steam_localconfigs(steam_path);
+        if configs.is_empty() {
+            report
+                .log
+                .push("no Steam user configs found (launch options skipped)".into());
+        }
+        for config_path in configs {
+            let content = std::fs::read_to_string(&config_path)
+                .map_err(|e| format!("reading {}: {e}", config_path.display()))?;
+            let current = vdf::get_launch_options(&content, steam::PZ_APP_ID).unwrap_or_default();
+            if has_launch_options(&current) {
+                report.log.push(format!(
+                    "Steam launch options already patched: {}",
+                    config_path.display()
+                ));
+                continue;
+            }
+            let updated = add_launch_options(&current);
+            if let Some(new_content) = vdf::set_launch_options(&content, steam::PZ_APP_ID, &updated) {
+                std::fs::write(&config_path, new_content)
+                    .map_err(|e| format!("writing {}: {e}", config_path.display()))?;
+                report.steam_changed = true;
+                report.log.push(format!(
+                    "Steam launch options: {} -> \"{}\"",
+                    config_path.display(),
+                    updated
+                ));
+            } else {
+                report.log.push(format!(
+                    "app {} not found in {} (start the game once via Steam first)",
+                    steam::PZ_APP_ID,
+                    config_path.display()
+                ));
+            }
+        }
+    }
+
+    Ok(report)
+}
+
+pub fn uninstall(pz_path: &Path, steam_path: &Path) -> Result<InstallReport, String> {
+    let mut report = InstallReport::default();
+
+    remove_files(pz_path)?;
+    report.copied = false;
+    report.log.push("removed zbNative.dll, ZombieBuddy.jar".into());
+
+    let json = json_path(pz_path);
+    if json.is_file() {
+        report.json_changed = config::patch_json(&json, false)?;
+        report.log.push(format!(
+            "ProjectZomboid64.json: {}",
+            if report.json_changed { "unpatched" } else { "was not patched" }
+        ));
+    }
+
+    let bat = bat_path(pz_path);
+    if bat.is_file() {
+        report.bat_changed = config::patch_bat(&bat, false)?;
+        report.log.push(format!(
+            "ProjectZomboid64.bat: {}",
+            if report.bat_changed { "unpatched" } else { "was not patched" }
+        ));
+    }
+
+    for config_path in steam_localconfigs(steam_path) {
+        let content = std::fs::read_to_string(&config_path)
+            .map_err(|e| format!("reading {}: {e}", config_path.display()))?;
+        let current = vdf::get_launch_options(&content, steam::PZ_APP_ID).unwrap_or_default();
+        let (stripped, changed) = strip_launch_options(&current);
+        if !changed {
+            continue;
+        }
+        if let Some(new_content) = vdf::set_launch_options(&content, steam::PZ_APP_ID, &stripped) {
+            std::fs::write(&config_path, new_content)
+                .map_err(|e| format!("writing {}: {e}", config_path.display()))?;
+            report.steam_changed = true;
+            report.log.push(format!(
+                "Steam launch options: {} -> \"{}\"",
+                config_path.display(),
+                stripped
+            ));
+        }
+    }
+
+    Ok(report)
+}
+
+/// Launch the client directly (falls back to the bat launcher).
+pub fn launch(pz_path: &Path) -> Result<String, String> {
+    let exe = pz_path.join("ProjectZomboid64.exe");
+    if exe.is_file() {
+        std::process::Command::new(&exe)
+            .current_dir(pz_path)
+            .spawn()
+            .map_err(|e| format!("starting {}: {e}", exe.display()))?;
+        return Ok(format!("started {}", exe.display()));
+    }
+
+    let bat = pz_path.join("ProjectZomboid64.bat");
+    if bat.is_file() {
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", &bat.to_string_lossy()])
+            .current_dir(pz_path)
+            .spawn()
+            .map_err(|e| format!("starting {}: {e}", bat.display()))?;
+        return Ok(format!("started {}", bat.display()));
+    }
+
+    Err("ProjectZomboid64.exe / .bat not found".into())
+}
+
+/// Download `zbNative.dll` and `ZombieBuddy.jar` from `<base_url>/<file>` and
+/// write them into the game root. ZombieBuddy is MIT-licensed, so self-hosting
+/// the two binaries is allowed.
+///
+/// Returns one log line per file, including its sha256 so a launcher can pin
+/// hashes later.
+pub fn download_files(pz_path: &Path, base_url: &str) -> Result<Vec<String>, String> {
+    let base = base_url.trim().trim_end_matches('/');
+    if base.is_empty() {
+        return Err("download URL is empty".into());
+    }
+
+    let mut log = Vec::new();
+    for file in ZB_FILES {
+        let url = format!("{base}/{file}");
+        let mut response = ureq::get(&url)
+            .call()
+            .map_err(|e| format!("GET {url}: {e}"))?;
+
+        let bytes = response
+            .body_mut()
+            .with_config()
+            .limit(MAX_DOWNLOAD_BYTES)
+            .read_to_vec()
+            .map_err(|e| format!("reading {url}: {e}"))?;
+
+        if bytes.is_empty() {
+            return Err(format!("{url} returned an empty body"));
+        }
+
+        let digest = format!("{:x}", Sha256::digest(&bytes));
+        let dest = pz_path.join(file);
+        std::fs::write(&dest, &bytes)
+            .map_err(|e| format!("writing {}: {e}", dest.display()))?;
+
+        log.push(format!(
+            "{file}: {} bytes, sha256={digest} -> {}",
+            bytes.len(),
+            dest.display()
+        ));
+    }
+    Ok(log)
+}

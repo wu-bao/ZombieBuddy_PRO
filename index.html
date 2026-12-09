@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PZ Launcher (dev)</title>
+    <script type="module" src="/src/main.ts" defer></script>
+  </head>
+
+  <body>
+    <main class="container">
+      <h1>PZ ZombieBuddy 启动器（极简测试版）</h1>
+
+      <p>
+        <button id="btn-detect" type="button">检测环境</button>
+        <button id="btn-fetch" type="button">自动获取 ZB</button>
+        <button id="btn-install" type="button">安装</button>
+        <button id="btn-uninstall" type="button">卸载</button>
+        <button id="btn-launch" type="button">启动游戏</button>
+      </p>
+
+      <p>
+        <input id="zb-url" type="text" placeholder="https://your-server/zb" size="36" />
+        <button id="btn-download" type="button">从服务器下载 ZB</button>
+      </p>
+
+      <p>
+        写入目标：
+        <label><input id="t-json" type="checkbox" checked /> JSON</label>
+        <label><input id="t-bat" type="checkbox" checked /> BAT</label>
+        <label><input id="t-steam" type="checkbox" checked /> Steam 启动项</label>
+      </p>
+
+      <pre id="log">点击“检测环境”开始。</pre>
+    </main>
+  </body>
+</html>
