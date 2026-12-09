@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    pz_launcher_lib::run()
+    zombiebuddy_pro_lib::run()
 }

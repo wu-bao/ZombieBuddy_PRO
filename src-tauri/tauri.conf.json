@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "pz-launcher",
+  "productName": "ZombieBuddy_PRO",
   "version": "0.1.0",
-  "identifier": "com.pzlauncher",
+  "identifier": "com.zombiebuddy.pro",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "pz-launcher",
+        "title": "ZombieBuddy_PRO",
         "width": 800,
         "height": 600
       }
