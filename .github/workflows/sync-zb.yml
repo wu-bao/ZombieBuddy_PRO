@@ -97,85 +97,7 @@ jobs:
               --notes "Auto-synced from zed-0xff/ZombieBuddy (MIT)."
           gh release upload zb-latest zbNative.dll ZombieBuddy.jar update.json --clobber
 
-      - name: Publish binaries to zb-bin branch (GitHub + Gitee)
-        if: steps.check.outputs.skip == 'false'
-        env:
-          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
-        run: |
-          set -euo pipefail
-          DLL_SHA=$(sha256sum zbNative.dll | cut -d' ' -f1)
-          JAR_SHA=$(sha256sum ZombieBuddy.jar | cut -d' ' -f1)
-          DLL_SIZE=$(stat -c%s zbNative.dll)
-          JAR_SIZE=$(stat -c%s ZombieBuddy.jar)
-          VERSION="${{ steps.resolve.outputs.jar_tag }}+${{ steps.resolve.outputs.dll_tag }}"
-          GENERATED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-
-          # Build a standalone orphan branch containing only the two binaries
-          # and a manifest whose file URLs point at that branch's raw endpoint.
-          make_branch() {
-            local base="$1" dir="$2"
-            rm -rf "$dir"
-            mkdir -p "$dir"
-            cp zbNative.dll ZombieBuddy.jar "$dir"/
-            cat > "$dir/update.json" <<EOF
-          {
-            "version": "$VERSION",
-            "generated_at": "$GENERATED",
-            "files": {
-              "zbNative.dll": { "sha256": "$DLL_SHA", "size": $DLL_SIZE, "url": "$base/zbNative.dll" },
-              "ZombieBuddy.jar": { "sha256": "$JAR_SHA", "size": $JAR_SIZE, "url": "$base/ZombieBuddy.jar" }
-            }
-          }
-          EOF
-            git -C "$dir" init -q -b zb-bin
-            git -C "$dir" add .
-            git -C "$dir" -c user.name="github-actions[bot]" \
-              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              commit -qm "zb $VERSION"
-          }
-
-          make_branch "https://raw.githubusercontent.com/${{ github.repository }}/zb-bin" gh-bin
-          git -C gh-bin push --force \
-            "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" zb-bin
-
-          make_branch "https://gitee.com/shinato/ZombieBuddy_PRO/raw/zb-bin" gitee-bin
-          git -C gitee-bin push --force \
-            "https://oauth2:${GITEE_TOKEN}@gitee.com/shinato/ZombieBuddy_PRO.git" zb-bin
-
-      - name: Publish release (Gitee, zb-latest)
-        if: steps.check.outputs.skip == 'false'
-        env:
-          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
-        run: |
-          set -euo pipefail
-          API="https://gitee.com/api/v5/repos/shinato/ZombieBuddy_PRO"
-          RELEASE_ID=$(curl -s "$API/releases/tags/zb-latest?access_token=$GITEE_TOKEN" | jq -r '.id // empty')
-          if [ -z "$RELEASE_ID" ] || [ "$RELEASE_ID" = "null" ]; then
-            RELEASE_ID=$(curl -s -X POST "$API/releases" \
-              -d "access_token=$GITEE_TOKEN" \
-              -d "tag_name=zb-latest" \
-              -d "name=ZombieBuddy latest" \
-              -d "body=Auto-synced from zed-0xff/ZombieBuddy (MIT)." \
-              -d "target_commitish=main" | jq -r '.id // empty')
-          fi
-          if [ -z "$RELEASE_ID" ] || [ "$RELEASE_ID" = "null" ]; then
-            echo "could not create Gitee release"; exit 1
-          fi
-          echo "release id: $RELEASE_ID"
-
-          # clobber: drop attachments with the same names first
-          for id in $(curl -s "$API/releases/$RELEASE_ID?access_token=$GITEE_TOKEN" \
-            | jq -r '.assets[]? | select(.name=="ZombieBuddy.jar" or .name=="zbNative.dll" or .name=="update.json") | .id'); do
-            curl -s -X DELETE "$API/releases/$RELEASE_ID/attach_files/$id?access_token=$GITEE_TOKEN" >/dev/null || true
-          done
-
-          for f in zbNative.dll ZombieBuddy.jar update.json; do
-            curl -sS -X POST "$API/releases/$RELEASE_ID/attach_files" \
-              -F "access_token=$GITEE_TOKEN" \
-              -F "file=@$f" | jq -r '.name // .message'
-          done
-
-      - name: Upload to Aliyun OSS
+      - name: Upload to Aliyun OSS (primary source)
         if: steps.check.outputs.skip == 'false'
         env:
           OSS_AK_ID: ${{ secrets.OSS_AK_ID }}
@@ -208,6 +130,89 @@ jobs:
               bucket.put_object_from_file(name, name)
               print('uploaded', name)
           PY
+
+      - name: Publish binaries to zb-bin branch (GitHub)
+        if: steps.check.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          DLL_SHA=$(sha256sum zbNative.dll | cut -d' ' -f1)
+          JAR_SHA=$(sha256sum ZombieBuddy.jar | cut -d' ' -f1)
+          DLL_SIZE=$(stat -c%s zbNative.dll)
+          JAR_SIZE=$(stat -c%s ZombieBuddy.jar)
+          VERSION="${{ steps.resolve.outputs.jar_tag }}+${{ steps.resolve.outputs.dll_tag }}"
+          GENERATED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+
+          make_branch() {
+            local base="$1" dir="$2"
+            rm -rf "$dir"
+            mkdir -p "$dir"
+            cp zbNative.dll ZombieBuddy.jar "$dir"/
+            cat > "$dir/update.json" <<EOF
+          {
+            "version": "$VERSION",
+            "generated_at": "$GENERATED",
+            "files": {
+              "zbNative.dll": { "sha256": "$DLL_SHA", "size": $DLL_SIZE, "url": "$base/zbNative.dll" },
+              "ZombieBuddy.jar": { "sha256": "$JAR_SHA", "size": $JAR_SIZE, "url": "$base/ZombieBuddy.jar" }
+            }
+          }
+          EOF
+            git -C "$dir" init -q -b zb-bin
+            git -C "$dir" add .
+            git -C "$dir" -c user.name="shinato" \
+              -c user.email="shinato@users.noreply.gitee.com" \
+              commit -qm "zb $VERSION"
+          }
+
+          make_branch "https://raw.githubusercontent.com/${{ github.repository }}/zb-bin" gh-bin
+          git -C gh-bin push --force \
+            "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" zb-bin
+
+      # Gitee blocks anonymous downloads (403), so these are kept only as a
+      # best-effort archive. They must never block the OSS primary source.
+      - name: Publish zb-bin branch to Gitee (best effort)
+        if: steps.check.outputs.skip == 'false'
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.resolve.outputs.jar_tag }}+${{ steps.resolve.outputs.dll_tag }}"
+          rm -rf gitee-bin
+          cp -r gh-bin gitee-bin
+          git -C gitee-bin remote remove origin 2>/dev/null || true
+          git -C gitee-bin push --force \
+            "https://oauth2:${GITEE_TOKEN}@gitee.com/shinato/ZombieBuddy_PRO.git" zb-bin || \
+            echo "gitee push failed (ignored)"
+
+      - name: Publish release to Gitee (best effort)
+        if: steps.check.outputs.skip == 'false'
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          set -euo pipefail
+          API="https://gitee.com/api/v5/repos/shinato/ZombieBuddy_PRO"
+          RELEASE_ID=$(curl -s "$API/releases/tags/zb-latest?access_token=$GITEE_TOKEN" | jq -r '.id // empty')
+          if [ -z "$RELEASE_ID" ] || [ "$RELEASE_ID" = "null" ]; then
+            RELEASE_ID=$(curl -s -X POST "$API/releases" \
+              -d "access_token=$GITEE_TOKEN" \
+              -d "tag_name=zb-latest" \
+              -d "name=ZombieBuddy latest" \
+              -d "body=Auto-synced from zed-0xff/ZombieBuddy (MIT)." \
+              -d "target_commitish=main" | jq -r '.id // empty')
+          fi
+          [ -n "$RELEASE_ID" ] && [ "$RELEASE_ID" != "null" ] || { echo "no gitee release"; exit 0; }
+          for id in $(curl -s "$API/releases/$RELEASE_ID?access_token=$GITEE_TOKEN" \
+            | jq -r '.assets[]? | select(.name=="ZombieBuddy.jar" or .name=="zbNative.dll" or .name=="update.json") | .id'); do
+            curl -s -X DELETE "$API/releases/$RELEASE_ID/attach_files/$id?access_token=$GITEE_TOKEN" >/dev/null || true
+          done
+          for f in zbNative.dll ZombieBuddy.jar update.json; do
+            curl -sS -X POST "$API/releases/$RELEASE_ID/attach_files" \
+              -F "access_token=$GITEE_TOKEN" -F "file=@$f" | jq -r '.name // .message'
+          done
 
       - name: Commit manifest to repo
         if: steps.check.outputs.skip == 'false'
