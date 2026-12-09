@@ -2,57 +2,169 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <link rel="stylesheet" href="/src/styles.css" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>PZ Launcher (dev)</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <title>ZombieBuddy_PRO</title>
     <script type="module" src="/src/main.ts" defer></script>
   </head>
 
   <body>
-    <main class="container">
-      <h1>PZ ZombieBuddy 启动器（极简测试版）</h1>
+    <header id="titlebar">
+      <div class="tb-left">
+        <img class="tb-logo" src="/logo.png" alt="" />
+        <span class="tb-title">ZombieBuddy_PRO</span>
+        <span class="tb-tag">启动器</span>
+      </div>
+      <div class="tb-right">
+        <div class="win-controls">
+          <button id="win-min" type="button" title="最小化" aria-label="最小化">─</button>
+          <button id="win-max" type="button" title="最大化" aria-label="最大化">□</button>
+          <button id="win-close" type="button" title="关闭" aria-label="关闭">✕</button>
+        </div>
+      </div>
+    </header>
 
-      <p>
-        <button id="btn-detect" type="button">检测环境</button>
-        <button id="btn-fetch" type="button">自动获取 ZB</button>
-        <button id="btn-install" type="button">安装</button>
-        <button id="btn-uninstall" type="button">卸载</button>
-        <button id="btn-launch" type="button">启动游戏</button>
-      </p>
+    <div id="busybar" class="busybar" hidden></div>
 
-      <p>
-        下载代理：
-        <select id="proxy">
-          <option value="auto" selected>自动（gh-proxy → githubproxy.cc → 直连）</option>
-          <option value="gh-proxy">gh-proxy.com</option>
-          <option value="githubproxy">githubproxy.cc</option>
-          <option value="none">不使用（直连）</option>
-        </select>
-      </p>
+    <div class="app">
+      <!-- ---------- overview ---------- -->
+      <section class="overview">
+        <div class="ov-card">
+          <span class="ov-label">游戏路径</span>
+          <span class="ov-value mono truncate" id="pz-path" title="">检测中…</span>
+          <span class="ov-sub truncate" id="steam-path" title=""></span>
+        </div>
 
-      <p>
-        <input id="zb-url" type="text" placeholder="https://your-server/zb" size="36" />
-        <button id="btn-download" type="button">从服务器下载 ZB</button>
-      </p>
+        <div class="ov-card">
+          <span class="ov-label">核心文件</span>
+          <span class="ov-value" id="zb-files">
+            <span class="dot dot-idle"></span>
+            <span class="ov-text">检测中…</span>
+          </span>
+          <span class="ov-sub truncate" id="zb-libs" title=""></span>
+        </div>
 
-      <p>
-        <input
-          id="update-url"
-          type="text"
-          size="60"
-          value="https://github.com/wu-bao/ZombieBuddy_PRO/releases/download/zb-latest/update.json"
-        />
-        <button id="btn-update" type="button">检查并更新 ZB</button>
-      </p>
+        <div class="ov-card">
+          <span class="ov-label">注入状态</span>
+          <div class="badges" id="inject-badges">
+            <span class="badge" data-key="json" title="ProjectZomboid64.json · vmArgs">JSON</span>
+            <span class="badge" data-key="bat" title="ProjectZomboid64.bat · SET _JAVA_OPTIONS">BAT</span>
+            <span class="badge" data-key="steam" title="Steam launch options · localconfig.vdf">Steam</span>
+          </div>
+          <span class="ov-sub" id="inject-hint">三路注入互为备份</span>
+        </div>
+      </section>
 
-      <p>
-        写入目标：
-        <label><input id="t-json" type="checkbox" checked /> JSON</label>
-        <label><input id="t-bat" type="checkbox" checked /> BAT</label>
-        <label><input id="t-steam" type="checkbox" checked /> Steam 启动项</label>
-      </p>
+      <!-- ---------- install ---------- -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>安装与启动</h2>
+          <button id="btn-detect" class="btn ghost sm" type="button">重新检测</button>
+        </div>
 
-      <pre id="log">点击“检测环境”开始。</pre>
-    </main>
+        <div class="targets">
+          <label class="target">
+            <input type="checkbox" id="t-json" checked />
+            <span class="t-check" aria-hidden="true"></span>
+            <span class="t-body">
+              <span class="t-name">ProjectZomboid64.json</span>
+              <span class="t-desc">Steam 启动主路径 · 游戏更新会覆盖</span>
+            </span>
+          </label>
+
+          <label class="target">
+            <input type="checkbox" id="t-bat" checked />
+            <span class="t-check" aria-hidden="true"></span>
+            <span class="t-body">
+              <span class="t-name">ProjectZomboid64.bat</span>
+              <span class="t-desc">双击 bat 启动路径 · 更新不覆盖</span>
+            </span>
+          </label>
+
+          <label class="target">
+            <input type="checkbox" id="t-steam" checked />
+            <span class="t-check" aria-hidden="true"></span>
+            <span class="t-body">
+              <span class="t-name">Steam 启动项</span>
+              <span class="t-desc">需先关闭 Steam，否则退出时会被回写</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button id="btn-install" class="btn primary" type="button">安装 / 修复</button>
+          <button id="btn-update" class="btn" type="button">检查更新</button>
+          <button id="btn-launch" class="btn" type="button">启动游戏</button>
+          <button id="btn-uninstall" class="btn danger" type="button">卸载</button>
+        </div>
+      </section>
+
+      <!-- ---------- advanced ---------- -->
+      <details class="panel advanced" id="advanced">
+        <summary>
+          <span>高级设置 · 下载源与代理</span>
+          <span class="summary-hint" id="proxy-hint">自动</span>
+        </summary>
+
+        <div class="adv-grid">
+          <label class="field">
+            <span class="f-label">下载代理</span>
+            <select id="proxy">
+              <option value="auto" selected>自动（gh-proxy → githubproxy.cc → 直连）</option>
+              <option value="gh-proxy">gh-proxy.com</option>
+              <option value="githubproxy">githubproxy.cc</option>
+              <option value="none">不使用（直连）</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="f-label">当前 Steam 启动项</span>
+            <input id="steam-options" type="text" readonly value="—" />
+          </label>
+
+          <label class="field wide">
+            <span class="f-label">更新清单 URL</span>
+            <input
+              id="update-url"
+              type="text"
+              spellcheck="false"
+              value="https://github.com/wu-bao/ZombieBuddy_PRO/releases/download/zb-latest/update.json"
+            />
+          </label>
+
+          <label class="field wide">
+            <span class="f-label">自建下载基址（可选）</span>
+            <input
+              id="zb-url"
+              type="text"
+              spellcheck="false"
+              placeholder="https://your-server/zb  →  /zbNative.dll、/ZombieBuddy.jar"
+            />
+          </label>
+        </div>
+
+        <div class="adv-actions">
+          <button id="btn-download" class="btn sm" type="button">从基址下载</button>
+          <button id="btn-import" class="btn sm" type="button">从创意工坊导入</button>
+          <button id="btn-workshop" class="btn sm ghost" type="button">打开创意工坊页面</button>
+        </div>
+      </details>
+
+      <!-- ---------- log ---------- -->
+      <section class="panel log-panel">
+        <div class="log-head">
+          <span class="log-title">日志</span>
+          <div class="log-tools">
+            <button id="btn-copy-log" class="btn tiny ghost" type="button">复制</button>
+            <button id="btn-clear-log" class="btn tiny ghost" type="button">清空</button>
+          </div>
+        </div>
+        <div class="log-body">
+          <pre id="log" class="log" aria-live="polite"></pre>
+          <div class="log-empty" id="log-empty">尚无日志。点「安装 / 修复」开始。</div>
+        </div>
+      </section>
+    </div>
   </body>
 </html>

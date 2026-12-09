@@ -15,12 +15,16 @@ struct DetectResult {
     json_patched: bool,
     bat_patched: bool,
     steam_patched: bool,
+    steam_running: bool,
     steam_launch_options: Option<String>,
     errors: Vec<String>,
 }
 
 fn detect_inner() -> DetectResult {
-    let mut out = DetectResult::default();
+    let mut out = DetectResult {
+        steam_running: steam::steam_running(),
+        ..Default::default()
+    };
 
     let steam_path = match steam::detect_steam_path() {
         Ok(p) => {
@@ -72,92 +76,131 @@ fn detect_inner() -> DetectResult {
     out
 }
 
-#[tauri::command]
-fn detect() -> DetectResult {
-    detect_inner()
+/// Run a blocking (disk / network) task off the IPC thread so the UI stays
+/// responsive while downloading or patching.
+async fn blocking<T, F>(f: F) -> Result<T, String>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Result<T, String> + Send + 'static,
+{
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| format!("background task failed: {e}"))?
 }
 
 #[tauri::command]
-fn install(targets: Vec<String>) -> Result<zb::InstallReport, String> {
-    let steam_path = steam::detect_steam_path()?;
-    let pz_path = steam::find_pz(&steam_path)?;
-    zb::install(&pz_path, &steam_path, &targets)
+async fn detect() -> DetectResult {
+    tauri::async_runtime::spawn_blocking(detect_inner)
+        .await
+        .unwrap_or_else(|e| DetectResult {
+            errors: vec![format!("detect task failed: {e}")],
+            ..Default::default()
+        })
 }
 
 #[tauri::command]
-fn uninstall() -> Result<zb::InstallReport, String> {
-    let steam_path = steam::detect_steam_path()?;
-    let pz_path = steam::find_pz(&steam_path)?;
-    zb::uninstall(&pz_path, &steam_path)
+async fn install(targets: Vec<String>) -> Result<zb::InstallReport, String> {
+    blocking(move || {
+        let steam_path = steam::detect_steam_path()?;
+        let pz_path = steam::find_pz(&steam_path)?;
+        zb::install(&pz_path, &steam_path, &targets)
+    })
+    .await
 }
 
 #[tauri::command]
-fn launch() -> Result<String, String> {
-    let steam_path = steam::detect_steam_path()?;
-    let pz_path = steam::find_pz(&steam_path)?;
-    zb::launch(&pz_path)
+async fn uninstall() -> Result<zb::InstallReport, String> {
+    blocking(|| {
+        let steam_path = steam::detect_steam_path()?;
+        let pz_path = steam::find_pz(&steam_path)?;
+        zb::uninstall(&pz_path, &steam_path)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn launch() -> Result<String, String> {
+    blocking(|| {
+        let steam_path = steam::detect_steam_path()?;
+        let pz_path = steam::find_pz(&steam_path)?;
+        zb::launch(&pz_path)
+    })
+    .await
 }
 
 /// Open the ZombieBuddy Workshop page in the Steam client.
 #[tauri::command]
-fn open_zb_page() -> Result<String, String> {
-    const URL: &str = "steam://url/CommunityFilePage/3619862853";
-    #[cfg(windows)]
-    {
-        std::process::Command::new("cmd")
-            .args(["/C", "start", "", URL])
-            .spawn()
-            .map_err(|e| format!("opening Steam page: {e}"))?;
-    }
-    #[cfg(target_os = "macos")]
-    {
-        std::process::Command::new("open")
-            .arg(URL)
-            .spawn()
-            .map_err(|e| format!("opening Steam page: {e}"))?;
-    }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        std::process::Command::new("xdg-open")
-            .arg(URL)
-            .spawn()
-            .map_err(|e| format!("opening Steam page: {e}"))?;
-    }
-    Ok("opened Steam Workshop page (subscribe there, then wait for download)".into())
+async fn open_zb_page() -> Result<String, String> {
+    blocking(|| {
+        const URL: &str = "steam://url/CommunityFilePage/3619862853";
+        #[cfg(windows)]
+        {
+            std::process::Command::new("cmd")
+                .args(["/C", "start", "", URL])
+                .spawn()
+                .map_err(|e| format!("opening Steam page: {e}"))?;
+        }
+        #[cfg(target_os = "macos")]
+        {
+            std::process::Command::new("open")
+                .arg(URL)
+                .spawn()
+                .map_err(|e| format!("opening Steam page: {e}"))?;
+        }
+        #[cfg(all(unix, not(target_os = "macos")))]
+        {
+            std::process::Command::new("xdg-open")
+                .arg(URL)
+                .spawn()
+                .map_err(|e| format!("opening Steam page: {e}"))?;
+        }
+        Ok("opened Steam Workshop page (subscribe there, then wait for download)".to_string())
+    })
+    .await
 }
 
 /// Copy `zbNative.dll` + `ZombieBuddy.jar` from the (already downloaded)
 /// Workshop folder into the game root.
 #[tauri::command]
-fn import_zb() -> Result<String, String> {
-    let steam_path = steam::detect_steam_path()?;
-    let libs = zb::find_zb_libs(&steam_path)?;
-    let pz_path = steam::find_pz(&steam_path)?;
-    zb::copy_files(&pz_path, &libs)?;
-    Ok(format!(
-        "imported {} into {}\nsource: {}",
-        zb::ZB_FILES.join(", "),
-        pz_path.display(),
-        libs.display()
-    ))
+async fn import_zb() -> Result<String, String> {
+    blocking(|| {
+        let steam_path = steam::detect_steam_path()?;
+        let libs = zb::find_zb_libs(&steam_path)?;
+        let pz_path = steam::find_pz(&steam_path)?;
+        zb::copy_files(&pz_path, &libs)?;
+        Ok(format!(
+            "imported {} into {}\nsource: {}",
+            zb::ZB_FILES.join(", "),
+            pz_path.display(),
+            libs.display()
+        ))
+    })
+    .await
 }
 
 /// Download the two ZombieBuddy binaries from a self-hosted base URL.
 #[tauri::command]
-fn download_zb(base_url: String, proxy: Option<String>) -> Result<Vec<String>, String> {
-    let steam_path = steam::detect_steam_path()?;
-    let pz_path = steam::find_pz(&steam_path)?;
-    zb::download_files(&pz_path, &base_url, proxy.as_deref())
+async fn download_zb(base_url: String, proxy: Option<String>) -> Result<Vec<String>, String> {
+    blocking(move || {
+        let steam_path = steam::detect_steam_path()?;
+        let pz_path = steam::find_pz(&steam_path)?;
+        zb::download_files(&pz_path, &base_url, proxy.as_deref())
+    })
+    .await
 }
 
 /// Incrementally update the binaries from an `update.json` manifest.
 #[tauri::command]
-fn sync_update(manifest_url: String, proxy: Option<String>) -> Result<Vec<String>, String> {
-    let steam_path = steam::detect_steam_path()?;
-    let pz_path = steam::find_pz(&steam_path)?;
-    let (version, mut log) = zb::sync_from_manifest(&pz_path, &manifest_url, proxy.as_deref())?;
-    log.insert(0, format!("version: {version}"));
-    Ok(log)
+async fn sync_update(manifest_url: String, proxy: Option<String>) -> Result<Vec<String>, String> {
+    blocking(move || {
+        let steam_path = steam::detect_steam_path()?;
+        let pz_path = steam::find_pz(&steam_path)?;
+        let (version, mut log) =
+            zb::sync_from_manifest(&pz_path, &manifest_url, proxy.as_deref())?;
+        log.insert(0, format!("version: {version}"));
+        Ok(log)
+    })
+    .await
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -15,6 +16,16 @@ pub const BETA_MOD_ID: &str = "3812624292";
 pub const ZB_FILES: [&str; 2] = ["zbNative.dll", "ZombieBuddy.jar"];
 pub const LAUNCH_OPTIONS: &str = "-agentlib:zbNative --";
 const MAX_DOWNLOAD_BYTES: u64 = 64 * 1024 * 1024;
+
+/// HTTP agent with sane timeouts: a dead mirror must fail fast instead of
+/// leaving the launcher stuck on a spinner.
+fn http_agent() -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(10)))
+        .timeout_global(Some(Duration::from_secs(180)))
+        .build()
+        .into()
+}
 
 /// Locate the `.../mods/ZombieBuddy/libs` folder of a subscribed ZombieBuddy
 /// Workshop item, searching every Steam library (content lives in whichever
@@ -159,15 +170,33 @@ pub struct InstallReport {
 pub fn install(pz_path: &Path, steam_path: &Path, targets: &[String]) -> Result<InstallReport, String> {
     let mut report = InstallReport::default();
 
-    let zb_libs = find_zb_libs(steam_path)?;
-    report
-        .log
-        .push(format!("ZombieBuddy files: {}", zb_libs.display()));
-    copy_files(pz_path, &zb_libs)?;
-    report.copied = true;
-    report
-        .log
-        .push(format!("copied {} to {}", ZB_FILES.join(", "), pz_path.display()));
+    // Prefer the subscribed Workshop copy, but allow installing when the two
+    // binaries are already in the game root (e.g. fetched from the release).
+    match find_zb_libs(steam_path) {
+        Ok(zb_libs) => {
+            report
+                .log
+                .push(format!("ZombieBuddy files: {}", zb_libs.display()));
+            copy_files(pz_path, &zb_libs)?;
+            report.copied = true;
+            report.log.push(format!(
+                "copied {} to {}",
+                ZB_FILES.join(", "),
+                pz_path.display()
+            ));
+        }
+        Err(_) if installed_files(pz_path).len() == ZB_FILES.len() => {
+            report.log.push(format!(
+                "{} already present in game root (Workshop copy not needed)",
+                ZB_FILES.join(", ")
+            ));
+        }
+        Err(err) => {
+            return Err(format!(
+                "{err}\nTip: click \"Check for updates\" to fetch the binaries from GitHub, then install again."
+            ));
+        }
+    }
 
     let want = |name: &str| targets.iter().any(|t| t == name);
 
@@ -194,6 +223,12 @@ pub fn install(pz_path: &Path, steam_path: &Path, targets: &[String]) -> Result<
     }
 
     if want("steam") {
+        if steam::steam_running() {
+            report.log.push(
+                "warning: Steam is running — launch options are rewritten when Steam exits. Close Steam, install again, then reopen it."
+                    .into(),
+            );
+        }
         let configs = steam_localconfigs(steam_path);
         if configs.is_empty() {
             report
@@ -331,9 +366,11 @@ pub fn download_files(
     }
 
     let mut log = Vec::new();
+    let agent = http_agent();
     for file in ZB_FILES {
         let url = with_proxy(&format!("{base}/{file}"), proxy);
-        let mut response = ureq::get(&url)
+        let mut response = agent
+            .get(&url)
             .call()
             .map_err(|e| format!("GET {url}: {e}"))?;
 
@@ -388,7 +425,9 @@ pub fn sync_from_manifest(
     proxy: Option<&str>,
 ) -> Result<(String, Vec<String>), String> {
     let manifest_url = with_proxy(manifest_url, proxy);
-    let mut response = ureq::get(&manifest_url)
+    let agent = http_agent();
+    let mut response = agent
+        .get(&manifest_url)
         .call()
         .map_err(|e| format!("GET {manifest_url}: {e}"))?;
     let text = response
@@ -420,7 +459,8 @@ pub fn sync_from_manifest(
         }
 
         let file_url = with_proxy(&file.url, proxy);
-        let mut resp = ureq::get(&file_url)
+        let mut resp = agent
+            .get(&file_url)
             .call()
             .map_err(|e| format!("GET {file_url}: {e}"))?;
         let bytes = resp

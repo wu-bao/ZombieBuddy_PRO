@@ -51,6 +51,35 @@ pub fn detect_steam_path() -> Result<PathBuf, String> {
         .ok_or_else(|| "could not find Steam installation".to_string())
 }
 
+/// Whether the Steam client process is currently running.
+///
+/// Steam rewrites `localconfig.vdf` on exit, so launch options edited while it
+/// is open are silently lost — the launcher warns about this.
+pub fn steam_running() -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let output = std::process::Command::new("tasklist")
+            .args(["/FI", "IMAGENAME eq steam.exe", "/NH"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output();
+        if let Ok(output) = output {
+            let text = String::from_utf8_lossy(&output.stdout).to_ascii_lowercase();
+            return text.contains("steam.exe");
+        }
+        false
+    }
+    #[cfg(not(windows))]
+    {
+        std::process::Command::new("pgrep")
+            .args(["-x", "steam"])
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+    }
+}
+
 /// All Steam library roots (the folders that contain `steamapps`).
 pub fn library_paths(steam_path: &Path) -> Vec<PathBuf> {
     let mut libs = vec![steam_path.to_path_buf()];
