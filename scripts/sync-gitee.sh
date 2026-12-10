@@ -129,7 +129,7 @@ print("\n".join(a.get("name","") for a in d.get("assets",[])))' 2>/dev/null || t
   while IFS= read -r asset; do
     [ -n "$asset" ] || continue
     echo "  fetch $asset"
-    gh release download "$tag" --repo "$GH_REPO" --pattern "$asset" \
+    timeout 300 gh release download "$tag" --repo "$GH_REPO" --pattern "$asset" \
       --dir "$WORK/$tag" --skip-existing >/dev/null 2>&1 \
       || warn "download failed: $asset"
   done <<<"$missing"
@@ -165,13 +165,13 @@ if [ -n "${RUN_ID:-}" ]; then
   say "mirror CI artifact of run $RUN_ID"
   mkdir -p "$WORK/ci"
   got_ci=0
-  if gh run download "$RUN_ID" --repo "$GH_REPO" --dir "$WORK/ci" >/dev/null 2>&1; then
+  if timeout 480 gh run download "$RUN_ID" --repo "$GH_REPO" --dir "$WORK/ci" >/dev/null 2>&1; then
     got_ci=1
   else
     warn "run $RUN_ID has no artifacts; trying the newest successful build"
     LATEST=$(gh run list --workflow=build --status success --limit 1 \
       --json databaseId --jq '.[0].databaseId // empty' 2>/dev/null || true)
-    if [ -n "$LATEST" ] && gh run download "$LATEST" --repo "$GH_REPO" --dir "$WORK/ci" >/dev/null 2>&1; then
+    if [ -n "$LATEST" ] && timeout 480 gh run download "$LATEST" --repo "$GH_REPO" --dir "$WORK/ci" >/dev/null 2>&1; then
       echo "  using build $LATEST"
       got_ci=1
     fi
