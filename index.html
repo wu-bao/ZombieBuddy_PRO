@@ -36,6 +36,14 @@
           <span class="tb-title">ZombieBuddy_PRO</span>
         </div>
         <div class="tb-right">
+          <button id="btn-settings" class="win-btn tb-settings" type="button" title="设置" aria-label="设置">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.1" />
+              <path
+                d="M19.4 13a7.6 7.6 0 0 0 0-2l1.6-1.2-1.7-3-1.9.8a7.7 7.7 0 0 0-1.7-1L15.4 4h-3.4l-.3 2.6a7.7 7.7 0 0 0-1.7 1l-1.9-.8-1.7 3L8 11a7.6 7.6 0 0 0 0 2l-1.6 1.2 1.7 3 1.9-.8c.5.4 1.1.8 1.7 1l.3 2.6h3.4l.3-2.6c.6-.2 1.2-.6 1.7-1l1.9.8 1.7-3z"
+              />
+            </svg>
+          </button>
           <div class="win-controls">
             <button id="win-min" class="win-btn" type="button" title="最小化" aria-label="最小化">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>
@@ -332,6 +340,42 @@
       </label>
       <button class="dbg-del" id="btn-rescan" type="button" data-i18n="dbg_rescan">重新搜寻</button>
       <button class="dbg-del" id="btn-del" type="button" data-i18n="dbg_delete">删除并重下</button>
+    </aside>
+
+    <!-- settings: M3 side sheet, lives outside #app so it can open any time -->
+    <div class="scrim" id="settings-scrim" hidden></div>
+    <aside class="sheet" id="settings-sheet" hidden aria-label="设置">
+      <header class="sheet-head">
+        <h2 data-i18n="settings">设置</h2>
+        <button id="settings-close" class="win-btn" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+        </button>
+      </header>
+
+      <div class="sheet-body">
+        <section class="sheet-section">
+          <h3 data-i18n="settings_sources">下载源</h3>
+          <p class="sheet-desc" data-i18n="settings_sources_hint">按顺序尝试，一个失败自动换下一个</p>
+          <ul class="source-list" id="source-list"></ul>
+        </section>
+
+        <section class="sheet-section">
+          <h3 data-i18n="settings_local">本地文件</h3>
+          <p class="sheet-desc" data-i18n="settings_local_hint">直接放入自己准备的 ZombieBuddy 文件，不再下载</p>
+          <div class="local-row">
+            <span class="local-name">zbNative.dll</span>
+            <button class="local-pick" id="pick-dll" type="button" data-i18n="settings_pick">选择</button>
+          </div>
+          <div class="local-row">
+            <span class="local-name">ZombieBuddy.jar</span>
+            <button class="local-pick" id="pick-jar" type="button" data-i18n="settings_pick">选择</button>
+          </div>
+          <p class="sheet-note" id="local-note" hidden></p>
+          <button class="sheet-apply" id="apply-local" type="button" disabled data-i18n="settings_apply">
+            导入到游戏目录
+          </button>
+        </section>
+      </div>
     </aside>
   </body>
 </html>

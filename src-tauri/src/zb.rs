@@ -91,6 +91,51 @@ pub fn copy_files(pz_path: &Path, zb_libs: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Install user-picked binaries straight into the game root. Either path may be
+/// `None`; the destination name is always the canonical one, so a renamed copy
+/// of the same file still lands where the game expects it.
+pub fn apply_local_files(
+    pz_path: &Path,
+    dll: Option<&str>,
+    jar: Option<&str>,
+) -> Result<Vec<String>, String> {
+    if dll.is_none() && jar.is_none() {
+        return Err("no local file selected".into());
+    }
+
+    let mut log = Vec::new();
+    for (src, dest_name) in [(dll, ZB_FILES[0]), (jar, ZB_FILES[1])] {
+        let Some(src) = src else { continue };
+        let src_path = Path::new(src);
+        if !src_path.is_file() {
+            return Err(format!("{} is not a file", src_path.display()));
+        }
+        let bytes = std::fs::read(src_path)
+            .map_err(|e| format!("reading {}: {e}", src_path.display()))?;
+        if bytes.is_empty() {
+            return Err(format!("{} is empty", src_path.display()));
+        }
+
+        // write next to the target first, then swap, so a copy that dies
+        // halfway cannot leave a truncated binary behind
+        let dest = pz_path.join(dest_name);
+        let tmp = pz_path.join(format!("{dest_name}.incoming"));
+        std::fs::write(&tmp, &bytes)
+            .map_err(|e| format!("writing {}: {e}", tmp.display()))?;
+        std::fs::rename(&tmp, &dest).map_err(|e| {
+            let _ = std::fs::remove_file(&tmp);
+            format!("replacing {}: {e}", dest.display())
+        })?;
+
+        log.push(format!(
+            "{dest_name}: {} bytes from {}",
+            bytes.len(),
+            src_path.display()
+        ));
+    }
+    Ok(log)
+}
+
 pub fn remove_files(pz_path: &Path) -> Result<(), String> {
     for file in ZB_FILES {
         let path = pz_path.join(file);

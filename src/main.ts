@@ -40,6 +40,16 @@ var I18N: Record<Lang, Record<string, string>> = {
     dbg_rescan: "重新搜寻",
     dbg_delete: "删除并重下",
     dbg_netoff: "模拟断网",
+    settings: "设置",
+    settings_sources: "下载源",
+    settings_sources_hint: "按顺序尝试，一个失败自动换下一个",
+    settings_first: "首选",
+    settings_local: "本地文件",
+    settings_local_hint: "直接放入自己准备的 ZombieBuddy 文件，不再下载",
+    settings_pick: "选择",
+    settings_picked: "已选择",
+    settings_apply: "导入到游戏目录",
+    settings_applying: "导入中…",
     scan_searching: "正在寻找 Project Zomboid…",
     scan_stuck: "搜索超过 3 秒，可能卡住了",
     scan_notfound: "未找到 Project Zomboid",
@@ -81,6 +91,16 @@ var I18N: Record<Lang, Record<string, string>> = {
     dbg_rescan: "重新搜尋",
     dbg_delete: "刪除並重下",
     dbg_netoff: "模擬斷網",
+    settings: "設定",
+    settings_sources: "下載來源",
+    settings_sources_hint: "按順序嘗試，一個失敗自動換下一個",
+    settings_first: "首選",
+    settings_local: "本地檔案",
+    settings_local_hint: "直接放入自己準備的 ZombieBuddy 檔案，不再下載",
+    settings_pick: "選擇",
+    settings_picked: "已選擇",
+    settings_apply: "匯入到遊戲目錄",
+    settings_applying: "匯入中…",
     scan_searching: "正在尋找 Project Zomboid…",
     scan_stuck: "搜尋超過 3 秒，可能卡住了",
     scan_notfound: "未找到 Project Zomboid",
@@ -122,6 +142,16 @@ var I18N: Record<Lang, Record<string, string>> = {
     dbg_rescan: "Rescan",
     dbg_delete: "Delete & re-download",
     dbg_netoff: "Fake offline",
+    settings: "Settings",
+    settings_sources: "Download sources",
+    settings_sources_hint: "Tried in order, the next one takes over on failure",
+    settings_first: "First",
+    settings_local: "Local files",
+    settings_local_hint: "Drop in your own ZombieBuddy files and skip the download",
+    settings_pick: "Choose",
+    settings_picked: "Selected",
+    settings_apply: "Copy into game folder",
+    settings_applying: "Copying…",
     scan_searching: "Looking for Project Zomboid…",
     scan_stuck: "Search has run for over 3 seconds, it may be stuck",
     scan_notfound: "Project Zomboid not found",
@@ -827,7 +857,7 @@ async function bindProgress() {
 
 async function syncZb(): Promise<string[]> {
   let lastError: unknown;
-  for (const source of MANIFEST_SOURCES) {
+  for (const source of activeSources()) {
     setSource(source.label);
     setDownloading();
     try {
@@ -1238,6 +1268,228 @@ function renderInstallPage() {
 // ---------------------------------------------------------------------------
 
 /**
+ * Settings sheet: download-source order/enablement plus a local-file path that
+ * skips the network entirely.
+ */
+const SOURCE_PREFS_KEY = "zb.sources.v1";
+
+interface SourcePref {
+  label: string;
+  enabled: boolean;
+}
+
+function sourcePrefs(): SourcePref[] {
+  let order: string[] = [];
+  let off: string[] = [];
+  try {
+    const raw = localStorage.getItem(SOURCE_PREFS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { order?: unknown; off?: unknown };
+      if (Array.isArray(parsed.order)) order = parsed.order.filter((x): x is string => typeof x === "string");
+      if (Array.isArray(parsed.off)) off = parsed.off.filter((x): x is string => typeof x === "string");
+    }
+  } catch {
+    // corrupted prefs: fall back to the built-in order
+  }
+
+  const known = MANIFEST_SOURCES.map((source) => source.label);
+  const seen = order.filter((label) => known.includes(label));
+  for (const label of known) if (!seen.includes(label)) seen.push(label);
+  return seen.map((label) => ({ label, enabled: !off.includes(label) }));
+}
+
+function saveSourcePrefs(prefs: SourcePref[]) {
+  localStorage.setItem(
+    SOURCE_PREFS_KEY,
+    JSON.stringify({
+      order: prefs.map((pref) => pref.label),
+      off: prefs.filter((pref) => !pref.enabled).map((pref) => pref.label),
+    }),
+  );
+}
+
+/** Sources to try, in the user's order. At least one always stays active. */
+function activeSources() {
+  const prefs = sourcePrefs().filter((pref) => pref.enabled);
+  const byLabel = new Map(MANIFEST_SOURCES.map((source) => [source.label, source]));
+  const enabled = prefs
+    .map((pref) => byLabel.get(pref.label))
+    .filter((source): source is (typeof MANIFEST_SOURCES)[number] => Boolean(source));
+  return enabled.length > 0 ? enabled : MANIFEST_SOURCES;
+}
+
+function renderSourceList() {
+  const list = el("source-list");
+  if (!list) return;
+
+  const prefs = sourcePrefs();
+  list.innerHTML = "";
+
+  prefs.forEach((pref, index) => {
+    const item = document.createElement("li");
+    item.className = pref.enabled ? "source-item" : "source-item off";
+
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.className = "src-check";
+    check.checked = pref.enabled;
+    check.addEventListener("change", () => {
+      const next = sourcePrefs();
+      const target = next.find((entry) => entry.label === pref.label);
+      if (!target) return;
+      if (!check.checked && next.filter((entry) => entry.enabled).length === 1) {
+        check.checked = true; // keep the last one alive
+        return;
+      }
+      target.enabled = check.checked;
+      saveSourcePrefs(next);
+      renderSourceList();
+    });
+
+    const name = document.createElement("span");
+    name.className = "source-name";
+    name.textContent = pref.label;
+
+    item.append(check, name);
+
+    if (index === 0) {
+      const badge = document.createElement("span");
+      badge.className = "source-badge";
+      badge.textContent = t("settings_first");
+      item.appendChild(badge);
+    }
+
+    for (const dir of [-1, 1]) {
+      const move = document.createElement("button");
+      move.type = "button";
+      move.className = "src-move";
+      move.textContent = dir === -1 ? "↑" : "↓";
+      move.disabled = (dir === -1 && index === 0) || (dir === 1 && index === prefs.length - 1);
+      move.addEventListener("click", () => {
+        const next = sourcePrefs();
+        const from = next.findIndex((entry) => entry.label === pref.label);
+        const to = from + dir;
+        if (from < 0 || to < 0 || to >= next.length) return;
+        [next[from], next[to]] = [next[to], next[from]];
+        saveSourcePrefs(next);
+        renderSourceList();
+      });
+      item.appendChild(move);
+    }
+
+    list.appendChild(item);
+  });
+}
+
+let pickedDll: string | null = null;
+let pickedJar: string | null = null;
+
+function bindSettings() {
+  const scrim = el("settings-scrim");
+  const sheet = el("settings-sheet");
+  if (!scrim || !sheet) return;
+
+  const openSheet = () => {
+    renderSourceList();
+    updateApplyState();
+    scrim.hidden = false;
+    sheet.hidden = false;
+    // next frame so the transition has a start value to animate from
+    requestAnimationFrame(() => {
+      scrim.classList.add("open");
+      sheet.classList.add("open");
+    });
+  };
+
+  const closeSheet = () => {
+    scrim.classList.remove("open");
+    sheet.classList.remove("open");
+    window.setTimeout(() => {
+      scrim.hidden = true;
+      sheet.hidden = true;
+    }, 280);
+  };
+
+  el("btn-settings")?.addEventListener("click", openSheet);
+  el("settings-close")?.addEventListener("click", closeSheet);
+  scrim.addEventListener("click", closeSheet);
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !sheet.hidden) closeSheet();
+  });
+
+  const pick = async (kind: "dll" | "jar") => {
+    const selected = await open({
+      multiple: false,
+      directory: false,
+      title: kind === "dll" ? "zbNative.dll" : "ZombieBuddy.jar",
+      filters: kind === "dll" ? [{ name: "DLL", extensions: ["dll"] }] : [{ name: "JAR", extensions: ["jar"] }],
+    }).catch(() => null);
+    if (typeof selected !== "string") return;
+
+    if (kind === "dll") pickedDll = selected;
+    else pickedJar = selected;
+
+    const label = el(kind === "dll" ? "pick-dll" : "pick-jar");
+    if (label) {
+      label.textContent = t("settings_picked");
+      label.classList.add("is-picked");
+    }
+    const note = el("local-note");
+    if (note) {
+      note.textContent = selected;
+      note.hidden = false;
+    }
+    updateApplyState();
+  };
+
+  el("pick-dll")?.addEventListener("click", () => void pick("dll"));
+  el("pick-jar")?.addEventListener("click", () => void pick("jar"));
+
+  el("apply-local")?.addEventListener("click", async () => {
+    const button = el<HTMLButtonElement>("apply-local");
+    if (!button) return;
+    button.disabled = true;
+    button.textContent = t("settings_applying");
+    try {
+      const lines = await invoke<string[]>("apply_local_files", { dll: pickedDll, jar: pickedJar });
+      const note = el("local-note");
+      if (note) {
+        note.textContent = lines.join(" · ");
+        note.hidden = false;
+      }
+      const result = await invoke<DetectResultLite>("detect");
+      lastDetect = result;
+      finishScan(result);
+      renderInstallPage();
+      pickedDll = null;
+      pickedJar = null;
+      for (const id of ["pick-dll", "pick-jar"]) {
+        const target = el(id);
+        if (target) {
+          target.textContent = t("settings_pick");
+          target.classList.remove("is-picked");
+        }
+      }
+    } catch (error) {
+      const note = el("local-note");
+      if (note) {
+        note.textContent = String(error).slice(0, 160);
+        note.hidden = false;
+      }
+    } finally {
+      button.textContent = t("settings_apply");
+      updateApplyState();
+    }
+  });
+}
+
+function updateApplyState() {
+  const button = el<HTMLButtonElement>("apply-local");
+  if (!button) return;
+  button.disabled = !pickedDll && !pickedJar;
+}
+
+/**
  * Test switch: makes every outbound request of this app fail on the spot,
  * without touching the machine's real connectivity. The state is remembered
  * so a restart keeps the offline case reproducible.
@@ -1351,6 +1603,7 @@ window.addEventListener("DOMContentLoaded", () => {
   bindManualPanel();
   bindWizard();
   bindDebugToggle();
+  bindSettings();
   applyLang(currentLang);
   startSteamWatcher();
   document.getElementById("btn-replay")?.addEventListener("click", () => void replaySplash());

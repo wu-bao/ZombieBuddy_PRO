@@ -309,6 +309,19 @@ async fn import_zb() -> Result<String, String> {
     .await
 }
 
+/// Copy user-supplied binaries into the game root, skipping the download
+/// entirely. Either file may be omitted; the name is normalised to the
+/// canonical one so a renamed build still lands correctly.
+#[tauri::command]
+async fn apply_local_files(dll: Option<String>, jar: Option<String>) -> Result<Vec<String>, String> {
+    blocking(move || {
+        let steam_path = steam::detect_steam_path()?;
+        let pz_path = steam::find_pz(&steam_path)?;
+        zb::apply_local_files(&pz_path, dll.as_deref(), jar.as_deref())
+    })
+    .await
+}
+
 /// Download the two ZombieBuddy binaries from a self-hosted base URL.
 #[tauri::command]
 async fn download_zb(base_url: String, proxy: Option<String>) -> Result<Vec<String>, String> {
@@ -380,6 +393,7 @@ pub fn run() {
             open_zb_page,
             import_zb,
             download_zb,
+            apply_local_files,
             sync_update,
             delete_zb,
             set_manual_path,
