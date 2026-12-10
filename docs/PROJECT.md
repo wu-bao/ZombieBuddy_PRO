@@ -119,7 +119,8 @@ Gitee 放在最后是有意的：如果它的发布滞后，排前面会让客�
 | `fetch-ecosystem.py` | BFS 展开，支持 Steam API 模式 |
 | `fetch-all-meta.py` | 全量元数据（77k），cursor/page 双模式，jsonl 断点 |
 | `ai-review.py` | 批量判定文本候选，支持并发 |
-| `build-market.py` | 三层合并 |
+| `merge-index.py` | 按层合并索引，输出新增/移除/变化报告 |
+| `build-market.py` | 三层合并（早期版本） |
 | `scrape.sh` | 一键刷新 |
 
 Steam 接口的几个硬限制（实测）：
@@ -128,6 +129,21 @@ Steam 接口的几个硬限制（实测）：
 - `cursor` 能翻完 77k，但连续请求后会被限速
 - 响应不包含 required items，依赖关系只能反查
 - `filetype=0`（不是 1）才是正确的条目范围
+
+## 7.1 两个刷新任务
+
+`mods.json` 由两个 workflow 分工维护，各管一层：
+
+| workflow | 频率 | 层 | 耗时 |
+|---|---|---|---|
+| `mods.yml` | 每天 06:00 UTC | `direct` + `deps` | 25–35 分钟 |
+| `mods-full.yml` | 每周日 18:00 UTC | `text` | 每轮最多 5 小时，分几周扫完 |
+
+- 两者共用 concurrency group `mods-publish`，强制串行
+- 合并基准是**仓库里的 `mods.json`**，不是线上 URL——Cloudflare 会挡 GitHub runner（403）
+- 各自发布前 `cp mods.json prev.json`，然后 `merge-index.py --old prev.json --layer <自己的层>`
+- 索引每轮变化都会写进 commit message：`mods: +N -M ~K (deps layer)`
+- `mods-full` 用 `--max-minutes 300` 主动收尾，cursor 和已抓数据存 `actions/cache`，下次续跑
 
 商城页在 `web/market.html`，部署到 `/market/`，前端直接读 `/mods.json`。
 
