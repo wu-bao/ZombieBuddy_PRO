@@ -1,16 +1,20 @@
 name: mods
 
-# Fast refresh of the ZombieBuddy ecosystem index: direct dependents plus one
-# level of framework expansion. Runs every six hours; the slow full-workshop
-# sweep lives in mods-full.yml so this one stays short.
+# Fast refresh of the dependency layer (direct dependents + one level of
+# framework expansion). The text layer is owned by mods-full.yml; each workflow
+# merges only its own layer into the live index, and both share one concurrency
+# group so they never publish on top of each other.
 on:
   workflow_dispatch:
   schedule:
     - cron: "0 */6 * * *"
 
 concurrency:
-  group: mods
+  group: mods-publish
   cancel-in-progress: false
+
+permissions:
+  contents: write
 
 jobs:
   scrape:
@@ -23,8 +27,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Pages are keyed by URL, so a warm cache turns the sweep into a handful
-      # of requests for pages that actually changed.
       - uses: actions/cache@v4
         with:
           path: .cache
@@ -45,54 +47,37 @@ jobs:
             --min-subs 300 --child-subs 1000 --depth 1 \
             --max-expand 500 --quiet
 
-      - name: summary
+      - name: merge with live index
         run: |
-          python -I - <<'PY'
-          import json
-          d = json.load(open("mods.json", encoding="utf-8"))
-          direct = sum(1 for m in d["mods"] if m.get("direct"))
-          print(f"{d['total']} mods ({direct} direct, {d['total'] - direct} indirect)")
-          PY
+          curl -fsSL --max-time 40 https://zb.xjtx.cc/mods.json -o live.json \
+            || echo '{"mods":[]}' > live.json
+          python -I scripts/merge-index.py --old live.json --fresh mods.json \
+            --layer deps --out mods.json --report mods-diff.json
 
-      # The dependency sweep knows nothing about items that only mention ZB in
-      # their description. Carry those over from the live index instead of
-      # dropping them on every refresh.
-      - name: keep text layer from the live index
+      - name: commit index
         run: |
-          python -I - <<'PY'
-          import json, urllib.request
-          try:
-              live = json.loads(urllib.request.urlopen(
-                  "https://zb.xjtx.cc/mods.json", timeout=30).read())
-          except Exception as exc:
-              print(f"could not read live index: {exc}")
-              live = {"mods": []}
-          new = json.load(open("mods.json", encoding="utf-8"))
-          seen = {m["id"] for m in new["mods"]}
-          kept = [m for m in live.get("mods", [])
-                  if m.get("source") == "text" and m["id"] not in seen]
-          new["mods"].extend(kept)
-          new["mods"].sort(key=lambda m: (-m.get("subs_total", 0), m["title"].lower()))
-          new["total"] = len(new["mods"])
-          counts = {"direct": 0, "deps": 0, "text": 0}
-          for m in new["mods"]:
-              src = "direct" if m.get("direct") and not m.get("source") else m.get("source")
-              key = src if src in counts else ("direct" if m.get("direct") else "deps")
-              counts[key] += 1
-              m.setdefault("source", key)
-          new["counts"] = counts
-          json.dump(new, open("mods.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-          print(f"kept {len(kept)} text items, total {new['total']}")
-          PY
+          git config user.name "zb-bot"
+          git config user.email "bot@zb.xjtx.cc"
+          git pull --rebase --autostash origin main || true
+          git add mods.json
+          if git diff --cached --quiet; then
+            echo "no change"
+            exit 0
+          fi
+          STATS=$(python -I -c "import json;d=json.load(open('mods-diff.json'));print(f\"+{d['added']} -{d['removed']} ~{d['changed']}\")")
+          echo "diff: $STATS"
+          git commit -m "mods: $STATS (deps layer)"
+          git push
 
       - uses: actions/upload-artifact@v4
         with:
           name: mods-${{ github.run_number }}
-          path: mods.json
+          path: |
+            mods.json
+            mods-diff.json
           retention-days: 30
 
       # Needs VPS_HOST, VPS_USER and VPS_SSH_KEY in the repository secrets.
-      # Skipped for forks, where those secrets do not exist.
       - name: publish to zb.xjtx.cc
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}

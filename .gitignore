@@ -31,7 +31,6 @@ dist-ssr
 
 # build and scrape outputs
 release/
-mods.json
 market.json
 ai-review.json
 workers/

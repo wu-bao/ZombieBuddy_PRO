@@ -1,18 +1,23 @@
 name: mods-full
 
 # Slow full-workshop sweep: walks all ~77k PZ items through the cursor API,
-# which Steam throttles hard. A single run only gets so far, so every run saves
-# its cursor and rows to the cache and the next run continues where it stopped.
-# This is the layer that catches cold, low-subscription mods that the fast
-# dependents sweep never reaches.
+# which Steam throttles hard. Each run stops before the job timeout, saves its
+# cursor and rows to the cache, and the next run continues from there.
+#
+# This workflow owns the text layer: items that never declare ZombieBuddy but
+# mention it (or Viewpoint) in their description. Candidates are judged by the
+# model, merged over the live index and published.
 on:
   workflow_dispatch:
   schedule:
     - cron: "0 18 * * 0" # Sundays 18:00 UTC
 
 concurrency:
-  group: mods-full
+  group: mods-publish
   cancel-in-progress: false
+
+permissions:
+  contents: write
 
 jobs:
   sweep:
@@ -25,7 +30,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      # cursor + rows survive between weekly runs
       - uses: actions/cache@v4
         with:
           path: |
@@ -43,7 +47,6 @@ jobs:
             echo "STEAM_API_KEY secret is missing" >&2
             exit 1
           fi
-          # stop before the job timeout so the cache is saved normally
           python -I scripts/fetch-all-meta.py --no-proxy --delay 0.4 \
             --out all-mods.json --checkpoint .cache/allmeta.cursor \
             --max-minutes 300
@@ -52,19 +55,15 @@ jobs:
         run: |
           python -I - <<'PY'
           import json, os
-          rows = 0
-          for line in open("all-mods.json.jsonl", encoding="utf-8"):
-              if line.strip():
-                  rows += 1
+          rows = sum(1 for line in open("all-mods.json.jsonl", encoding="utf-8") if line.strip())
           cursor = {}
           if os.path.exists(".cache/allmeta.cursor"):
               cursor = json.load(open(".cache/allmeta.cursor", encoding="utf-8"))
           print(f"rows so far: {rows}")
-          print(f"cursor: {cursor.get('cursor', '')[:24] or '(none)'}")
           print(f"pages done: {cursor.get('page', 0)}")
           PY
 
-      - name: text candidates not in the dependency index
+      - name: text candidates not in the live index
         run: |
           python -I - <<'PY'
           import json, re, urllib.request
@@ -95,10 +94,97 @@ jobs:
           print(f"new candidates: {len(rows)}")
           PY
 
+      - name: judge candidates
+        env:
+          OPENAI_API_KEY: ${{ secrets.AGNES_API_KEY }}
+          OPENAI_BASE_URL: https://apihub.agnes-ai.com/v1
+          MODEL: agnes-3.0-flash
+          NO_PROXY: ""
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "AGNES_API_KEY missing; skipping model review" >&2
+            exit 0
+          fi
+          python -I scripts/ai-review.py \
+            --input candidates.json --out text-review.jsonl \
+            --no-proxy --batch 5 --sleep 8 --concurrency 4
+
+      - name: build text layer
+        run: |
+          python -I - <<'PY'
+          import json, os
+          cand = {m["id"]: m for m in json.load(open("candidates.json", encoding="utf-8"))["mods"]}
+          verdicts = {}
+          if os.path.exists("text-review.jsonl"):
+              for line in open("text-review.jsonl", encoding="utf-8"):
+                  if not line.strip():
+                      continue
+                  try:
+                      r = json.loads(line)
+                  except json.JSONDecodeError:
+                      continue
+                  verdicts[r["id"]] = r
+          out = []
+          for pid, v in verdicts.items():
+              if v.get("needs_zb") not in ("yes", "unsure"):
+                  continue
+              m = cand.get(pid)
+              if not m:
+                  continue
+              row = dict(m)
+              row["source"] = "text"
+              row["ai_reason"] = v.get("reason", "")
+              out.append(row)
+          json.dump({"mods": out}, open("text-layer.json", "w", encoding="utf-8"), ensure_ascii=False)
+          print(f"text layer: {len(out)} from {len(verdicts)} judged")
+          PY
+
+      - name: merge with live index
+        run: |
+          mkdir -p .tmp
+          curl -fsSL --max-time 40 https://zb.xjtx.cc/mods.json -o .tmp/live.json \
+            || echo '{"mods":[]}' > .tmp/live.json
+          python -I scripts/merge-index.py --old .tmp/live.json --fresh text-layer.json \
+            --layer text --out mods.json --report mods-diff.json
+
+      - name: commit index
+        run: |
+          git config user.name "zb-bot"
+          git config user.email "bot@zb.xjtx.cc"
+          git pull --rebase --autostash origin main || true
+          git add mods.json
+          if git diff --cached --quiet; then
+            echo "no change"
+            exit 0
+          fi
+          STATS=$(python -I -c "import json;d=json.load(open('mods-diff.json'));print(f\"+{d['added']} -{d['removed']} ~{d['changed']}\")")
+          echo "diff: $STATS"
+          git commit -m "mods: $STATS (text layer)"
+          git push
+
       - uses: actions/upload-artifact@v4
         with:
           name: mods-full-${{ github.run_number }}
           path: |
             all-mods.json
             candidates.json
+            text-layer.json
+            mods-diff.json
           retention-days: 30
+
+      - name: publish to zb.xjtx.cc
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          if [ -z "$SSH_KEY" ]; then
+            echo "VPS secrets are not configured; artifact only." >&2
+            exit 0
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+          scp -i ~/.ssh/id_ed25519 mods.json \
+            "$VPS_USER@$VPS_HOST:/var/www/zb/mods.json"
