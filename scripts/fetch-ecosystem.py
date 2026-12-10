@@ -18,6 +18,7 @@ ZB mods differently from Viewpoint patches.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures as cf
 import gzip
 import importlib.util
 import json
@@ -198,6 +199,7 @@ def main() -> int:
     ap.add_argument("--min-subs", type=int, default=0)
     ap.add_argument("--child-subs", type=int, default=1000)
     ap.add_argument("--depth", type=int, default=2)
+    ap.add_argument("--concurrency", type=int, default=1)
     ap.add_argument("--max-expand", type=int, default=1200)
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args()
@@ -246,41 +248,61 @@ def main() -> int:
             encoding="utf-8",
         )
 
+    def expand_one(item_id: str) -> tuple[list[dict], int]:
+        if args.key:
+            return api_dependents(op, args.key, item_id, args.delay, verbose)
+        return dependents(op, item_id, cache, args.delay, verbose)
+
     while queue and expanded < args.max_expand:
-        item_id, depth, origin = queue.popleft()
-        if item_id in seen_expand:
-            continue
-        seen_expand.add(item_id)
-        title = items[item_id]["title"] if item_id in items else item_id
-        if verbose:
-            print(f"[d{depth}] {item_id} {title[:50]}", flush=True)
-        try:
-            if args.key:
-                found, total = api_dependents(op, args.key, item_id, args.delay, verbose)
-            else:
-                found, total = dependents(op, item_id, cache, args.delay, verbose)
-        except RuntimeError as err:
-            print(f"  ! {err}", file=sys.stderr)
-            continue
-        expanded += 1
-        new = 0
-        for mod in found:
-            if mod["id"] in items:
+        batch: list[tuple[str, int, str]] = []
+        while (
+            queue
+            and len(batch) < args.concurrency
+            and expanded + len(batch) < args.max_expand
+        ):
+            item_id, depth, origin = queue.popleft()
+            if item_id in seen_expand:
                 continue
-            mod["direct"] = False
-            mod["via"] = origin if origin != ZB_ID else "zombiebuddy"
-            mod["depth"] = depth
-            items[mod["id"]] = mod
-            new += 1
-            if depth < args.depth and candidate(mod, args.child_subs):
-                queue.append((mod["id"], depth + 1, origin))
+            seen_expand.add(item_id)
+            batch.append((item_id, depth, origin))
+        if not batch:
+            break
+
         if verbose:
-            print(
-                f"  total_count={total} new={new} queue={len(queue)} "
-                f"items={len(items)}",
-                flush=True,
-            )
-        elif expanded % 20 == 0:
+            for item_id, depth, _ in batch:
+                title = items[item_id]["title"] if item_id in items else item_id
+                print(f"[d{depth}] {item_id} {title[:50]}", flush=True)
+
+        outcomes: list[tuple[list[dict], int] | None] = [None] * len(batch)
+        if args.concurrency > 1 and len(batch) > 1:
+            with cf.ThreadPoolExecutor(max_workers=len(batch)) as pool:
+                outcomes = list(pool.map(lambda it: expand_one(it[0]), batch))
+        else:
+            outcomes = [expand_one(it[0]) for it in batch]
+
+        for (item_id, depth, origin), outcome in zip(batch, outcomes):
+            expanded += 1
+            if outcome is None:
+                continue
+            found, total = outcome
+            new = 0
+            for mod in found:
+                if mod["id"] in items:
+                    continue
+                mod["direct"] = False
+                mod["via"] = origin if origin != ZB_ID else "zombiebuddy"
+                mod["depth"] = depth
+                items[mod["id"]] = mod
+                new += 1
+                if depth < args.depth and candidate(mod, args.child_subs):
+                    queue.append((mod["id"], depth + 1, origin))
+            if verbose:
+                print(
+                    f"  total_count={total} new={new} queue={len(queue)} "
+                    f"items={len(items)}",
+                    flush=True,
+                )
+        if not verbose and expanded % 20 == 0:
             print(
                 f"[{expanded}/{args.max_expand}] {len(items)} items, "
                 f"{len(queue)} queued",

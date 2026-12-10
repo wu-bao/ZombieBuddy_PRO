@@ -19,6 +19,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures as cf
 import gzip
 import json
 import os
@@ -208,42 +209,72 @@ def sweep(
     cache: Path | None,
     delay: float,
     verbose: bool,
+    concurrency: int = 1,
 ) -> tuple[list[dict], int, int]:
     """Walk one section/sort until the last page. Returns items, pages, total."""
     collected: list[dict] = []
     total_pages = 0
     total_count = 0
-    page = 1
-    while True:
+
+    def load_page(page: int) -> str | None:
         url = page_url(section, sort, page)
         cached = cache / f"{section}-{sort}-{page}.html" if cache else None
         if cached and cached.is_file() and cached.stat().st_size > 50_000:
-            html = cached.read_text(encoding="utf-8", errors="replace")
-        else:
-            html = fetch(op, url)
-            if cached:
-                cached.parent.mkdir(parents=True, exist_ok=True)
-                cached.write_text(html, encoding="utf-8")
-            time.sleep(delay)
+            return cached.read_text(encoding="utf-8", errors="replace")
+        html = fetch(op, url)
+        if cached:
+            cached.parent.mkdir(parents=True, exist_ok=True)
+            cached.write_text(html, encoding="utf-8")
+        time.sleep(delay)
+        return html
 
-        data = parse_page(html)
-        if data is None:
-            if verbose:
-                print(f"  ! {section}/{sort} p{page}: no payload", file=sys.stderr)
-            break
-
-        total_pages = max(total_pages, data["total_pages"])
-        total_count = max(total_count, data["total_count"])
-        batch = [m for m in (normalise(r) for r in data["results"]) if m]
-        collected.extend(batch)
+    first = load_page(1)
+    data = parse_page(first) if first else None
+    if data is None:
         if verbose:
-            print(
-                f"  {section}/{sort} p{page}/{total_pages} "
-                f"+{len(batch)} (total {len(collected)})"
-            )
-        if not data["results"] or page >= total_pages:
-            break
-        page += 1
+            print(f"  ! {section}/{sort} p1: no payload", file=sys.stderr)
+        return collected, 0, 0
+
+    total_pages = data["total_pages"]
+    total_count = data["total_count"]
+    collected.extend(m for m in (normalise(r) for r in data["results"]) if m)
+    if verbose:
+        print(
+            f"  {section}/{sort} p1/{total_pages} +{len(collected)}",
+            flush=True,
+        )
+
+    pages = list(range(2, total_pages + 1))
+    if concurrency > 1 and pages:
+        with cf.ThreadPoolExecutor(max_workers=concurrency) as pool:
+            for page_no, html in zip(pages, pool.map(load_page, pages)):
+                page_data = parse_page(html) if html else None
+                if page_data is None:
+                    continue
+                batch = [
+                    m for m in (normalise(r) for r in page_data["results"]) if m
+                ]
+                collected.extend(batch)
+                if verbose:
+                    print(
+                        f"  {section}/{sort} p{page_no}/{total_pages} "
+                        f"+{len(batch)} (total {len(collected)})",
+                        flush=True,
+                    )
+    else:
+        for page_no in pages:
+            html = load_page(page_no)
+            page_data = parse_page(html) if html else None
+            if page_data is None:
+                continue
+            batch = [m for m in (normalise(r) for r in page_data["results"]) if m]
+            collected.extend(batch)
+            if verbose:
+                print(
+                    f"  {section}/{sort} p{page_no}/{total_pages} "
+                    f"+{len(batch)} (total {len(collected)})",
+                    flush=True,
+                )
     return collected, total_pages, total_count
 
 
@@ -259,6 +290,7 @@ def main() -> int:
     ap.add_argument("--proxy", default=os.environ.get("HTTPS_PROXY") or "http://127.0.0.1:7890")
     ap.add_argument("--no-proxy", action="store_true")
     ap.add_argument("--delay", type=float, default=1.0)
+    ap.add_argument("--concurrency", type=int, default=1)
     ap.add_argument("--sorts", default=",".join(SORTS))
     ap.add_argument("--sections", default=",".join(SECTIONS))
     ap.add_argument("--probe", action="store_true")
@@ -296,7 +328,7 @@ def main() -> int:
             if verbose:
                 print(f"[{section}/{sort}]")
             items, pages, total = sweep(
-                op, section, sort, cache, args.delay, verbose
+                op, section, sort, cache, args.delay, verbose, args.concurrency
             )
             if total == 0 and pages == 0 and not items:
                 if verbose:

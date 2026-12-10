@@ -42,13 +42,13 @@ jobs:
 
       - name: direct dependents
         run: |
-          python -I scripts/fetch-mods.py --no-proxy --delay 3 \
+          python -I scripts/fetch-mods.py --no-proxy --delay 0.3 --concurrency 8 \
             --sections readytouseitems --sorts trend \
             --out mods.json
 
       - name: framework layers
         run: |
-          python -I scripts/fetch-ecosystem.py --no-proxy --delay 3 \
+          python -I scripts/fetch-ecosystem.py --no-proxy --delay 0.5 --concurrency 16 \
             --mods mods.json --out mods.json \
             --min-subs 300 --child-subs 1000 --depth 1 \
             --max-expand 500 --quiet
