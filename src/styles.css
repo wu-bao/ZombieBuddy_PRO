@@ -1192,3 +1192,26 @@ body.maximized #app {
 .continue-btn.is-danger:hover {
   background: rgba(179, 38, 30, 0.08);
 }
+
+.wizard-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.text-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-dim);
+  font-family: var(--sans);
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.text-btn:hover {
+  background: #f2f3f5;
+  color: var(--ink);
+}

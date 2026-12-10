@@ -25,6 +25,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     target_steam_desc: "从 Steam 客户端启动时生效 · 需先关闭 Steam",
     install_start: "开始安装",
     restore: "还原",
+    back: "上一步",
     installed: "已安装",
     continue: "继续",
     manual: "手动指定路径",
@@ -59,6 +60,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     target_steam_desc: "從 Steam 客戶端啟動時生效 · 需先關閉 Steam",
     install_start: "開始安裝",
     restore: "還原",
+    back: "上一步",
     installed: "已安裝",
     continue: "繼續",
     manual: "手動指定路徑",
@@ -93,6 +95,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     target_steam_desc: "Applies when launching from the Steam client · close Steam first",
     install_start: "Install",
     restore: "Restore",
+    back: "Back",
     installed: "Installed",
     continue: "Continue",
     manual: "Set path manually",
@@ -910,6 +913,20 @@ function bindWizard() {
       if (url) void openUrl(url);
     });
   }
+
+  el("btn-oss-back")?.addEventListener("click", () => {
+    const langPage = el("wizard-lang");
+    const ossPage = el("wizard-oss");
+    if (ossPage) ossPage.hidden = true;
+    if (langPage) langPage.hidden = false;
+  });
+
+  el("btn-install-back")?.addEventListener("click", () => {
+    const ossPage = el("wizard-oss");
+    const installPage = el("wizard-install");
+    if (installPage) installPage.hidden = true;
+    if (ossPage) ossPage.hidden = false;
+  });
 
   el("btn-oss-next")?.addEventListener("click", () => {
     const ossPage = el("wizard-oss");

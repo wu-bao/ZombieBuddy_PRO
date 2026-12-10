@@ -236,7 +236,10 @@
             </div>
           </div>
 
-          <button class="continue-btn" id="btn-oss-next" type="button" data-i18n="continue">继续</button>
+          <div class="wizard-actions">
+            <button class="text-btn" id="btn-oss-back" type="button" data-i18n="back">上一步</button>
+            <button class="continue-btn" id="btn-oss-next" type="button" data-i18n="continue">继续</button>
+          </div>
         </div>
 
         <div class="wizard-page" id="wizard-install" hidden>
@@ -288,9 +291,12 @@
             </label>
           </div>
 
-          <button class="continue-btn" id="btn-install" type="button" data-i18n="install_start">
-            开始安装
-          </button>
+          <div class="wizard-actions">
+            <button class="text-btn" id="btn-install-back" type="button" data-i18n="back">上一步</button>
+            <button class="continue-btn" id="btn-install" type="button" data-i18n="install_start">
+              开始安装
+            </button>
+          </div>
         </div>
       </section>
     </div>
