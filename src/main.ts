@@ -362,6 +362,12 @@ async function playSplash(): Promise<void> {
           document.querySelector(".hero")?.classList.add("shift-left");
         }, 150);
 
+        // belt and braces: if the fade animation is interrupted, force opaque
+        window.setTimeout(() => {
+          const backdrop = document.querySelector<HTMLElement>(".backdrop");
+          if (backdrop) backdrop.style.opacity = "1";
+        }, 420);
+
         const layers = [document.querySelector<HTMLElement>(".backdrop"), document.getElementById("titlebar")];
         const fades = layers
           .filter((el): el is HTMLElement => el !== null)
@@ -998,6 +1004,9 @@ function bindWizard() {
       '<circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="3"/>' +
       '<path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
       "</svg>";
+    const spinnerLabel = document.createElement("span");
+    spinnerLabel.textContent = t(isRestore ? "restoring" : "installing");
+    button.append(spinnerLabel);
 
     const started = performance.now();
     let failed = false;
@@ -1010,6 +1019,14 @@ function bindWizard() {
     } catch (err) {
       failed = true;
       console.error(err);
+      const hint = el("status-hint");
+      if (hint) {
+        hint.textContent = String(err).slice(0, 200);
+        hint.hidden = false;
+        window.setTimeout(() => {
+          hint.hidden = true;
+        }, 5000);
+      }
     }
 
     // keep the spinner up for at least one second
@@ -1084,6 +1101,9 @@ function updateSteamHint() {
   if (lastDetect.steam_running) {
     hint.textContent = t("steam_running_hint");
     hint.classList.add("warn");
+    // writing while Steam is open gets reverted, so do not offer it
+    steamInput.disabled = true;
+    steamInput.checked = false;
     return;
   }
   if (!lastDetect.steam_config_found) {

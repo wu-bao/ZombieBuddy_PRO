@@ -249,14 +249,22 @@ pub fn install(pz_path: &Path, steam_path: &Path, targets: &[String]) -> Result<
             }
             let updated = add_launch_options(&current);
             if let Some(new_content) = vdf::set_launch_options(&content, steam::PZ_APP_ID, &updated) {
-                std::fs::write(&config_path, new_content)
-                    .map_err(|e| format!("writing {}: {e}", config_path.display()))?;
-                report.steam_changed = true;
-                report.log.push(format!(
-                    "Steam launch options: {} -> \"{}\"",
-                    config_path.display(),
-                    updated
-                ));
+                // Steam may hold the file open; a failure here must not abort the
+                // whole install (json/bat are the primary entry points).
+                match std::fs::write(&config_path, new_content) {
+                    Ok(()) => {
+                        report.steam_changed = true;
+                        report.log.push(format!(
+                            "Steam launch options: {} -> \"{}\"",
+                            config_path.display(),
+                            updated
+                        ));
+                    }
+                    Err(e) => report.log.push(format!(
+                        "warning: could not write {}: {e} (close Steam and retry)",
+                        config_path.display()
+                    )),
+                }
             } else {
                 report.log.push(format!(
                     "app {} not found in {} (start the game once via Steam first)",
