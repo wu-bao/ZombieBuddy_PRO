@@ -41,6 +41,11 @@ var I18N: Record<Lang, Record<string, string>> = {
     dbg_delete: "删除并重下",
     dbg_netoff: "模拟断网",
     settings: "设置",
+    src_oss: "阿里云 OSS（北京）",
+    src_ghfast: "ghfast.top",
+    src_vps: "自建镜像",
+    src_ghproxy: "gh-proxy.com",
+    src_raw: "github raw",
     settings_sources: "下载源",
     settings_first: "首选",
     settings_local: "本地文件",
@@ -90,6 +95,11 @@ var I18N: Record<Lang, Record<string, string>> = {
     dbg_delete: "刪除並重下",
     dbg_netoff: "模擬斷網",
     settings: "設定",
+    src_oss: "阿里雲 OSS（北京）",
+    src_ghfast: "ghfast.top",
+    src_vps: "自建鏡像",
+    src_ghproxy: "gh-proxy.com",
+    src_raw: "github raw",
     settings_sources: "下載來源",
     settings_first: "首選",
     settings_local: "本地檔案",
@@ -139,6 +149,11 @@ var I18N: Record<Lang, Record<string, string>> = {
     dbg_delete: "Delete & re-download",
     dbg_netoff: "Fake offline",
     settings: "Settings",
+    src_oss: "Alibaba Cloud OSS (Beijing)",
+    src_ghfast: "ghfast.top",
+    src_vps: "Self-hosted mirror",
+    src_ghproxy: "gh-proxy.com",
+    src_raw: "github raw",
     settings_sources: "Download sources",
     settings_first: "First",
     settings_local: "Local files",
@@ -198,6 +213,7 @@ function applyLang(lang: Lang) {
 
   renderStatusLine();
   renderZb();
+  renderSourceList(); // source names follow the language too
 
   const raccoon = el<HTMLImageElement>("raccoon-img");
   if (raccoon) {
@@ -605,18 +621,32 @@ const OSS_MANIFEST = "https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/update-
 /** Stable fallback mirror on the user's own VPS (slow but always reachable). */
 const VPS_MANIFEST = "http://38.95.75.2:8082/update-server.json";
 
-/** Tried in order; first working manifest wins. */
-const MANIFEST_SOURCES: { url: string; proxy: string | null; label: string }[] = [
-  { url: OSS_MANIFEST, proxy: null, label: "阿里云 OSS" },
-  { url: GH_RELEASE_MANIFEST, proxy: "https://ghfast.top", label: "ghfast.top" },
-  { url: VPS_MANIFEST, proxy: null, label: "自建镜像" },
-  { url: GH_RELEASE_MANIFEST, proxy: "https://gh-proxy.com", label: "gh-proxy.com" },
+/** Tried in order; first working manifest wins. `id` is the stable key that
+ *  user preferences are stored against; the shown name follows the language. */
+const MANIFEST_SOURCES: { id: string; name: string; url: string; proxy: string | null }[] = [
+  { id: "oss", name: "src_oss", url: OSS_MANIFEST, proxy: null },
+  { id: "ghfast", name: "src_ghfast", url: GH_RELEASE_MANIFEST, proxy: "https://ghfast.top" },
+  { id: "vps", name: "src_vps", url: VPS_MANIFEST, proxy: null },
+  { id: "ghproxy", name: "src_ghproxy", url: GH_RELEASE_MANIFEST, proxy: "https://gh-proxy.com" },
   {
+    id: "raw",
+    name: "src_raw",
     url: "https://raw.githubusercontent.com/wu-bao/ZombieBuddy_PRO/zb-bin/update.json",
     proxy: null,
-    label: "github raw",
   },
 ];
+
+/** Preferences saved before the names became localised used the bare label. */
+const LEGACY_SOURCE_IDS: Record<string, string> = {
+  "阿里云 OSS": "oss",
+  "阿里雲 OSS": "oss",
+  ghfast: "ghfast",
+  "ghfast.top": "ghfast",
+  自建镜像: "vps",
+  自建鏡像: "vps",
+  "gh-proxy.com": "ghproxy",
+  "github raw": "raw",
+};
 interface DetectResultLite {
   pz_path: string | null;
   manual: boolean;
@@ -852,7 +882,7 @@ async function bindProgress() {
 async function syncZb(): Promise<string[]> {
   let lastError: unknown;
   for (const source of activeSources()) {
-    setSource(source.label);
+    setSource(t(source.name));
     setDownloading();
     try {
       return await invoke<string[]>("sync_update", {
@@ -1268,7 +1298,7 @@ function renderInstallPage() {
 const SOURCE_PREFS_KEY = "zb.sources.v1";
 
 interface SourcePref {
-  label: string;
+  id: string;
   enabled: boolean;
 }
 
@@ -1286,18 +1316,21 @@ function sourcePrefs(): SourcePref[] {
     // corrupted prefs: fall back to the built-in order
   }
 
-  const known = MANIFEST_SOURCES.map((source) => source.label);
-  const seen = order.filter((label) => known.includes(label));
-  for (const label of known) if (!seen.includes(label)) seen.push(label);
-  return seen.map((label) => ({ label, enabled: !off.includes(label) }));
+  order = order.map((entry) => LEGACY_SOURCE_IDS[entry] ?? entry);
+  off = off.map((entry) => LEGACY_SOURCE_IDS[entry] ?? entry);
+
+  const known = MANIFEST_SOURCES.map((source) => source.id);
+  const seen = order.filter((id) => known.includes(id));
+  for (const id of known) if (!seen.includes(id)) seen.push(id);
+  return seen.map((id) => ({ id, enabled: !off.includes(id) }));
 }
 
 function saveSourcePrefs(prefs: SourcePref[]) {
   localStorage.setItem(
     SOURCE_PREFS_KEY,
     JSON.stringify({
-      order: prefs.map((pref) => pref.label),
-      off: prefs.filter((pref) => !pref.enabled).map((pref) => pref.label),
+      order: prefs.map((pref) => pref.id),
+      off: prefs.filter((pref) => !pref.enabled).map((pref) => pref.id),
     }),
   );
 }
@@ -1305,9 +1338,9 @@ function saveSourcePrefs(prefs: SourcePref[]) {
 /** Sources to try, in the user's order. At least one always stays active. */
 function activeSources() {
   const prefs = sourcePrefs().filter((pref) => pref.enabled);
-  const byLabel = new Map(MANIFEST_SOURCES.map((source) => [source.label, source]));
+  const byId = new Map(MANIFEST_SOURCES.map((source) => [source.id, source]));
   const enabled = prefs
-    .map((pref) => byLabel.get(pref.label))
+    .map((pref) => byId.get(pref.id))
     .filter((source): source is (typeof MANIFEST_SOURCES)[number] => Boolean(source));
   return enabled.length > 0 ? enabled : MANIFEST_SOURCES;
 }
@@ -1322,7 +1355,7 @@ function renderSourceList() {
   prefs.forEach((pref, index) => {
     const item = document.createElement("li");
     item.className = pref.enabled ? "source-item" : "source-item off";
-    item.dataset.label = pref.label;
+    item.dataset.source = pref.id;
 
     const check = document.createElement("input");
     check.type = "checkbox";
@@ -1330,7 +1363,7 @@ function renderSourceList() {
     check.checked = pref.enabled;
     check.addEventListener("change", () => {
       const next = sourcePrefs();
-      const target = next.find((entry) => entry.label === pref.label);
+      const target = next.find((entry) => entry.id === pref.id);
       if (!target) return;
       if (!check.checked && next.filter((entry) => entry.enabled).length === 1) {
         check.checked = true; // keep the last one alive
@@ -1343,7 +1376,8 @@ function renderSourceList() {
 
     const name = document.createElement("span");
     name.className = "source-name";
-    name.textContent = pref.label;
+    const source = MANIFEST_SOURCES.find((entry) => entry.id === pref.id);
+    name.textContent = source ? t(source.name) : pref.id;
 
     item.append(check, name);
 
@@ -1412,7 +1446,11 @@ function onDragMove(event: PointerEvent) {
     drag.item.classList.add("dragging");
   }
 
-  drag.dy = event.clientY - drag.startY;
+  // stay inside the list: past either end the row would float over the
+  // sections below, so the travel is clamped to the first/last slot
+  const minDy = -drag.origin * drag.step;
+  const maxDy = (drag.rows.length - 1 - drag.origin) * drag.step;
+  drag.dy = Math.max(minDy, Math.min(maxDy, event.clientY - drag.startY));
   drag.item.style.transform = `translateY(${drag.dy}px)`;
 
   const next = Math.max(
@@ -1459,7 +1497,7 @@ function onDragEnd() {
 
   const prefsNow = sourcePrefs();
   const ranked = order
-    .map((row) => prefsNow.find((entry) => entry.label === row.dataset.label))
+    .map((row) => prefsNow.find((entry) => entry.id === row.dataset.source))
     .filter((entry): entry is SourcePref => Boolean(entry));
   if (ranked.length === prefsNow.length) saveSourcePrefs(ranked);
 
