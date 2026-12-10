@@ -6,6 +6,8 @@ name: sync-gitee
 # Runs after any of the build workflows finish, and every 12 hours as a safety
 # net (a run that was cancelled or a release uploaded by hand still converges).
 on:
+  push:
+    branches: [main]
   workflow_run:
     workflows: ["build", "Sync ZombieBuddy", "mods"]
     types: [completed]
