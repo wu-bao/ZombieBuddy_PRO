@@ -18,6 +18,13 @@ var I18N: Record<Lang, Record<string, string>> = {
     oss_title: "使用的开源项目",
     oss_subtitle: "点击任意一项打开项目主页",
     oss_providers: "使用的服务商",
+    install_title: "安装到哪里",
+    install_subtitle: "选择要注入的启动入口，建议全部勾选",
+    target_json_desc: "Steam 点「开始游戏」时生效 · 游戏更新会覆盖",
+    target_bat_desc: "双击 bat 启动时生效 · 更新不会覆盖",
+    target_steam_desc: "从 Steam 客户端启动时生效 · 需先关闭 Steam",
+    install_start: "开始安装",
+    installed: "已安装",
     continue: "继续",
     manual: "手动指定路径",
     dialog_title: t("dialog_title"),
@@ -44,6 +51,13 @@ var I18N: Record<Lang, Record<string, string>> = {
     oss_title: "使用的開源專案",
     oss_subtitle: "點擊任意一項開啟專案主頁",
     oss_providers: "使用的服務商",
+    install_title: "安裝到哪裡",
+    install_subtitle: "選擇要注入的啟動入口，建議全部勾選",
+    target_json_desc: "Steam 點「開始遊戲」時生效 · 遊戲更新會覆蓋",
+    target_bat_desc: "雙擊 bat 啟動時生效 · 更新不會覆蓋",
+    target_steam_desc: "從 Steam 客戶端啟動時生效 · 需先關閉 Steam",
+    install_start: "開始安裝",
+    installed: "已安裝",
     continue: "繼續",
     manual: "手動指定路徑",
     dialog_title: "選擇 Steam 目錄或 Project Zomboid 目錄",
@@ -70,6 +84,13 @@ var I18N: Record<Lang, Record<string, string>> = {
     oss_title: "Open source projects",
     oss_subtitle: "Click any item to open its homepage",
     oss_providers: "Providers",
+    install_title: "Where to install",
+    install_subtitle: "Pick which launch entry points to patch — all recommended",
+    target_json_desc: "Applies when Steam launches the game · overwritten by updates",
+    target_bat_desc: "Applies when starting via the .bat file · survives updates",
+    target_steam_desc: "Applies when launching from the Steam client · close Steam first",
+    install_start: "Install",
+    installed: "Installed",
     continue: "Continue",
     manual: "Set path manually",
     dialog_title: "Select the Steam or Project Zomboid folder",
@@ -202,8 +223,10 @@ async function playSplash(): Promise<void> {
   el("wizard")?.classList.remove("show");
   const langPage = el("wizard-lang");
   const ossPage = el("wizard-oss");
+  const installPage = el("wizard-install");
   if (langPage) langPage.hidden = false;
   if (ossPage) ossPage.hidden = true;
+  if (installPage) installPage.hidden = true;
   resetCredits();
   resetBrandSpin();
 
@@ -878,6 +901,32 @@ function bindWizard() {
       if (url) void openUrl(url);
     });
   }
+
+  el("btn-oss-next")?.addEventListener("click", () => {
+    const ossPage = el("wizard-oss");
+    const installPage = el("wizard-install");
+    if (ossPage) ossPage.hidden = true;
+    if (installPage) installPage.hidden = false;
+  });
+
+  el("btn-install")?.addEventListener("click", async () => {
+    const targets = Array.from(
+      document.querySelectorAll<HTMLInputElement>(".target-card input:checked"),
+    )
+      .map((input) => input.dataset.target)
+      .filter((value): value is string => Boolean(value));
+
+    const button = el<HTMLButtonElement>("btn-install");
+    if (button) button.disabled = true;
+    try {
+      const report = await invoke<{ log: string[] }>("install", { targets });
+      console.info(report.log.join("\n"));
+      if (button) button.textContent = t("installed");
+    } catch (err) {
+      console.error(err);
+      if (button) button.disabled = false;
+    }
+  });
 }
 
 // ---------------------------------------------------------------------------

@@ -235,6 +235,57 @@
               </button>
             </div>
           </div>
+
+          <button class="continue-btn" id="btn-oss-next" type="button" data-i18n="continue">继续</button>
+        </div>
+
+        <div class="wizard-page" id="wizard-install" hidden>
+          <header class="wizard-head">
+            <h1 data-i18n="install_title">安装到哪里</h1>
+            <p data-i18n="install_subtitle">选择要注入的启动入口，建议全部勾选</p>
+          </header>
+
+          <div class="target-list">
+            <label class="target-card">
+              <input type="checkbox" data-target="json" checked />
+              <span class="target-icon"><span class="t-glyph">{ }</span></span>
+              <span class="target-body">
+                <span class="target-name">ProjectZomboid64.json</span>
+                <span class="target-desc" data-i18n="target_json_desc"
+                  >Steam 点「开始游戏」时生效 · 游戏更新会覆盖</span
+                >
+              </span>
+              <span class="target-check"></span>
+            </label>
+
+            <label class="target-card">
+              <input type="checkbox" data-target="bat" checked />
+              <span class="target-icon"><span class="t-glyph">>_</span></span>
+              <span class="target-body">
+                <span class="target-name">ProjectZomboid64.bat</span>
+                <span class="target-desc" data-i18n="target_bat_desc"
+                  >双击 bat 启动时生效 · 更新不会覆盖</span
+                >
+              </span>
+              <span class="target-check"></span>
+            </label>
+
+            <label class="target-card">
+              <input type="checkbox" data-target="steam" checked />
+              <span class="target-icon target-icon-img"><img src="/icons/steam.png" alt="" /></span>
+              <span class="target-body">
+                <span class="target-name">Steam</span>
+                <span class="target-desc" data-i18n="target_steam_desc"
+                  >从 Steam 客户端启动时生效 · 需先关闭 Steam</span
+                >
+              </span>
+              <span class="target-check"></span>
+            </label>
+          </div>
+
+          <button class="continue-btn" id="btn-install" type="button" data-i18n="install_start">
+            开始安装
+          </button>
         </div>
       </section>
     </div>
