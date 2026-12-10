@@ -17,6 +17,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     subtitle: "自动安装程序",
     oss_title: "使用的开源项目",
     oss_subtitle: "点击任意一项打开项目主页",
+    oss_providers: "使用的服务商",
     continue: "继续",
     manual: "手动指定路径",
     dialog_title: t("dialog_title"),
@@ -42,6 +43,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     subtitle: "自動安裝程式",
     oss_title: "使用的開源專案",
     oss_subtitle: "點擊任意一項開啟專案主頁",
+    oss_providers: "使用的服務商",
     continue: "繼續",
     manual: "手動指定路徑",
     dialog_title: "選擇 Steam 目錄或 Project Zomboid 目錄",
@@ -67,6 +69,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     subtitle: "Automatic installer",
     oss_title: "Open source projects",
     oss_subtitle: "Click any item to open its homepage",
+    oss_providers: "Providers",
     continue: "Continue",
     manual: "Set path manually",
     dialog_title: "Select the Steam or Project Zomboid folder",
@@ -869,7 +872,7 @@ function bindWizard() {
     if (ossPage) ossPage.hidden = false;
   });
 
-  for (const row of document.querySelectorAll<HTMLButtonElement>(".oss-row")) {
+  for (const row of document.querySelectorAll<HTMLButtonElement>(".oss-row, .provider")) {
     row.addEventListener("click", () => {
       const url = row.dataset.url;
       if (url) void openUrl(url);
