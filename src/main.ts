@@ -26,6 +26,9 @@ var I18N: Record<Lang, Record<string, string>> = {
     install_start: "开始安装",
     restore: "还原",
     back: "上一步",
+    steam_missing: "未检测到 Steam",
+    steam_running_hint: "Steam 正在运行，退出后才能写入",
+    steam_never_launched: "请先用 Steam 启动一次游戏",
     installed: "已安装",
     continue: "继续",
     manual: "手动指定路径",
@@ -61,6 +64,9 @@ var I18N: Record<Lang, Record<string, string>> = {
     install_start: "開始安裝",
     restore: "還原",
     back: "上一步",
+    steam_missing: "未偵測到 Steam",
+    steam_running_hint: "Steam 正在執行，結束後才能寫入",
+    steam_never_launched: "請先用 Steam 啟動一次遊戲",
     installed: "已安裝",
     continue: "繼續",
     manual: "手動指定路徑",
@@ -96,6 +102,9 @@ var I18N: Record<Lang, Record<string, string>> = {
     install_start: "Install",
     restore: "Restore",
     back: "Back",
+    steam_missing: "Steam not detected",
+    steam_running_hint: "Steam is running — close it before patching",
+    steam_never_launched: "Launch the game once through Steam first",
     installed: "Installed",
     continue: "Continue",
     manual: "Set path manually",
@@ -551,10 +560,13 @@ const MANIFEST_SOURCES: { url: string; proxy: string | null; label: string }[] =
 interface DetectResultLite {
   pz_path: string | null;
   manual: boolean;
+  steam_path: string | null;
   files_installed: string[];
   json_patched: boolean;
   bat_patched: boolean;
   steam_patched: boolean;
+  steam_running: boolean;
+  steam_launch_options: string | null;
   errors: string[];
 }
 
@@ -1005,6 +1017,35 @@ function switchPage(fromId: string, toId: string, direction: "forward" | "back" 
   );
 }
 
+/** Warn (and disable) the Steam option when it cannot be written. */
+function updateSteamHint() {
+  const steamInput = document.querySelector<HTMLInputElement>('[data-target="steam"]');
+  const hint = el("steam-hint");
+  if (!steamInput || !hint || !lastDetect) return;
+
+  hint.classList.remove("warn");
+  if (!lastDetect.steam_path) {
+    hint.textContent = t("steam_missing");
+    hint.classList.add("warn");
+    steamInput.disabled = true;
+    steamInput.checked = false;
+    return;
+  }
+  if (lastDetect.steam_running) {
+    hint.textContent = t("steam_running_hint");
+    hint.classList.add("warn");
+    return;
+  }
+  if (!lastDetect.steam_patched && lastDetect.steam_launch_options === null) {
+    hint.textContent = t("steam_never_launched");
+    hint.classList.add("warn");
+    steamInput.disabled = true;
+    steamInput.checked = false;
+    return;
+  }
+  hint.textContent = t("target_steam_desc");
+}
+
 function isInstalled(): boolean {
   if (!lastDetect || lastDetect.files_installed.length !== 2) return false;
   return lastDetect.json_patched || lastDetect.bat_patched || lastDetect.steam_patched;
@@ -1012,6 +1053,7 @@ function isInstalled(): boolean {
 
 /** Reflect the real install state on the target page. */
 function renderInstallPage() {
+  updateSteamHint();
   const installed = isInstalled();
   const badge = el("install-badge");
   const button = el<HTMLButtonElement>("btn-install");

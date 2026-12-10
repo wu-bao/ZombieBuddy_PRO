@@ -1231,3 +1231,7 @@ body.maximized #app {
   max-height: 100%;
   object-fit: contain;
 }
+
+.target-desc.warn {
+  color: var(--warn);
+}
