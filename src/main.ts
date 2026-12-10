@@ -204,6 +204,9 @@ const PAN_END_MS = PAN_DELAY_MS + PAN_MS; // 1360
 const LINE1_MS = PAN_END_MS; // first line snaps in the moment the pan ends
 const LINE2_MS = LINE1_MS + 200; // second line 200ms later
 const HOLD_END_MS = 2400; // begin hand-off into the main surface
+// hand-off: the lockup starts sliding left, the panel follows 0.3s later
+const HERO_SHIFT_DELAY_MS = 150;
+const WIZARD_DELAY_MS = 300;
 
 let splashToken = 0;
 
@@ -252,6 +255,8 @@ async function playSplash(): Promise<void> {
   line2.style.opacity = "";
   document.querySelector(".hero")?.classList.remove("shift-left");
   el("wizard")?.classList.remove("show");
+  const wizardReset = el("wizard");
+  if (wizardReset) wizardReset.style.opacity = "";
   const langPage = el("wizard-lang");
   const raccoonPage = el("wizard-raccoon");
   const ossPage = el("wizard-oss");
@@ -341,23 +346,33 @@ async function playSplash(): Promise<void> {
         appShownAt = performance.now();
         window.setTimeout(updateManualButton, 3100);
 
+        // the panel must never show up before the lockup has moved out of the
+        // way: hold it invisible for one beat, then let it enter
         const wizard = el("wizard");
         if (wizard) {
-          wizard.classList.add("show");
-          // one-shot entrance so the panel can never stay invisible
-          wizard.animate(
-            [
-              { opacity: 0, transform: "translateY(-50%) translateX(16px)" },
-              { opacity: 1, transform: "translateY(-50%)" },
-            ],
-            { duration: 520, delay: 120, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)", fill: "none" },
+          wizard.style.opacity = "0";
+          window.setTimeout(
+            () => {
+              if (token !== splashToken) return;
+              wizard.style.opacity = "";
+              wizard.classList.add("show");
+              // one-shot entrance so the panel can never stay invisible
+              wizard.animate(
+                [
+                  { opacity: 0, transform: "translateY(-50%) translateX(16px)" },
+                  { opacity: 1, transform: "translateY(-50%)" },
+                ],
+                { duration: 520, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)", fill: "none" },
+              );
+            },
+            WIZARD_DELAY_MS * S,
           );
         }
 
         // glide the lockup left once the white surface is visible
         window.setTimeout(() => {
           document.querySelector(".hero")?.classList.add("shift-left");
-        }, 150);
+        }, HERO_SHIFT_DELAY_MS * S);
 
         // the sheet fades in on the container itself: animating an opaque layer
         // could be left transparent by an interrupted fade and leak the desktop
