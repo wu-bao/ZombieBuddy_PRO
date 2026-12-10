@@ -82,6 +82,7 @@
       </div>
 
       <section class="wizard" id="wizard">
+        <div class="wizard-page" id="wizard-lang">
         <header class="wizard-head">
           <h1 data-i18n="welcome">欢迎使用 ZombieBuddy_PRO</h1>
           <p data-i18n="subtitle">自动安装程序</p>
@@ -142,6 +143,82 @@
         </div>
 
         <button class="continue-btn" id="btn-continue" type="button" data-i18n="continue">继续</button>
+        </div>
+
+        <div class="wizard-page" id="wizard-oss" hidden>
+          <header class="wizard-head">
+            <h1 data-i18n="oss_title">使用的开源项目</h1>
+            <p data-i18n="oss_subtitle">点击任意一项打开项目主页</p>
+          </header>
+
+          <div class="oss-grid">
+            <button class="oss-row" type="button" data-url="https://tauri.app">
+              <span class="oss-icon"><img src="/icons/tauri.png" alt="" /></span>
+              <span class="oss-name">Tauri</span>
+              <span class="oss-open">↗</span>
+            </button>
+
+            <button class="oss-row" type="button" data-url="https://www.rust-lang.org">
+              <span class="oss-icon"><img src="/icons/rust.svg" alt="" /></span>
+              <span class="oss-name">Rust</span>
+              <span class="oss-open">↗</span>
+            </button>
+
+            <button class="oss-row" type="button" data-url="https://github.com/zed-0xff/ZombieBuddy">
+              <span class="oss-icon"><img src="/icons/zombiebuddy.png" alt="" /></span>
+              <span class="oss-name">ZombieBuddy</span>
+              <span class="oss-open">↗</span>
+            </button>
+
+            <button class="oss-row" type="button" data-url="https://m3.material.io">
+              <span class="oss-icon"><img src="/icons/material.png" alt="" /></span>
+              <span class="oss-name">Material 3</span>
+              <span class="oss-open">↗</span>
+            </button>
+
+            <button class="oss-row" type="button" data-url="https://fonts.google.com/specimen/Bebas+Neue">
+              <span class="oss-icon oss-icon-letter"><span class="oss-letter">Aa</span></span>
+              <span class="oss-name">Bebas Neue</span>
+              <span class="oss-open">↗</span>
+            </button>
+
+            <button class="oss-row" type="button" data-url="https://serde.rs">
+              <span class="oss-icon"><img src="/icons/serde.png" alt="" /></span>
+              <span class="oss-name">serde</span>
+              <span class="oss-open">↗</span>
+            </button>
+
+            <button class="oss-row" type="button" data-url="https://github.com/algesten/ureq">
+              <span class="oss-icon"><img src="/icons/ureq.jpg" alt="" /></span>
+              <span class="oss-name">ureq</span>
+              <span class="oss-open">↗</span>
+            </button>
+
+            <button class="oss-row" type="button" data-url="https://github.com/RustCrypto/hashes">
+              <span class="oss-icon"><img src="/icons/sha2.png" alt="" /></span>
+              <span class="oss-name">sha2</span>
+              <span class="oss-open">↗</span>
+            </button>
+
+            <button class="oss-row" type="button" data-url="https://github.com/gentoo90/winreg-rs">
+              <span class="oss-icon"><img src="/icons/winreg.png" alt="" /></span>
+              <span class="oss-name">winreg</span>
+              <span class="oss-open">↗</span>
+            </button>
+
+            <button class="oss-row" type="button" data-url="https://github.com/rhysd/lnk">
+              <span class="oss-icon"><img src="/icons/lnk.jpg" alt="" /></span>
+              <span class="oss-name">lnk</span>
+              <span class="oss-open">↗</span>
+            </button>
+
+            <button class="oss-row" type="button" data-url="https://github.com/soc/dirs-rs">
+              <span class="oss-icon"><img src="/icons/dirs.png" alt="" /></span>
+              <span class="oss-name">dirs</span>
+              <span class="oss-open">↗</span>
+            </button>
+          </div>
+        </div>
       </section>
     </div>
 

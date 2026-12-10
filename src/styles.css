@@ -862,6 +862,128 @@ body.maximized #app {
   transform: scale(0.98);
 }
 
+/* --------------------------------------------------------------------------
+   wizard pages
+   -------------------------------------------------------------------------- */
+
+.wizard-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  animation: page-in 0.4s cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+
+.wizard-page[hidden] {
+  display: none;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   open source list
+   -------------------------------------------------------------------------- */
+
+.oss-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.oss-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  cursor: pointer;
+  text-align: left;
+  overflow: hidden;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.oss-row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.oss-row:hover::before {
+  opacity: 0.035;
+}
+
+.oss-row:active::before {
+  opacity: 0.07;
+}
+
+.oss-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.oss-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.oss-icon-letter {
+  background: #1b1c1f;
+  box-shadow: none;
+}
+
+.oss-letter {
+  font-family: var(--display);
+  font-size: 16px;
+  line-height: 1;
+  color: #fff;
+}
+
+.oss-name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oss-open {
+  font-size: 11px;
+  color: #9aa0a8;
+  opacity: 0.5;
+  transition: opacity 0.16s ease;
+}
+
+.oss-row:hover .oss-open {
+  opacity: 1;
+}
+
 /* authors are split into single letters so they can light up one by one */
 .credit-char {
   display: inline-block;
