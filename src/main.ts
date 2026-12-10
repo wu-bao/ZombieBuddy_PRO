@@ -965,49 +965,26 @@ function bindWizard() {
   });
 }
 
-let pageToken = 0;
-
 /**
- * M3 shared-axis X transition: the outgoing page accelerates out, the incoming
- * page decelerates in from the opposite side.
+ * Single-page step switch: hide the old page immediately, slide the new one in
+ * from the travel direction. Only one page is ever visible, so a transition can
+ * never leave the panel blank.
  */
 function switchPage(fromId: string, toId: string, direction: "forward" | "back" = "forward") {
   const from = el(fromId);
   const to = el(toId);
   if (!from || !to) return;
-  const token = ++pageToken;
   const sign = direction === "forward" ? 1 : -1;
 
-  // clear any leftover animation state from a fast double switch
-  for (const page of [from, to]) {
-    for (const animation of page.getAnimations()) animation.cancel();
-    page.style.opacity = "";
-    page.style.transform = "";
-  }
-
-  from
-    .animate(
-      [
-        { opacity: 1, transform: "translateX(0px)" },
-        { opacity: 0, transform: `translateX(${-32 * sign}px)` },
-      ],
-      { duration: 200, easing: "cubic-bezier(0.3, 0, 0.8, 0.15)", fill: "forwards" },
-    )
-    .finished.catch(() => {})
-    .then(() => {
-      if (token !== pageToken) return;
-      from.hidden = true;
-      from.style.transform = "";
-      from.style.opacity = "";
-    });
-
+  from.hidden = true;
   to.hidden = false;
+
   to.animate(
     [
-      { opacity: 0, transform: `translateX(${44 * sign}px)` },
+      { opacity: 0, transform: `translateX(${26 * sign}px)` },
       { opacity: 1, transform: "translateX(0px)" },
     ],
-    { duration: 420, delay: 90, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)", fill: "none" },
+    { duration: 320, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)" },
   );
 }
 
