@@ -39,6 +39,11 @@ jobs:
           restore-keys: |
             mods-full-
 
+      # Cloudflare blocks runner access to the live URL, so the committed index
+      # is the merge base and the source of already-known ids.
+      - name: keep previous index
+        run: cp mods.json prev.json
+
       - name: sweep workshop metadata
         env:
           STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
@@ -66,16 +71,15 @@ jobs:
       - name: text candidates not in the live index
         run: |
           python -I - <<'PY'
-          import json, re, urllib.request
+          import json, re
           pat = re.compile(
               r"zombie\s*buddy|\bzb\b|viewpoint|\bvp\b|first[\s-]*person|"
               r"shader|光影|渲染|第一人称", re.I)
           try:
-              live = json.loads(urllib.request.urlopen(
-                  "https://zb.xjtx.cc/mods.json", timeout=30).read())
+              live = json.load(open("prev.json", encoding="utf-8"))
               known = {m["id"] for m in live.get("mods", [])}
           except Exception as exc:
-              print(f"could not read live index: {exc}")
+              print(f"could not read previous index: {exc}")
               known = set()
           rows = {}
           for line in open("all-mods.json.jsonl", encoding="utf-8"):
@@ -139,12 +143,9 @@ jobs:
           print(f"text layer: {len(out)} from {len(verdicts)} judged")
           PY
 
-      - name: merge with live index
+      - name: merge with previous index
         run: |
-          mkdir -p .tmp
-          curl -fsSL --max-time 40 https://zb.xjtx.cc/mods.json -o .tmp/live.json \
-            || echo '{"mods":[]}' > .tmp/live.json
-          python -I scripts/merge-index.py --old .tmp/live.json --fresh text-layer.json \
+          python -I scripts/merge-index.py --old prev.json --fresh text-layer.json \
             --layer text --out mods.json --report mods-diff.json
 
       - name: commit index

@@ -34,6 +34,12 @@ jobs:
           restore-keys: |
             mods-cache-
 
+      # The fetch overwrites mods.json, so keep the committed version as the
+      # merge base. Cloudflare blocks the runner from reading the live URL
+      # (403), and the committed file is the same index anyway.
+      - name: keep previous index
+        run: cp mods.json prev.json
+
       - name: direct dependents
         run: |
           python -I scripts/fetch-mods.py --no-proxy --delay 3 \
@@ -47,11 +53,9 @@ jobs:
             --min-subs 300 --child-subs 1000 --depth 1 \
             --max-expand 500 --quiet
 
-      - name: merge with live index
+      - name: merge with previous index
         run: |
-          curl -fsSL --max-time 40 https://zb.xjtx.cc/mods.json -o live.json \
-            || echo '{"mods":[]}' > live.json
-          python -I scripts/merge-index.py --old live.json --fresh mods.json \
+          python -I scripts/merge-index.py --old prev.json --fresh mods.json \
             --layer deps --out mods.json --report mods-diff.json
 
       - name: commit index
