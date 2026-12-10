@@ -171,7 +171,9 @@ body {
   inset: 26px; /* transparent gutter the window shadow is painted into */
   display: flex;
   flex-direction: column;
-  background: transparent;
+  /* the sheet lives on the container itself and the handoff only animates its
+     background-color, so an interrupted fade can never leave it transparent */
+  background: var(--surface);
   overflow: hidden;
   border-radius: 34px;
   /* M3 elevation level 3, hand-drawn so it follows the 28px corners and stays
@@ -192,13 +194,8 @@ body.maximized #app {
   box-shadow: none;
 }
 
-/* the white sheet fades in on its own; the lockup never fades */
-.backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background: var(--surface);
-}
+/* the white sheet fades in on the container itself (see playSplash), so the
+   opacity of a separate layer can never leak the desktop */
 
 /* title bar */
 

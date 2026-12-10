@@ -270,11 +270,8 @@ async function playSplash(): Promise<void> {
   }
 
   setAppVisible(false);
-  for (const el of [
-    app,
-    document.querySelector<HTMLElement>(".backdrop"),
-    document.getElementById("titlebar"),
-  ]) {
+  app.style.backgroundColor = "";
+  for (const el of [app, document.getElementById("titlebar")]) {
     if (!el) continue;
     for (const animation of el.getAnimations()) animation.cancel();
     el.style.opacity = "";
@@ -362,13 +359,22 @@ async function playSplash(): Promise<void> {
           document.querySelector(".hero")?.classList.add("shift-left");
         }, 150);
 
+        // the sheet fades in on the container itself: animating an opaque layer
+        // could be left transparent by an interrupted fade and leak the desktop
+        const sheet = getComputedStyle(app).backgroundColor;
+        app.style.backgroundColor = "rgba(0, 0, 0, 0)";
+        const sheetFade = app.animate(
+          [{ backgroundColor: "rgba(0, 0, 0, 0)" }, { backgroundColor: sheet }],
+          { duration: 340 * S, easing: "cubic-bezier(0.2, 0, 0, 1)", fill: "forwards" },
+        );
+
         // belt and braces: if the fade animation is interrupted, force opaque
         window.setTimeout(() => {
-          const backdrop = document.querySelector<HTMLElement>(".backdrop");
-          if (backdrop) backdrop.style.opacity = "1";
+          app.style.backgroundColor = "";
+          sheetFade.cancel();
         }, 420);
 
-        const layers = [document.querySelector<HTMLElement>(".backdrop"), document.getElementById("titlebar")];
+        const layers = [document.getElementById("titlebar")];
         const fades = layers
           .filter((el): el is HTMLElement => el !== null)
           .map((el) =>
