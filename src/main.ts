@@ -1360,7 +1360,23 @@ function renderSourceList() {
     item.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       if ((event.target as HTMLElement).closest("input")) return; // let the checkbox work
-      dragRow = { item, list, startY: event.clientY, active: false };
+      const rows = Array.from(list.querySelectorAll<HTMLElement>(".source-item"));
+      const step =
+        rows.length > 1
+          ? rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().top
+          : 50;
+      const origin = rows.indexOf(item);
+      dragRow = {
+        item,
+        list,
+        rows,
+        origin,
+        step,
+        target: origin,
+        startY: event.clientY,
+        dy: 0,
+        active: false,
+      };
     });
 
     list.appendChild(item);
@@ -1370,57 +1386,85 @@ function renderSourceList() {
 interface DragRow {
   item: HTMLElement;
   list: HTMLElement;
+  rows: HTMLElement[]; // order at pointerdown
+  origin: number;
+  step: number;
+  target: number;
   startY: number;
+  dy: number;
   active: boolean;
 }
 
 let dragRow: DragRow | null = null;
 
-/** Live re-order while the button is still down. */
+/**
+ * The grabbed row rides the pointer while every other row slides one slot out
+ * of the way, so the gap you see is the gap you get. Slots are counted from
+ * the row's own origin plus the distance travelled, which cannot oscillate.
+ */
 function onDragMove(event: PointerEvent) {
-  if (!dragRow) return;
-  const { item, list } = dragRow;
+  const drag = dragRow;
+  if (!drag) return;
 
-  if (!dragRow.active) {
-    if (Math.abs(event.clientY - dragRow.startY) < 4) return;
-    dragRow.active = true;
-    item.classList.add("dragging");
+  if (!drag.active) {
+    if (Math.abs(event.clientY - drag.startY) < 4) return;
+    drag.active = true;
+    drag.item.classList.add("dragging");
   }
 
-  // slot from the pointer position, measured against the list box alone:
-  // comparing neighbours instead makes the row flip back and forth
-  const rows = Array.from(list.querySelectorAll<HTMLElement>(".source-item"));
-  const others = rows.filter((row) => row !== item);
-  const box = list.getBoundingClientRect();
-  const step =
-    rows.length > 1 ? rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().top : 50;
-  const slot = Math.max(0, Math.min(others.length, Math.floor((event.clientY - box.top) / step)));
+  drag.dy = event.clientY - drag.startY;
+  drag.item.style.transform = `translateY(${drag.dy}px)`;
 
-  const before = others[slot] ?? null;
-  if (before) {
-    if (item.nextElementSibling !== before) list.insertBefore(item, before);
-  } else if (item !== list.lastElementChild) {
-    list.appendChild(item);
-  }
+  const next = Math.max(
+    0,
+    Math.min(drag.rows.length - 1, drag.origin + Math.round(drag.dy / drag.step)),
+  );
+  if (next === drag.target) return;
+  drag.target = next;
+  applyRowShifts(drag);
+}
+
+/** Everything except the grabbed row steps aside by whole slots. */
+function applyRowShifts(drag: DragRow) {
+  drag.rows.forEach((row, index) => {
+    if (row === drag.item) return;
+    let shift = 0;
+    if (index > drag.origin && index <= drag.target) shift = -1;
+    else if (index < drag.origin && index >= drag.target) shift = 1;
+    row.style.transform = shift ? `translateY(${shift * drag.step}px)` : "";
+  });
 }
 
 function onDragEnd() {
-  if (!dragRow) return;
-  const { item, list, active } = dragRow;
+  const drag = dragRow;
+  if (!drag) return;
   dragRow = null;
-  item.classList.remove("dragging");
-  if (!active) return;
+  drag.item.classList.remove("dragging");
 
-  // commit whatever order the list ended up in
-  const order = Array.from(list.querySelectorAll<HTMLElement>(".source-item"))
-    .map((row) => row.dataset.label)
-    .filter((label): label is string => Boolean(label));
+  // drop the in-flight transforms in the same frame the DOM order changes, so
+  // nothing is seen sliding back
+  drag.list.classList.add("no-anim");
+  drag.item.style.transform = "";
+  for (const row of drag.rows) row.style.transform = "";
+
+  if (!drag.active) {
+    drag.list.classList.remove("no-anim");
+    return;
+  }
+
+  const order = drag.rows.slice();
+  order.splice(drag.origin, 1);
+  order.splice(drag.target, 0, drag.item);
+  for (const row of order) drag.list.appendChild(row);
+
   const prefsNow = sourcePrefs();
   const ranked = order
-    .map((label) => prefsNow.find((entry) => entry.label === label))
+    .map((row) => prefsNow.find((entry) => entry.label === row.dataset.label))
     .filter((entry): entry is SourcePref => Boolean(entry));
   if (ranked.length === prefsNow.length) saveSourcePrefs(ranked);
+
   renderSourceList();
+  requestAnimationFrame(() => drag.list.classList.remove("no-anim"));
 }
 
 let pickedDll: string | null = null;

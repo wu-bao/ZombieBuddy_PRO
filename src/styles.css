@@ -1534,18 +1534,27 @@ body.maximized #app {
   touch-action: none; /* pointermove keeps firing while the finger slides */
   cursor: grab;
   user-select: none;
+  will-change: transform;
+  transition: transform 0.19s cubic-bezier(0.05, 0.7, 0.1, 1);
 }
 
 .source-item:hover {
   border-color: #d3d7db;
 }
 
+/* the grabbed row must track the pointer with zero lag */
 .source-item.dragging {
   cursor: grabbing;
+  transition: none;
   background: #fff;
   border-color: transparent;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
   z-index: 2;
+}
+
+/* used for the single frame where transforms reset and the DOM re-orders */
+.source-list.no-anim .source-item {
+  transition: none;
 }
 
 .local-row {
