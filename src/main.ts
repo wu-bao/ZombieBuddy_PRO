@@ -913,12 +913,9 @@ function bindWizard() {
     });
   }
 
-  el("btn-continue")?.addEventListener("click", () => {
-    const langPage = el("wizard-lang");
-    const ossPage = el("wizard-oss");
-    if (langPage) langPage.hidden = true;
-    if (ossPage) ossPage.hidden = false;
-  });
+  el("btn-continue")?.addEventListener("click", () =>
+    switchPage("wizard-lang", "wizard-oss", "forward"),
+  );
 
   for (const row of document.querySelectorAll<HTMLButtonElement>(".oss-row, .provider")) {
     row.addEventListener("click", () => {
