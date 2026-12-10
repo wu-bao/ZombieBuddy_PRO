@@ -77,14 +77,14 @@
             <div class="status-bar"><i id="status-bar-fill"></i></div>
             <span class="status-bar-text" id="status-bar-text"></span>
           </div>
-          <button class="link-btn" id="btn-manual-toggle" type="button" hidden>手动指定路径</button>
+          <button class="link-btn" id="btn-manual-toggle" type="button" data-i18n="manual" hidden>手动指定路径</button>
         </div>
       </div>
 
       <section class="wizard" id="wizard">
         <header class="wizard-head">
-          <h1>欢迎使用 ZombieBuddy_PRO</h1>
-          <p>自动安装程序</p>
+          <h1 data-i18n="welcome">欢迎使用 ZombieBuddy_PRO</h1>
+          <p data-i18n="subtitle">自动安装程序</p>
         </header>
 
         <div class="lang-list" role="radiogroup" aria-label="语言">
@@ -141,18 +141,18 @@
           </button>
         </div>
 
-        <button class="continue-btn" id="btn-continue" type="button">继续</button>
+        <button class="continue-btn" id="btn-continue" type="button" data-i18n="continue">继续</button>
       </section>
     </div>
 
     <!-- debug panel: outside #app so it is visible during the splash too -->
     <aside class="debug-panel" id="debug-panel" hidden>
       <div class="dbg-row">
-        <span class="dbg-key">源</span>
+        <span class="dbg-key" data-i18n="dbg_source">源</span>
         <span class="dbg-val" id="dbg-source">—</span>
       </div>
       <div class="dbg-row">
-        <span class="dbg-key">扫描</span>
+        <span class="dbg-key" data-i18n="dbg_scan">扫描</span>
         <span class="dbg-val" id="dbg-scan">…</span>
       </div>
       <div class="dbg-row">
@@ -160,8 +160,8 @@
         <span class="dbg-val" id="dbg-zb">…</span>
       </div>
       <div class="dbg-track"><div class="dbg-fill" id="dbg-fill"></div></div>
-      <button class="dbg-del" id="btn-rescan" type="button">重新搜寻</button>
-      <button class="dbg-del" id="btn-del" type="button">删除并重下</button>
+      <button class="dbg-del" id="btn-rescan" type="button" data-i18n="dbg_rescan">重新搜寻</button>
+      <button class="dbg-del" id="btn-del" type="button" data-i18n="dbg_delete">删除并重下</button>
     </aside>
   </body>
 </html>

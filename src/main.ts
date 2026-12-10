@@ -242,6 +242,8 @@ function splitAuthors() {
 }
 
 function resetCredits() {
+  const container = document.getElementById("credits");
+  if (container) container.style.opacity = "";
   for (const word of document.querySelectorAll<HTMLElement>("#credits .credit-word")) {
     for (const animation of word.getAnimations()) animation.cancel();
     // `display:none` hides WAAPI animations from getAnimations(), so cancel()
@@ -263,6 +265,8 @@ function resetCredits() {
  * letter of the two author names bounces and turns green, one after another.
  */
 function playCredits() {
+  const container = document.getElementById("credits");
+  if (container) container.style.opacity = "1";
   const words = Array.from(document.querySelectorAll<HTMLElement>("#credits .credit-word"));
   if (words.length === 0) return;
 
@@ -399,6 +403,119 @@ function updateManualButton() {
   toggle.hidden = !(visibleFor >= 3000 && needsManual);
 }
 
+// ---------------------------------------------------------------------------
+// i18n
+// ---------------------------------------------------------------------------
+
+type Lang = "zh-CN" | "zh-TW" | "en";
+
+const I18N: Record<Lang, Record<string, string>> = {
+  "zh-CN": {
+    welcome: "欢迎使用 ZombieBuddy_PRO",
+    subtitle: "自动安装程序",
+    continue: "继续",
+    manual: "手动指定路径",
+    dialog_title: t("dialog_title"),
+    dbg_source: "源",
+    dbg_scan: "扫描",
+    dbg_rescan: "重新搜寻",
+    dbg_delete: "删除并重下",
+    scan_searching: "正在寻找 Project Zomboid…",
+    scan_stuck: "搜索超过 3 秒，可能卡住了",
+    scan_notfound: "未找到 Project Zomboid",
+    download_failed: "ZombieBuddy 下载失败",
+    download_failed_hint: "已尝试所有下载源",
+    zb_checking: "检查更新…",
+    zb_downloading: "下载中",
+    zb_ready: "就绪",
+    zb_failed: "获取失败",
+    zb_deleting: "删除中…",
+    zb_redownloading: "重新下载…",
+    zb_redownload_failed: "重下失败",
+  },
+  "zh-TW": {
+    welcome: "歡迎使用 ZombieBuddy_PRO",
+    subtitle: "自動安裝程式",
+    continue: "繼續",
+    manual: "手動指定路徑",
+    dialog_title: "選擇 Steam 目錄或 Project Zomboid 目錄",
+    dbg_source: "來源",
+    dbg_scan: "掃描",
+    dbg_rescan: "重新搜尋",
+    dbg_delete: "刪除並重下",
+    scan_searching: "正在尋找 Project Zomboid…",
+    scan_stuck: "搜尋超過 3 秒，可能卡住了",
+    scan_notfound: "未找到 Project Zomboid",
+    download_failed: "ZombieBuddy 下載失敗",
+    download_failed_hint: "已嘗試所有下載來源",
+    zb_checking: "檢查更新…",
+    zb_downloading: "下載中",
+    zb_ready: "就緒",
+    zb_failed: "取得失敗",
+    zb_deleting: "刪除中…",
+    zb_redownloading: "重新下載…",
+    zb_redownload_failed: "重新下載失敗",
+  },
+  en: {
+    welcome: "Welcome to ZombieBuddy_PRO",
+    subtitle: "Automatic installer",
+    continue: "Continue",
+    manual: "Set path manually",
+    dialog_title: "Select the Steam or Project Zomboid folder",
+    dbg_source: "Source",
+    dbg_scan: "Scan",
+    dbg_rescan: "Rescan",
+    dbg_delete: "Delete & re-download",
+    scan_searching: "Looking for Project Zomboid…",
+    scan_stuck: "Search has run for over 3 seconds, it may be stuck",
+    scan_notfound: "Project Zomboid not found",
+    download_failed: "ZombieBuddy download failed",
+    download_failed_hint: "All download sources were tried",
+    zb_checking: "Checking for updates…",
+    zb_downloading: "Downloading",
+    zb_ready: "Ready",
+    zb_failed: "Fetch failed",
+    zb_deleting: "Deleting…",
+    zb_redownloading: "Re-downloading…",
+    zb_redownload_failed: "Re-download failed",
+  },
+};
+
+function detectLang(): Lang {
+  const saved = localStorage.getItem("zb.lang");
+  if (saved === "zh-CN" || saved === "zh-TW" || saved === "en") return saved;
+  const nav = (navigator.language || "en").toLowerCase();
+  if (nav.startsWith("zh")) {
+    return /(tw|hk|mo|hant)/.test(nav) ? "zh-TW" : "zh-CN";
+  }
+  return "en";
+}
+
+let currentLang: Lang = detectLang();
+
+function t(key: string): string {
+  return I18N[currentLang][key] ?? I18N["zh-CN"][key] ?? key;
+}
+
+function applyLang(lang: Lang) {
+  currentLang = lang;
+  localStorage.setItem("zb.lang", lang);
+  document.documentElement.lang = lang;
+
+  for (const node of document.querySelectorAll<HTMLElement>("[data-i18n]")) {
+    const key = node.dataset.i18n;
+    if (key) node.textContent = t(key);
+  }
+  for (const option of document.querySelectorAll<HTMLElement>(".lang-option")) {
+    const selected = option.dataset.lang === lang;
+    option.classList.toggle("selected", selected);
+    option.setAttribute("aria-checked", selected ? "true" : "false");
+  }
+
+  renderStatusLine();
+  renderZb();
+}
+
 function el<T extends HTMLElement = HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
 }
@@ -432,25 +549,25 @@ function renderStatusLine() {
   area.hidden = false;
 
   if (downloadFailed) {
-    text.textContent = "ZombieBuddy 下载失败";
+    text.textContent = t("download_failed");
     dot.classList.add("err");
-    hint.textContent = "已尝试所有下载源";
+    hint.textContent = t("download_failed_hint");
     hint.hidden = false;
     updateManualButton();
     return;
   }
 
   if (scanPhase === "notfound") {
-    text.textContent = "未找到 Project Zomboid";
+    text.textContent = t("scan_notfound");
     dot.classList.add("err");
     hint.hidden = true;
     updateManualButton();
     return;
   }
 
-  text.textContent = "正在寻找 Project Zomboid…";
+  text.textContent = t("scan_searching");
   dot.classList.add("scanning", "spin");
-  hint.textContent = "搜索超过 3 秒，可能卡住了";
+  hint.textContent = t("scan_stuck");
   hint.hidden = !scanStuck;
   updateManualButton();
 }
@@ -500,9 +617,54 @@ function setScan(ms: number, path: string | null) {
   el.title = path ?? "";
 }
 
-function setZb(text: string) {
-  const el = document.getElementById("dbg-zb");
-  if (el) el.textContent = text;
+type ZbState =
+  | { kind: "checking" }
+  | { kind: "downloading"; pct: number }
+  | { kind: "ready"; version?: string }
+  | { kind: "failed" }
+  | { kind: "deleting" }
+  | { kind: "redownloading" }
+  | { kind: "redownloadFailed" };
+
+let zbState: ZbState | null = null;
+
+function setZbState(state: ZbState | null) {
+  zbState = state;
+  renderZb();
+}
+
+function renderZb() {
+  const node = document.getElementById("dbg-zb");
+  if (!node) return;
+  if (!zbState) {
+    node.textContent = "…";
+    return;
+  }
+  switch (zbState.kind) {
+    case "checking":
+      node.textContent = t("zb_checking");
+      break;
+    case "downloading":
+      node.textContent = `${t("zb_downloading")} ${Math.round(zbState.pct)}%`;
+      break;
+    case "ready":
+      node.textContent = zbState.version
+        ? `${t("zb_ready")} ${zbState.version}`
+        : t("zb_ready");
+      break;
+    case "failed":
+      node.textContent = t("zb_failed");
+      break;
+    case "deleting":
+      node.textContent = t("zb_deleting");
+      break;
+    case "redownloading":
+      node.textContent = t("zb_redownloading");
+      break;
+    case "redownloadFailed":
+      node.textContent = t("zb_redownload_failed");
+      break;
+  }
 }
 
 function setSource(label: string) {
@@ -534,7 +696,7 @@ async function bindProgress() {
     }
     const pct = all > 0 ? (got / all) * 100 : 0;
     setFill(pct);
-    setZb(`下载中 ${Math.round(pct)}%`);
+    setZbState({ kind: "downloading", pct });
   });
 }
 
@@ -575,17 +737,17 @@ function runBackgroundWork() {
     });
 
   void (async () => {
-    setZb("检查更新…");
+    setZbState({ kind: "checking" });
     try {
       const lines = await syncZb();
       downloadFailed = false;
       const version = lines.find((line) => line.startsWith("version: "));
       setFill(100);
-      setZb(version ? `就绪 ${version.replace("version: ", "")}` : "就绪");
+      setZbState({ kind: "ready", version: version?.replace("version: ", "") });
     } catch {
       downloadFailed = true;
       setFill(0);
-      setZb("获取失败");
+      setZbState({ kind: "failed" });
     } finally {
       finishDownload();
     }
@@ -607,20 +769,20 @@ async function rescan() {
 }
 
 async function deleteAndRedownload() {
-  setZb("删除中…");
+  setZbState({ kind: "deleting" });
   setFill(0);
   progressMap.clear();
   try {
     await invoke<string[]>("delete_zb");
-    setZb("重新下载…");
+    setZbState({ kind: "redownloading" });
     const lines = await syncZb();
     downloadFailed = false;
     const version = lines.find((line) => line.startsWith("version: "));
     setFill(100);
-    setZb(version ? `就绪 ${version.replace("version: ", "")}` : "就绪");
+    setZbState({ kind: "ready", version: version?.replace("version: ", "") });
   } catch {
     downloadFailed = true;
-    setZb("重下失败");
+    setZbState({ kind: "redownloadFailed" });
   } finally {
     finishDownload();
   }
@@ -653,7 +815,7 @@ function bindManualPanel() {
     const selected = await open({
       directory: true,
       multiple: false,
-      title: "选择 Steam 目录或 Project Zomboid 目录",
+      title: t("dialog_title"),
     }).catch(() => null);
 
     if (typeof selected !== "string") return;
@@ -679,16 +841,10 @@ function bindManualPanel() {
 // ---------------------------------------------------------------------------
 
 function bindWizard() {
-  const options = Array.from(document.querySelectorAll<HTMLButtonElement>(".lang-option"));
-  for (const option of options) {
+  for (const option of document.querySelectorAll<HTMLButtonElement>(".lang-option")) {
     option.addEventListener("click", () => {
-      for (const item of options) {
-        const selected = item === option;
-        item.classList.toggle("selected", selected);
-        item.setAttribute("aria-checked", selected ? "true" : "false");
-      }
-      const lang = option.dataset.lang ?? "zh-CN";
-      document.documentElement.lang = lang;
+      const lang = option.dataset.lang as Lang | undefined;
+      if (lang) applyLang(lang);
     });
   }
 }
@@ -783,6 +939,7 @@ window.addEventListener("DOMContentLoaded", () => {
   bindManualPanel();
   bindWizard();
   bindDebugToggle();
+  applyLang(currentLang);
   document.getElementById("btn-replay")?.addEventListener("click", () => void replaySplash());
   document.getElementById("btn-rescan")?.addEventListener("click", () => void rescan());
   document.getElementById("btn-del")?.addEventListener("click", () => void deleteAndRedownload());
