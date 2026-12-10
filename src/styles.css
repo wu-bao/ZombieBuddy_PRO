@@ -828,6 +828,10 @@ body.maximized #app {
 }
 
 .continue-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   align-self: flex-start;
   height: 44px;
   padding: 0 30px;
@@ -1240,4 +1244,36 @@ body.maximized #app {
 
 .target-desc.warn {
   color: var(--warn);
+}
+
+.btn-spinner {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: btn-spin 0.7s linear infinite;
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.continue-btn.loading {
+  background: #4a9e57;
+  border-color: #4a9e57;
+  cursor: default;
+}
+
+.continue-btn.is-danger.loading {
+  background: rgba(179, 38, 30, 0.08);
+  border-color: rgba(179, 38, 30, 0.35);
+}
+
+.continue-btn.is-danger.loading .btn-spinner {
+  border-color: rgba(179, 38, 30, 0.25);
+  border-top-color: var(--err);
 }

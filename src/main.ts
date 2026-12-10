@@ -25,6 +25,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     target_steam_desc: "从 Steam 客户端启动时生效 · 需先关闭 Steam",
     install_start: "开始安装",
     restore: "还原",
+    installing: "安装中…",
     back: "上一步",
     steam_missing: "未检测到 Steam",
     steam_running_hint: "Steam 正在运行，退出后才能写入",
@@ -63,6 +64,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     target_steam_desc: "從 Steam 客戶端啟動時生效 · 需先關閉 Steam",
     install_start: "開始安裝",
     restore: "還原",
+    installing: "安裝中…",
     back: "上一步",
     steam_missing: "未偵測到 Steam",
     steam_running_hint: "Steam 正在執行，結束後才能寫入",
@@ -101,6 +103,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     target_steam_desc: "Applies when launching from the Steam client · close Steam first",
     install_start: "Install",
     restore: "Restore",
+    installing: "Installing…",
     back: "Back",
     steam_missing: "Steam not detected",
     steam_running_hint: "Steam is running — close it before patching",
@@ -976,7 +979,20 @@ function bindWizard() {
 
   el("btn-install")?.addEventListener("click", async () => {
     const button = el<HTMLButtonElement>("btn-install");
-    if (button) button.disabled = true;
+    if (!button || button.disabled) return;
+
+    // M3 loading state in place of the button label
+    button.disabled = true;
+    button.classList.add("loading");
+    button.replaceChildren();
+    const spinner = document.createElement("span");
+    spinner.className = "btn-spinner";
+    const label = document.createElement("span");
+    label.textContent = t("installing");
+    button.append(spinner, label);
+
+    const started = performance.now();
+    let failed = false;
     try {
       const pending = pendingTargets();
       if (pending.length > 0) {
@@ -984,13 +1000,39 @@ function bindWizard() {
       } else if (isInstalled()) {
         await invoke<{ log: string[] }>("uninstall");
       }
+    } catch (err) {
+      failed = true;
+      console.error(err);
+    }
+
+    // keep the spinner up for at least one second
+    const elapsed = performance.now() - started;
+    if (elapsed < 1000) {
+      await new Promise((resolve) => window.setTimeout(resolve, 1000 - elapsed));
+    }
+
+    // re-check the real state before showing the result
+    try {
       lastDetect = await invoke<DetectResultLite>("detect");
       finishScan(lastDetect);
-      renderInstallPage();
     } catch (err) {
+      failed = true;
       console.error(err);
-    } finally {
-      if (button) button.disabled = false;
+    }
+
+    button.classList.remove("loading");
+    renderInstallPage();
+    button.disabled = false;
+
+    if (!failed) {
+      button.animate(
+        [
+          { transform: "scale(1)" },
+          { transform: "scale(1.04)" },
+          { transform: "scale(1)" },
+        ],
+        { duration: 340, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
+      );
     }
   });
 }
