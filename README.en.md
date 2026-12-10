@@ -8,6 +8,29 @@ Scans for the game and injects the ZombieBuddy loader (Tauri 2 + Rust + TypeScri
 
 > **Unofficial.** ZombieBuddy is developed and maintained by **zed-0xff**. This repository is a third-party launcher only; it does not bundle or modify the binaries.
 
+## Download
+
+| Entry | Address |
+|---|---|
+| Website | https://zb.xjtx.cc |
+| Direct download | https://zb.xjtx.cc/ZombieBuddy_PRO.exe |
+| Tiny installer (229 KB) | https://zb.xjtx.cc/ZombieBuddy_Setup.exe |
+| Gitee mirror | https://gitee.com/shinato/ZombieBuddy_PRO/releases |
+
+## Features
+
+- Finds Steam and non-Steam installs, reads the game version
+- Writes all three launch entries: `ProjectZomboid64.json`, the `.bat`, and Steam launch options
+- Chunked ZB download with resume and a 30 s stall detector
+- Two-stage self-update: stage and verify, then swap on the next launch — never overwrite a running exe
+- Multiple update sources: self-hosted OSS → VPS → Gitee, each a fallback for the previous
+- Mod market: <https://zb.xjtx.cc/market/> — 1,749 ZombieBuddy-based mods with search and filtering
+
+## Docs
+
+- [Project docs](docs/PROJECT.md): architecture, launch/inject flow, update chain, mod data pipeline
+- [Build](docs/BUILD.md)
+
 ## Upstream
 
 | | |
@@ -19,6 +42,6 @@ Scans for the game and injects the ZombieBuddy loader (Tauri 2 + Rust + TypeScri
 
 ZB works by patching bytecode at runtime and does not follow game updates automatically. Upstream lists `B41` and `B42.12 – B42.21` as supported.
 
-## Build
+## Distribution
 
-See [docs/BUILD.md](docs/BUILD.md).
+GitHub is the source of truth and builds a portable Windows exe on every push. The Gitee repository is a read-only mirror kept in sync by a GitHub Actions job (code, tags and release assets); no workflows run on the Gitee side.
