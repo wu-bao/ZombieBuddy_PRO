@@ -316,10 +316,23 @@ async function playSplash(): Promise<void> {
         splash.hidden = true;
         appShownAt = performance.now();
         window.setTimeout(updateManualButton, 3100);
+
+        const wizard = el("wizard");
+        if (wizard) {
+          wizard.classList.add("show");
+          // one-shot entrance so the panel can never stay invisible
+          wizard.animate(
+            [
+              { opacity: 0, transform: "translateY(-50%) translateX(16px)" },
+              { opacity: 1, transform: "translateY(-50%)" },
+            ],
+            { duration: 520, delay: 120, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)", fill: "none" },
+          );
+        }
+
         // glide the lockup left once the white surface is visible
         window.setTimeout(() => {
           document.querySelector(".hero")?.classList.add("shift-left");
-          el("wizard")?.classList.add("show");
         }, 150);
 
         const layers = [document.querySelector<HTMLElement>(".backdrop"), document.getElementById("titlebar")];
