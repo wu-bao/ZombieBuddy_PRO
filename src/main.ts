@@ -705,6 +705,16 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-del")?.addEventListener("click", () => void deleteAndRedownload());
   void syncWindowShape();
   void appWindow.onResized(() => void syncWindowShape());
-  void playSplash();
+
+  // The window is created hidden (tauri.conf `visible: false`): show it only
+  // once the page is ready, so the white WebView never flashes before the
+  // splash animation has even started.
+  void appWindow
+    .show()
+    .catch(() => undefined)
+    .finally(() => {
+      void playSplash();
+    });
+
   void bindProgress().then(runBackgroundWork);
 });
