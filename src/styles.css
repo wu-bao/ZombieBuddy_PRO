@@ -1205,13 +1205,15 @@ body.maximized #app {
   font-family: var(--sans);
   font-size: 13.5px;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease,
+    transform 0.12s ease, box-shadow 0.16s ease;
 }
 
 .text-btn:hover {
-  background: #f7f8f9;
+  background: #f2f3f5;
   border-color: #d5d8dd;
   color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
 .text-btn:active {
