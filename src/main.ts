@@ -72,6 +72,7 @@ async function playSplash(): Promise<void> {
   lockup.style.transform = "";
   line1.style.opacity = "";
   line2.style.opacity = "";
+  document.querySelector(".hero")?.classList.remove("shift-left");
   resetCredits();
   resetBrandSpin();
 
@@ -155,6 +156,10 @@ async function playSplash(): Promise<void> {
         splash.hidden = true;
         appShownAt = performance.now();
         window.setTimeout(updateManualButton, 3100);
+        // glide the lockup left once the white surface is visible
+        window.setTimeout(() => {
+          document.querySelector(".hero")?.classList.add("shift-left");
+        }, 150);
 
         const layers = [document.querySelector<HTMLElement>(".backdrop"), document.getElementById("titlebar")];
         const fades = layers
@@ -168,9 +173,10 @@ async function playSplash(): Promise<void> {
           );
         Promise.all(fades.map((animation) => animation.finished.catch(() => {}))).then(() => {
           resolve();
+          // start the credits only after the lockup has finished sliding left
           window.setTimeout(() => {
             if (token === splashToken) playCredits();
-          }, 140);
+          }, 420);
         });
       },
       HOLD_END_MS * S,
