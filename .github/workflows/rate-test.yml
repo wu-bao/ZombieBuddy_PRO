@@ -1,0 +1,30 @@
+name: rate-test
+
+# Throwaway probe: how many parallel QueryFiles requests can this runner send
+# before Steam starts answering 429. Manual only.
+on:
+  workflow_dispatch:
+    inputs:
+      concurrency:
+        description: "parallel workers"
+        default: "4"
+      pages:
+        description: "pages per run"
+        default: "40"
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: probe
+        env:
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+        run: |
+          python -I scripts/rate-test.py --no-proxy \
+            --concurrency "${{ inputs.concurrency }}" \
+            --pages "${{ inputs.pages }}"
