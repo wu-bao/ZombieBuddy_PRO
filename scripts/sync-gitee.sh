@@ -76,8 +76,10 @@ gitee_release_by_tag() {
 }
 
 sync_release() {
-  local tag=$1 name=$2 body=$3 prerelease=$4
-  local existing id
+  local tag=$1 name=$2 prerelease=$3
+  local body existing id
+  # `gh release list` has no body field, so read it per tag
+  body=$(gh release view "$tag" --repo "$GH_REPO" --json body --jq '.body // ""' 2>/dev/null || true)
   existing=$(gitee_release_by_tag "$tag")
   if [ -z "$existing" ]; then
     say "create gitee release $tag"
@@ -125,17 +127,18 @@ print("\n".join(a.get("name","") for a in d.get("assets",[])))' 2>/dev/null || t
 }
 
 say "sync releases"
-gh release list --repo "$GH_REPO" --limit 30 --json tagName,name,isPrerelease,body \
+gh release list --repo "$GH_REPO" --limit 30 --json tagName,name,isPrerelease \
   | python3 -c '
 import sys,json
 for r in json.load(sys.stdin):
+    if not r.get("tagName"):
+        continue
     print("\t".join([r.get("tagName",""), r.get("name") or r.get("tagName",""),
-                     "true" if r.get("isPrerelease") else "false",
-                     (r.get("body") or "").replace("\n","\\n")]))' \
+                     "true" if r.get("isPrerelease") else "false"]))' \
   >"$WORK/releases.tsv"
-while IFS=$'\t' read -r tag name prerelease body; do
+while IFS=$'\t' read -r tag name prerelease; do
   [ -n "$tag" ] || continue
-  sync_release "$tag" "$name" "$(printf '%b' "${body//\\n/\\n}")" "$prerelease"
+  sync_release "$tag" "$name" "$prerelease"
 done <"$WORK/releases.tsv"
 
 # --------------------------------------------------------------------------
