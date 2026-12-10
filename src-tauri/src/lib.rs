@@ -5,7 +5,7 @@ mod zb;
 
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
-use tauri::Emitter;
+use tauri::{Emitter, Manager};
 
 #[derive(Debug, Default, Serialize)]
 struct DetectResult {
@@ -219,6 +219,40 @@ fn net_off() -> bool {
     zb::net_off()
 }
 
+/// Announcement window: loads a bundled page (`promo/index.html`), or a remote
+/// one when the string starts with http. Re-used if it is already open, so the
+/// same page never stacks up twice.
+const PROMO_LABEL: &str = "promo";
+
+#[tauri::command]
+async fn open_promo(app: tauri::AppHandle, url: Option<String>) -> Result<(), String> {
+    if let Some(existing) = app.get_webview_window(PROMO_LABEL) {
+        let _ = existing.show();
+        let _ = existing.set_focus();
+        return Ok(());
+    }
+
+    let target = url.unwrap_or_else(|| "promo/index.html".to_string());
+    let webview_url = if target.starts_with("http://") || target.starts_with("https://") {
+        tauri::WebviewUrl::External(
+            target
+                .parse()
+                .map_err(|e| format!("bad promo URL {target}: {e}"))?,
+        )
+    } else {
+        tauri::WebviewUrl::App(target.into())
+    };
+
+    tauri::WebviewWindowBuilder::new(&app, PROMO_LABEL, webview_url)
+        .title("ZombieBuddy")
+        .inner_size(760.0, 620.0)
+        .min_inner_size(480.0, 360.0)
+        .center()
+        .build()
+        .map_err(|e| format!("opening promo window: {e}"))?;
+    Ok(())
+}
+
 #[tauri::command]
 async fn detect() -> DetectResult {
     tauri::async_runtime::spawn_blocking(detect_inner)
@@ -399,6 +433,7 @@ pub fn run() {
             set_manual_path,
             clear_manual_path,
             steam_running,
+            open_promo,
             set_net_off,
             net_off
         ])
