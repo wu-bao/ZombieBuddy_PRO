@@ -1,0 +1,45 @@
+name: sync-gitee
+
+# GitHub is the source of truth. Gitee is a read-only mirror: no workflows run
+# there, this job pushes code, tags and release assets across.
+#
+# Runs after any of the build workflows finish, and every 12 hours as a safety
+# net (a run that was cancelled or a release uploaded by hand still converges).
+on:
+  workflow_run:
+    workflows: ["build", "Sync ZombieBuddy", "mods"]
+    types: [completed]
+  schedule:
+    - cron: "17 3 */12 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: sync-gitee
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: mirror to gitee
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          GITEE_REPO: shinato/ZombieBuddy_PRO
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          if [ -z "$GITEE_TOKEN" ]; then
+            echo "GITEE_TOKEN secret is missing; nothing to mirror." >&2
+            exit 0
+          fi
+          bash scripts/sync-gitee.sh
