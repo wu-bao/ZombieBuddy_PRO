@@ -1641,8 +1641,22 @@ function todayStamp() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/** The bundled page advertises its own emptiness, so a blank promo is never
+ *  shown. Drop the marker (or point `open_promo` at a remote URL) to go live. */
+async function promoHasContent(): Promise<boolean> {
+  try {
+    const response = await fetch("/promo/index.html", { cache: "no-store" });
+    if (!response.ok) return false;
+    const html = await response.text();
+    return !html.includes("promo: empty");
+  } catch {
+    return false;
+  }
+}
+
 async function maybeShowPromo() {
   if (!promoEnabled()) return;
+  if (!(await promoHasContent())) return; // nothing to show: no stamp, no window
   if (localStorage.getItem(PROMO_LAST_KEY) === todayStamp()) return;
   localStorage.setItem(PROMO_LAST_KEY, todayStamp());
   try {
