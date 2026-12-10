@@ -75,11 +75,11 @@ async function playSplash(): Promise<void> {
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     splash.hidden = true;
-    app.hidden = false;
+    setAppVisible(true);
     return;
   }
 
-  app.hidden = true;
+  setAppVisible(false);
   for (const el of [
     app,
     document.querySelector<HTMLElement>(".backdrop"),
@@ -149,7 +149,7 @@ async function playSplash(): Promise<void> {
           resolve();
           return;
         }
-        app.hidden = false;
+        setAppVisible(true);
         splash.hidden = true;
 
         const layers = [document.querySelector<HTMLElement>(".backdrop"), document.getElementById("titlebar")];
@@ -182,8 +182,7 @@ async function replaySplash() {
   try {
     // Hide the main surface first, otherwise the credit line flashes while the
     // window is being re-centred (80ms before the splash starts).
-    const app = document.getElementById("app");
-    if (app) app.hidden = true;
+    setAppVisible(false);
     // Replay always happens from the centre of the screen: un-maximize if
     // needed, then re-centre the window before the lockup starts.
     try {
@@ -373,6 +372,14 @@ function el<T extends HTMLElement = HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
 }
 
+/** Show/hide the main surface, also clearing the inline FOUC guard. */
+function setAppVisible(visible: boolean) {
+  const app = document.getElementById("app");
+  if (!app) return;
+  app.hidden = !visible;
+  app.style.display = visible ? "flex" : "none";
+}
+
 function renderStatusLine() {
   const dot = el("status-dot");
   const text = el("status-text");
@@ -515,23 +522,26 @@ async function syncZb(): Promise<string[]> {
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
-/** Scan and download start together, both silent. */
-async function runBackgroundWork() {
+/**
+ * Scan and cloud sync run independently in the background. Neither is a
+ * blocking "task": the window is usable immediately and each one just updates
+ * its own status line when it finishes.
+ */
+function runBackgroundWork() {
   beginScan();
+
   const scanStarted = performance.now();
-  const scan = invoke<DetectResultLite>("detect")
+  void invoke<DetectResultLite>("detect")
     .then((result) => {
       setScan(Math.round(performance.now() - scanStarted), result.pz_path);
       finishScan(result);
-      return result;
     })
-    .catch((error) => {
+    .catch(() => {
       scanPhase = "notfound";
       renderStatusLine();
-      throw error;
     });
 
-  const sync = (async () => {
+  void (async () => {
     setZb("检查更新…");
     try {
       const lines = await syncZb();
@@ -545,8 +555,6 @@ async function runBackgroundWork() {
       finishDownload();
     }
   })();
-
-  await Promise.allSettled([scan, sync]);
 }
 
 /** Re-run detection (debug panel button). */
