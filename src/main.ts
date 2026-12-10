@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import "@fontsource/bebas-neue/400.css";
 
 const appWindow = getCurrentWindow();
@@ -616,6 +617,23 @@ async function deleteAndRedownload() {
   }
 }
 
+/** Clicking a green author name opens its GitHub project. */
+const AUTHOR_LINKS: Record<string, string> = {
+  Shinato: "https://github.com/wu-bao/ZombieBuddy_PRO",
+  "zed-0xff": "https://github.com/zed-0xff/ZombieBuddy",
+};
+
+function bindAuthorLinks() {
+  for (const word of document.querySelectorAll<HTMLElement>("#credits .credit-word.is-author")) {
+    word.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const name = (word.textContent ?? "").trim();
+      const url = AUTHOR_LINKS[name];
+      if (url) void openUrl(url);
+    });
+  }
+}
+
 // ---------------------------------------------------------------------------
 // manual path picker (native Windows folder dialog)
 // ---------------------------------------------------------------------------
@@ -710,6 +728,7 @@ window.addEventListener("DOMContentLoaded", () => {
   bindTitlebar();
   splitAuthors();
   bindBrandSpin();
+  bindAuthorLinks();
   bindManualPanel();
   document.getElementById("btn-replay")?.addEventListener("click", () => void replaySplash());
   document.getElementById("btn-rescan")?.addEventListener("click", () => void rescan());

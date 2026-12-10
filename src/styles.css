@@ -623,6 +623,14 @@ body.maximized #app {
 
 .credit-word.is-author {
   font-weight: 600;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.credit-word.is-author:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 /* authors are split into single letters so they can light up one by one */
