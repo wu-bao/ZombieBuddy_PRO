@@ -1314,8 +1314,40 @@ body.maximized #app {
    -------------------------------------------------------------------------- */
 
 .tb-settings {
-  margin-right: 4px;
+  margin-right: 8px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 0 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: #4f545b;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0.01em;
   cursor: default;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.tb-settings svg {
+  width: 16px;
+  height: 16px;
+  /* filled glyph stays crisp at 16px, unlike a 1.6px stroked gear */
+  fill: currentColor;
+  stroke: none;
+}
+
+.tb-settings:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--ink);
+  border-color: transparent;
+}
+
+.tb-settings:active {
+  background: rgba(0, 0, 0, 0.1);
 }
 
 .scrim {
