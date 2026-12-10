@@ -196,6 +196,12 @@ where
         .map_err(|e| format!("background task failed: {e}"))?
 }
 
+/// Cheap live check used by the UI to react when Steam is closed.
+#[tauri::command]
+fn steam_running() -> bool {
+    steam::steam_running()
+}
+
 #[tauri::command]
 async fn detect() -> DetectResult {
     tauri::async_runtime::spawn_blocking(detect_inner)
@@ -360,7 +366,8 @@ pub fn run() {
             sync_update,
             delete_zb,
             set_manual_path,
-            clear_manual_path
+            clear_manual_path,
+            steam_running
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

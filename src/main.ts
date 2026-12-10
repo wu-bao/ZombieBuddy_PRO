@@ -1046,6 +1046,22 @@ function updateSteamHint() {
   hint.textContent = t("target_steam_desc");
 }
 
+/** Poll the Steam process so the hint flips as soon as Steam closes. */
+function startSteamWatcher() {
+  window.setInterval(async () => {
+    if (!lastDetect) return;
+    try {
+      const running = await invoke<boolean>("steam_running");
+      if (lastDetect.steam_running !== running) {
+        lastDetect.steam_running = running;
+        updateSteamHint();
+      }
+    } catch {
+      // ignore transient IPC errors
+    }
+  }, 2000);
+}
+
 function isInstalled(): boolean {
   if (!lastDetect || lastDetect.files_installed.length !== 2) return false;
   return lastDetect.json_patched || lastDetect.bat_patched || lastDetect.steam_patched;
@@ -1189,6 +1205,7 @@ window.addEventListener("DOMContentLoaded", () => {
   bindWizard();
   bindDebugToggle();
   applyLang(currentLang);
+  startSteamWatcher();
   document.getElementById("btn-replay")?.addEventListener("click", () => void replaySplash());
   document.getElementById("btn-rescan")?.addEventListener("click", () => void rescan());
   document.getElementById("btn-del")?.addEventListener("click", () => void deleteAndRedownload());
