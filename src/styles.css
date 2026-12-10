@@ -168,12 +168,12 @@ body {
 
 #app {
   position: absolute;
-  inset: 22px; /* transparent gutter the window shadow is painted into */
+  inset: 26px; /* transparent gutter the window shadow is painted into */
   display: flex;
   flex-direction: column;
   background: transparent;
   overflow: hidden;
-  border-radius: var(--md-sys-shape-corner-extra-large);
+  border-radius: 34px;
   /* M3 elevation level 3, hand-drawn so it follows the 28px corners and stays
      inside the 22px gutter (no system shadow, no rebuild needed) */
   box-shadow:
