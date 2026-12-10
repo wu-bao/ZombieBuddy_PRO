@@ -32,6 +32,8 @@
 
   --green: #2f8f3c;
   --green-ink: #1f6f2c;
+  --warn: #b26a00;
+  --err: #b3261e;
 
   --word-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 5px 20px rgba(0, 0, 0, 0.18);
 }
@@ -437,6 +439,180 @@ body.maximized #app {
   color: var(--ink-dim);
   white-space: nowrap;
   pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   search / download status under the credits
+   -------------------------------------------------------------------------- */
+
+.status-area {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 118px);
+  transform: translateX(-50%);
+  width: min(430px, 82%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+  pointer-events: auto;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--ink-dim);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  flex: 0 0 auto;
+}
+
+.status-dot.scanning {
+  animation: status-pulse 1.1s ease-in-out infinite;
+}
+
+.status-dot.warn {
+  background: var(--warn);
+  animation: none;
+}
+
+.status-dot.err {
+  background: var(--err);
+  animation: none;
+}
+
+@keyframes status-pulse {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.status-hint {
+  font-size: 11.5px;
+  color: var(--warn);
+}
+
+.status-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.status-bar-wrap[hidden] {
+  display: none;
+}
+
+.status-bar {
+  flex: 1 1 auto;
+  height: 4px;
+  border-radius: 999px;
+  background: #eceef1;
+  overflow: hidden;
+}
+
+.status-bar i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--green);
+  transition: width 0.15s linear;
+}
+
+.status-bar-text {
+  font-size: 11px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+.link-btn {
+  border: none;
+  background: transparent;
+  color: var(--green-ink);
+  font-family: var(--sans);
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.link-btn:hover {
+  background: rgba(47, 143, 60, 0.08);
+}
+
+.manual-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.manual-panel[hidden] {
+  display: none;
+}
+
+.manual-panel input {
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-size: 11.5px;
+  padding: 0 10px;
+  outline: none;
+}
+
+.manual-panel input:focus {
+  border-color: var(--green);
+}
+
+.manual-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+
+.mini-btn {
+  height: 26px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-dim);
+  font-family: var(--sans);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.mini-btn:hover {
+  background: #f2f3f5;
+}
+
+.mini-btn.primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.mini-btn.primary:hover {
+  background: #287a33;
+}
+
+.manual-error {
+  min-height: 14px;
+  font-size: 11px;
+  color: var(--err);
 }
 
 .credit-word {

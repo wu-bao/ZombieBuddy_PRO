@@ -28,6 +28,7 @@ sha2 = "0.10"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"
+lnk = "0.5"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
@@ -35,5 +36,6 @@ winreg = "0.55"
 codegen-units = 1
 lto = true
 opt-level = 3
-panic = "abort"
+# unwind (not abort) so catch_unwind can contain third-party parser panics
+panic = "unwind"
 strip = true

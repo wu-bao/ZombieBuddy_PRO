@@ -344,6 +344,7 @@ const MANIFEST_SOURCES: { url: string; proxy: string | null; label: string }[] =
 ];
 interface DetectResultLite {
   pz_path: string | null;
+  manual: boolean;
   errors: string[];
 }
 
@@ -354,6 +355,108 @@ interface ZbProgress {
 }
 
 const progressMap = new Map<string, { received: number; total: number }>();
+
+// ---------------------------------------------------------------------------
+// status line under the credits
+// ---------------------------------------------------------------------------
+
+type ScanPhase = "scanning" | "found" | "notfound";
+
+let scanPhase: ScanPhase = "scanning";
+let scanStuck = false;
+let scanManual = false;
+let scanTimer: number | undefined;
+let downloadPct: number | null = null;
+let downloadSource = "";
+
+function el<T extends HTMLElement = HTMLElement>(id: string): T | null {
+  return document.getElementById(id) as T | null;
+}
+
+function renderStatusLine() {
+  const dot = el("status-dot");
+  const text = el("status-text");
+  const hint = el("status-hint");
+  const barWrap = el("status-bar-wrap");
+  const barFill = el("status-bar-fill");
+  const barText = el("status-bar-text");
+  if (!dot || !text || !hint || !barWrap || !barFill || !barText) return;
+
+  dot.className = "status-dot";
+
+  if (downloadPct !== null) {
+    dot.classList.add("scanning");
+    text.textContent = "正在下载 ZombieBuddy…";
+    hint.hidden = true;
+    barWrap.hidden = false;
+    const pct = Math.round(downloadPct);
+    barFill.style.width = `${pct}%`;
+    barText.textContent = `${downloadSource} · ${pct}%`;
+    return;
+  }
+
+  barWrap.hidden = true;
+  barFill.style.width = "0%";
+
+  if (scanPhase === "found") {
+    text.textContent = scanManual ? "已手动指定 Project Zomboid" : "已找到 Project Zomboid";
+    hint.hidden = true;
+    return;
+  }
+
+  if (scanPhase === "notfound") {
+    text.textContent = "未找到 Project Zomboid，请手动指定路径";
+    dot.classList.add("err");
+    hint.hidden = true;
+    return;
+  }
+
+  text.textContent = "正在寻找 Project Zomboid…";
+  hint.hidden = !scanStuck;
+  dot.classList.add("scanning");
+  if (scanStuck) dot.classList.add("warn");
+}
+
+function beginScan() {
+  scanPhase = "scanning";
+  scanStuck = false;
+  renderStatusLine();
+  window.clearTimeout(scanTimer);
+  scanTimer = window.setTimeout(() => {
+    if (scanPhase === "scanning") {
+      scanStuck = true;
+      renderStatusLine();
+    }
+  }, 3000);
+}
+
+function finishScan(result: DetectResultLite) {
+  window.clearTimeout(scanTimer);
+  scanStuck = false;
+  if (result.pz_path) {
+    scanPhase = "found";
+    scanManual = Boolean(result.manual);
+  } else {
+    scanPhase = "notfound";
+  }
+  renderStatusLine();
+}
+
+function setDownloading(source: string) {
+  downloadSource = source;
+  downloadPct = 0;
+  renderStatusLine();
+}
+
+function updateDownload(pct: number) {
+  downloadPct = pct;
+  renderStatusLine();
+}
+
+function finishDownload() {
+  downloadPct = null;
+  renderStatusLine();
+}
 
 function setScan(ms: number, path: string | null) {
   const el = document.getElementById("dbg-scan");
@@ -391,6 +494,7 @@ async function bindProgress() {
     const pct = all > 0 ? (got / all) * 100 : 0;
     setFill(pct);
     setZb(`下载中 ${Math.round(pct)}%`);
+    updateDownload(pct);
   });
 }
 
@@ -398,6 +502,7 @@ async function syncZb(): Promise<string[]> {
   let lastError: unknown;
   for (const source of MANIFEST_SOURCES) {
     setSource(source.label);
+    setDownloading(source.label);
     try {
       return await invoke<string[]>("sync_update", {
         manifestUrl: source.url,
@@ -412,11 +517,19 @@ async function syncZb(): Promise<string[]> {
 
 /** Scan and download start together, both silent. */
 async function runBackgroundWork() {
+  beginScan();
   const scanStarted = performance.now();
-  const scan = invoke<DetectResultLite>("detect").then((result) => {
-    setScan(Math.round(performance.now() - scanStarted), result.pz_path);
-    return result;
-  });
+  const scan = invoke<DetectResultLite>("detect")
+    .then((result) => {
+      setScan(Math.round(performance.now() - scanStarted), result.pz_path);
+      finishScan(result);
+      return result;
+    })
+    .catch((error) => {
+      scanPhase = "notfound";
+      renderStatusLine();
+      throw error;
+    });
 
   const sync = (async () => {
     setZb("检查更新…");
@@ -428,10 +541,26 @@ async function runBackgroundWork() {
     } catch {
       setFill(0);
       setZb("获取失败");
+    } finally {
+      finishDownload();
     }
   })();
 
   await Promise.allSettled([scan, sync]);
+}
+
+/** Re-run detection (debug panel button). */
+async function rescan() {
+  beginScan();
+  const started = performance.now();
+  try {
+    const result = await invoke<DetectResultLite>("detect");
+    setScan(Math.round(performance.now() - started), result.pz_path);
+    finishScan(result);
+  } catch {
+    scanPhase = "notfound";
+    renderStatusLine();
+  }
 }
 
 async function deleteAndRedownload() {
@@ -447,7 +576,57 @@ async function deleteAndRedownload() {
     setZb(version ? `就绪 ${version.replace("version: ", "")}` : "就绪");
   } catch {
     setZb("重下失败");
+  } finally {
+    finishDownload();
   }
+}
+
+// ---------------------------------------------------------------------------
+// manual path panel
+// ---------------------------------------------------------------------------
+
+function bindManualPanel() {
+  const toggle = el("btn-manual-toggle");
+  const panel = el("manual-panel");
+  const input = el<HTMLInputElement>("manual-input");
+  const apply = el("btn-manual-apply");
+  const clear = el("btn-manual-clear");
+  const error = el("manual-error");
+
+  toggle?.addEventListener("click", () => {
+    if (!panel) return;
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) input?.focus();
+  });
+
+  apply?.addEventListener("click", async () => {
+    const value = input?.value.trim() ?? "";
+    if (!value) return;
+    if (error) error.textContent = "";
+    try {
+      const result = await invoke<DetectResultLite>("set_manual_path", { input: value });
+      scanManual = true;
+      finishScan(result);
+      if (panel) panel.hidden = true;
+    } catch (err) {
+      if (error) error.textContent = String(err).slice(0, 240);
+    }
+  });
+
+  clear?.addEventListener("click", async () => {
+    if (error) error.textContent = "";
+    try {
+      const result = await invoke<DetectResultLite>("clear_manual_path");
+      scanManual = false;
+      finishScan(result);
+    } catch (err) {
+      if (error) error.textContent = String(err).slice(0, 240);
+    }
+  });
+
+  input?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") apply?.click();
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -512,7 +691,9 @@ window.addEventListener("DOMContentLoaded", () => {
   bindTitlebar();
   splitAuthors();
   bindBrandSpin();
+  bindManualPanel();
   document.getElementById("btn-replay")?.addEventListener("click", () => void replaySplash());
+  document.getElementById("btn-rescan")?.addEventListener("click", () => void rescan());
   document.getElementById("btn-del")?.addEventListener("click", () => void deleteAndRedownload());
   void syncWindowShape();
   void appWindow.onResized(() => void syncWindowShape());

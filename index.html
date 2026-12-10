@@ -66,6 +66,32 @@
           <span class="credit-word">&amp;</span>
           <span class="credit-word is-author">zed-0xff</span>
         </p>
+
+        <div class="status-area">
+          <div class="status-row">
+            <span class="status-dot" id="status-dot"></span>
+            <span id="status-text">正在寻找 Project Zomboid…</span>
+          </div>
+          <div class="status-hint" id="status-hint" hidden>搜索超过 3 秒，可能卡住了</div>
+          <div class="status-bar-wrap" id="status-bar-wrap" hidden>
+            <div class="status-bar"><i id="status-bar-fill"></i></div>
+            <span class="status-bar-text" id="status-bar-text"></span>
+          </div>
+          <button class="link-btn" id="btn-manual-toggle" type="button">手动指定路径</button>
+          <div class="manual-panel" id="manual-panel" hidden>
+            <input
+              id="manual-input"
+              type="text"
+              spellcheck="false"
+              placeholder="Steam 目录 / 游戏目录 / 快捷方式路径"
+            />
+            <div class="manual-actions">
+              <button class="mini-btn primary" id="btn-manual-apply" type="button">使用</button>
+              <button class="mini-btn" id="btn-manual-clear" type="button">恢复自动检测</button>
+            </div>
+            <div class="manual-error" id="manual-error"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -84,6 +110,7 @@
         <span class="dbg-val" id="dbg-zb">…</span>
       </div>
       <div class="dbg-track"><div class="dbg-fill" id="dbg-fill"></div></div>
+      <button class="dbg-del" id="btn-rescan" type="button">重新搜寻</button>
       <button class="dbg-del" id="btn-del" type="button">删除并重下</button>
     </aside>
   </body>

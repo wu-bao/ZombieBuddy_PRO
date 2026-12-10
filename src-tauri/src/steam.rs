@@ -138,22 +138,222 @@ pub fn library_paths(steam_path: &Path) -> Vec<PathBuf> {
     libs
 }
 
+/// Candidate Steam roots from environment variables and well-known paths.
+pub fn env_steam_paths() -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    if let Ok(value) = std::env::var("STEAM_PATH") {
+        out.push(PathBuf::from(value));
+    }
+    for key in ["ProgramFiles(x86)", "ProgramFiles"] {
+        if let Ok(value) = std::env::var(key) {
+            out.push(PathBuf::from(value).join("Steam"));
+        }
+    }
+    out.into_iter().filter(|path| path.is_dir()).collect()
+}
+
+/// Every `.lnk` target found on the desktop and in the Start Menu.
+#[cfg(windows)]
+pub fn shortcut_targets() -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Some(profile) = std::env::var_os("USERPROFILE") {
+        dirs.push(PathBuf::from(profile).join("Desktop"));
+    }
+    if let Some(public) = std::env::var_os("PUBLIC") {
+        dirs.push(PathBuf::from(public).join("Desktop"));
+    }
+    if let Some(appdata) = std::env::var_os("APPDATA") {
+        dirs.push(PathBuf::from(appdata).join(r"Microsoft\Windows\Start Menu\Programs"));
+    }
+    if let Some(programdata) = std::env::var_os("ProgramData") {
+        dirs.push(PathBuf::from(programdata).join(r"Microsoft\Windows\Start Menu\Programs"));
+    }
+
+    let mut targets = Vec::new();
+    for dir in dirs {
+        collect_shortcuts(&dir, &mut targets, 0);
+    }
+    targets
+}
+
+#[cfg(not(windows))]
+pub fn shortcut_targets() -> Vec<PathBuf> {
+    Vec::new()
+}
+
+#[cfg(windows)]
+fn collect_shortcuts(dir: &Path, out: &mut Vec<PathBuf>, depth: usize) {
+    if depth > 3 {
+        return;
+    }
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_shortcuts(&path, out, depth + 1);
+            continue;
+        }
+        if !path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("lnk"))
+        {
+            continue;
+        }
+        // Only bother parsing shortcuts whose name hints at what we want: the
+        // lnk parser panics on some malformed files, and this keeps the blast
+        // radius (and the scan time) small.
+        let name = path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .to_ascii_lowercase();
+        if !(name.contains("zomboid") || name.contains("steam") || name.contains("project")) {
+            continue;
+        }
+        if let Some(target) = read_shortcut_target(&path) {
+            out.push(target);
+        }
+    }
+}
+
+#[cfg(windows)]
+fn read_shortcut_target(path: &Path) -> Option<PathBuf> {
+    let owned = path.to_path_buf();
+    std::panic::catch_unwind(move || {
+        let link = lnk::ShellLink::open(&owned).ok()?;
+        let info = link.link_info().as_ref()?;
+        info.local_base_path_unicode()
+            .as_ref()
+            .or_else(|| info.local_base_path().as_ref())
+            .map(|value| PathBuf::from(value.as_str()))
+    })
+    .unwrap_or(None)
+}
+
+/// Map a shortcut target to the Project Zomboid folder it points at.
+fn pz_dir_from_target(target: &Path) -> Option<PathBuf> {
+    if target.is_dir() && is_pz_dir(target) {
+        return Some(target.to_path_buf());
+    }
+    let name = target.file_name()?.to_string_lossy().to_ascii_lowercase();
+    if name == "projectzomboid64.exe" || name == "projectzomboid.exe" {
+        return target.parent().map(Path::to_path_buf);
+    }
+    None
+}
+
+fn is_steam_exe(target: &Path) -> bool {
+    target
+        .file_name()
+        .is_some_and(|name| name.eq_ignore_ascii_case("steam.exe"))
+}
+
+/// Collect every plausible `steamapps/common/ProjectZomboid` path.
+fn candidate_pz_dirs(steam_path: &Path) -> Vec<PathBuf> {
+    fn add_steam_root(candidates: &mut Vec<PathBuf>, root: &Path) {
+        for library in library_paths(root) {
+            candidates.push(
+                library
+                    .join("steamapps")
+                    .join("common")
+                    .join("ProjectZomboid"),
+            );
+        }
+    }
+
+    let mut candidates = Vec::new();
+
+    add_steam_root(&mut candidates, steam_path);
+    for root in env_steam_paths() {
+        add_steam_root(&mut candidates, &root);
+    }
+
+    if let Some(location) = registry_install_location(PZ_APP_ID) {
+        candidates.push(location);
+    }
+
+    for target in shortcut_targets() {
+        if let Some(dir) = pz_dir_from_target(&target) {
+            candidates.push(dir);
+        }
+        if is_steam_exe(&target) {
+            if let Some(parent) = target.parent() {
+                add_steam_root(&mut candidates, parent);
+            }
+        }
+    }
+
+    candidates.extend(scan_drive_candidates());
+    candidates
+}
+
+/// Build an explicit path -> (steam root, pz dir) resolution for manual input.
+pub fn resolve_manual_input(input: &str) -> Result<(Option<PathBuf>, Option<PathBuf>), String> {
+    let trimmed = input.trim().trim_matches('"');
+    if trimmed.is_empty() {
+        return Err("empty path".into());
+    }
+    let path = PathBuf::from(trimmed);
+
+    if path.is_file() {
+        if path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("lnk"))
+        {
+            if let Some(target) = read_shortcut_target(&path) {
+                return resolve_manual_input(&target.display().to_string());
+            }
+            return Err("could not read shortcut target".into());
+        }
+        let name = path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .to_ascii_lowercase();
+        if name == "projectzomboid64.exe" || name == "projectzomboid.exe" {
+            if let Some(parent) = path.parent() {
+                return Ok((None, Some(parent.to_path_buf())));
+            }
+        }
+        if name == "steam.exe" {
+            if let Some(parent) = path.parent() {
+                return Ok((Some(parent.to_path_buf()), None));
+            }
+        }
+        return Err("unrecognised file".into());
+    }
+
+    if path.is_dir() {
+        if is_pz_dir(&path) {
+            return Ok((None, Some(path)));
+        }
+        if path.join("steamapps").is_dir() {
+            return Ok((Some(path), None));
+        }
+        // Maybe the user picked a folder containing the game one level down.
+        let nested = path.join("ProjectZomboid");
+        if is_pz_dir(&nested) {
+            return Ok((None, Some(nested)));
+        }
+    }
+
+    Err("path does not look like Steam or Project Zomboid".into())
+}
+
 /// Locate the Project Zomboid client install ("ProjectZomboid" folder).
-/// Every library is probed in parallel.
+/// Every source is probed in parallel.
 pub fn find_pz(steam_path: &Path) -> Result<PathBuf, String> {
-    let libs = library_paths(steam_path);
+    let mut candidates = candidate_pz_dirs(steam_path);
+    candidates.sort();
+    candidates.dedup();
 
     let hit = std::thread::scope(|scope| {
-        let handles: Vec<_> = libs
-            .iter()
-            .map(|lib| {
-                scope.spawn(move || {
-                    let candidate = lib
-                        .join("steamapps")
-                        .join("common")
-                        .join("ProjectZomboid");
-                    is_pz_dir(&candidate).then_some(candidate)
-                })
+        let handles: Vec<_> = candidates
+            .into_iter()
+            .map(|candidate| {
+                scope.spawn(move || is_pz_dir(&candidate).then_some(candidate))
             })
             .collect();
         handles
@@ -161,21 +361,7 @@ pub fn find_pz(steam_path: &Path) -> Result<PathBuf, String> {
             .find_map(|handle| handle.join().ok().flatten())
     });
 
-    if let Some(path) = hit {
-        return Ok(path);
-    }
-
-    if let Some(from_registry) = registry_install_location(PZ_APP_ID) {
-        if is_pz_dir(&from_registry) {
-            return Ok(from_registry);
-        }
-    }
-
-    if let Some(found) = scan_drives() {
-        return Ok(found);
-    }
-
-    Err("could not find Project Zomboid installation".into())
+    hit.ok_or_else(|| "could not find Project Zomboid installation".into())
 }
 
 pub fn is_pz_dir(path: &Path) -> bool {
@@ -218,7 +404,7 @@ fn registry_install_location(_app_id: &str) -> Option<PathBuf> {
 }
 
 /// Fallback: scan drive roots for conventional Steam library layouts.
-fn scan_drives() -> Option<PathBuf> {
+fn scan_drive_candidates() -> Vec<PathBuf> {
     let relative_candidates = [
         r"SteamLibrary\steamapps\common\ProjectZomboid",
         r"Steam\steamapps\common\ProjectZomboid",
@@ -226,6 +412,8 @@ fn scan_drives() -> Option<PathBuf> {
         r"Program Files (x86)\Steam\steamapps\common\ProjectZomboid",
         r"Program Files\Steam\steamapps\common\ProjectZomboid",
     ];
+
+    let mut out = Vec::new();
 
     #[cfg(windows)]
     {
@@ -236,24 +424,19 @@ fn scan_drives() -> Option<PathBuf> {
                 continue;
             }
             for rel in relative_candidates {
-                let candidate = root_path.join(rel);
-                if is_pz_dir(&candidate) {
-                    return Some(candidate);
-                }
+                out.push(root_path.join(rel));
             }
         }
     }
 
     #[cfg(not(windows))]
     {
-        let home = dirs::home_dir()?;
-        for rel in relative_candidates {
-            let candidate = home.join(rel);
-            if is_pz_dir(&candidate) {
-                return Some(candidate);
+        if let Some(home) = dirs::home_dir() {
+            for rel in relative_candidates {
+                out.push(home.join(rel));
             }
         }
     }
 
-    None
+    out
 }
