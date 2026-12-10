@@ -950,6 +950,10 @@ function bindWizard() {
     switchPage("wizard-raccoon", "wizard-oss", "forward"),
   );
 
+  for (const input of document.querySelectorAll<HTMLInputElement>(".target-card input")) {
+    input.addEventListener("change", () => updateInstallButton());
+  }
+
   for (const row of document.querySelectorAll<HTMLButtonElement>(".oss-row, .provider")) {
     row.addEventListener("click", () => {
       const url = row.dataset.url;
@@ -974,15 +978,11 @@ function bindWizard() {
     const button = el<HTMLButtonElement>("btn-install");
     if (button) button.disabled = true;
     try {
-      if (isInstalled()) {
+      const pending = pendingTargets();
+      if (pending.length > 0) {
+        await invoke<{ log: string[] }>("install", { targets: pending });
+      } else if (isInstalled()) {
         await invoke<{ log: string[] }>("uninstall");
-      } else {
-        const targets = Array.from(
-          document.querySelectorAll<HTMLInputElement>(".target-card input:checked"),
-        )
-          .map((input) => input.dataset.target)
-          .filter((value): value is string => Boolean(value));
-        await invoke<{ log: string[] }>("install", { targets });
       }
       lastDetect = await invoke<DetectResultLite>("detect");
       finishScan(lastDetect);
@@ -1068,9 +1068,39 @@ function isInstalled(): boolean {
   return lastDetect.json_patched || lastDetect.bat_patched || lastDetect.steam_patched;
 }
 
+function isPatched(target: string): boolean {
+  if (!lastDetect) return false;
+  if (target === "json") return lastDetect.json_patched;
+  if (target === "bat") return lastDetect.bat_patched;
+  return lastDetect.steam_patched;
+}
+
+/** Selected targets that are not injected yet. */
+function pendingTargets(): string[] {
+  return Array.from(document.querySelectorAll<HTMLInputElement>(".target-card input:checked"))
+    .map((input) => input.dataset.target)
+    .filter((target): target is string => Boolean(target) && !isPatched(target as string));
+}
+
+function updateInstallButton() {
+  const button = el<HTMLButtonElement>("btn-install");
+  if (!button) return;
+  if (pendingTargets().length > 0) {
+    button.textContent = t("install_start");
+    button.classList.remove("is-danger");
+    return;
+  }
+  if (isInstalled()) {
+    button.textContent = t("restore");
+    button.classList.add("is-danger");
+    return;
+  }
+  button.textContent = t("install_start");
+  button.classList.remove("is-danger");
+}
+
 /** Reflect the real install state on the target page. */
 function renderInstallPage() {
-  updateSteamHint();
   const installed = isInstalled();
   const badge = el("install-badge");
   const button = el<HTMLButtonElement>("btn-install");
@@ -1088,19 +1118,15 @@ function renderInstallPage() {
       );
     }
     for (const input of inputs) {
-      input.disabled = true;
-      const key = input.dataset.target;
-      input.checked =
-        key === "json"
-          ? lastDetect.json_patched
-          : key === "bat"
-            ? lastDetect.bat_patched
-            : lastDetect.steam_patched;
+      const key = input.dataset.target ?? "";
+      const patched = isPatched(key);
+      input.checked = patched;
+      // only injected points are locked; a missing one can still be added
+      input.disabled = patched;
     }
-    if (button) {
-      button.textContent = t("restore");
-      button.classList.add("is-danger");
-    }
+    updateInstallButton();
+    updateSteamHint();
+    if (button) button.disabled = false;
     return;
   }
 
@@ -1109,10 +1135,9 @@ function renderInstallPage() {
     input.disabled = false;
     input.checked = true;
   }
-  if (button) {
-    button.textContent = t("install_start");
-    button.classList.remove("is-danger");
-  }
+  updateInstallButton();
+  updateSteamHint();
+  if (button) button.disabled = false;
 }
 
 // ---------------------------------------------------------------------------
