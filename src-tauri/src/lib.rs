@@ -4,6 +4,8 @@ mod vdf;
 mod zb;
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use tauri::{Emitter, Manager};
 
@@ -20,6 +22,7 @@ struct DetectResult {
     steam_config_found: bool,
     steam_launch_options: Option<String>,
     manual: bool,
+    game_version: Option<String>,
     errors: Vec<String>,
 }
 
@@ -65,8 +68,40 @@ fn clear_paths() -> Result<(), String> {
     Ok(())
 }
 
+/// The only place Project Zomboid prints a human readable build number is the
+/// console log, rewritten on every launch:
+/// `LOG : General f:0> version=42.22.2 3d39148846 integrity=pending demo=false`
+/// Both `integrity=` and `demo=` are required so the JVM/OS version lines that
+/// also contain `version=` cannot be mistaken for the game build.
+fn read_game_version() -> Option<String> {
+    let home = dirs::home_dir()?;
+    let text = std::fs::read_to_string(home.join("Zomboid").join("console.txt")).ok()?;
+    for line in text.lines().take(600) {
+        if !line.contains("integrity=") && !line.contains("demo=") {
+            continue;
+        }
+        let Some(index) = line.find("version=") else {
+            continue;
+        };
+        let token = line[index + "version=".len()..]
+            .split_whitespace()
+            .next()
+            .unwrap_or("");
+        let mut chars = token.chars();
+        if chars.next().is_some_and(|c| c.is_ascii_digit())
+            && token.contains('.')
+            && token.chars().all(|c| c.is_ascii_digit() || c == '.')
+        {
+            return Some(token.to_string());
+        }
+    }
+    None
+}
+
 fn fill_pz_fields(out: &mut DetectResult, pz_path: &Path, steam_path: Option<&Path>) {
     out.pz_path = Some(pz_path.display().to_string());
+    out.game_version = read_game_version();
+
     out.files_installed = zb::installed_files(pz_path)
         .into_iter()
         .map(str::to_string)
@@ -101,6 +136,7 @@ fn fill_pz_fields(out: &mut DetectResult, pz_path: &Path, steam_path: Option<&Pa
 }
 
 fn detect_inner() -> DetectResult {
+    let started = std::time::Instant::now();
     let mut out = DetectResult::default();
     let saved = load_paths();
 
@@ -115,6 +151,7 @@ fn detect_inner() -> DetectResult {
                 .or_else(|| steam::detect_steam_path().ok().map(|p| p.display().to_string()));
             let steam_path = out.steam_path.clone().map(PathBuf::from);
             fill_pz_fields(&mut out, &path, steam_path.as_deref());
+            eprintln!("[zb] detect (manual path) took {:?}", started.elapsed());
             return out;
         }
     }
@@ -150,6 +187,7 @@ fn detect_inner() -> DetectResult {
     };
     fill_pz_fields(&mut out, &pz_path, Some(&steam_path));
 
+    eprintln!("[zb] detect took {:?}", started.elapsed());
     out
 }
 
@@ -266,9 +304,15 @@ async fn detect() -> DetectResult {
 #[tauri::command]
 async fn install(targets: Vec<String>) -> Result<zb::InstallReport, String> {
     blocking(move || {
+        let started = std::time::Instant::now();
+        eprintln!("[zb] install start: {targets:?}");
         let steam_path = steam::detect_steam_path()?;
+        eprintln!("[zb] install: steam path in {:?}", started.elapsed());
         let pz_path = steam::find_pz(&steam_path)?;
-        zb::install(&pz_path, &steam_path, &targets)
+        eprintln!("[zb] install: pz path in {:?} -> {}", started.elapsed(), pz_path.display());
+        let report = zb::install(&pz_path, &steam_path, &targets);
+        eprintln!("[zb] install done in {:?}", started.elapsed());
+        report
     })
     .await
 }
@@ -390,8 +434,15 @@ async fn sync_update(
             );
         };
 
+        let started = std::time::Instant::now();
+        eprintln!("[zb] sync start: {manifest_url}");
         let (version, mut log) =
-            zb::sync_from_manifest(&pz_path, &manifest_url, proxy.as_deref(), &progress)?;
+            zb::sync_from_manifest(&pz_path, &manifest_url, proxy.as_deref(), &progress)
+                .map_err(|e| {
+                    eprintln!("[zb] sync failed in {:?}: {e}", started.elapsed());
+                    e
+                })?;
+        eprintln!("[zb] sync done in {:?} -> {version}", started.elapsed());
         log.insert(0, format!("version: {version}"));
         Ok(log)
     })
@@ -414,8 +465,334 @@ async fn delete_zb() -> Result<Vec<String>, String> {
     .await
 }
 
+// ---------------------------------------------------------------------------
+// self update
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, serde::Deserialize)]
+struct LauncherManifest {
+    version: String,
+    url: String,
+    #[serde(default)]
+    sha256: Option<String>,
+    #[serde(default)]
+    notes: Option<String>,
+}
+
+/// Gitee's public release API (`/repos/{owner}/{repo}/releases/latest`). It needs
+/// no token for public repositories and is much faster than GitHub inside China.
+#[derive(Deserialize)]
+struct GiteeAsset {
+    name: String,
+    browser_download_url: String,
+}
+
+#[derive(Deserialize)]
+struct GiteeRelease {
+    tag_name: String,
+    #[serde(default)]
+    body: Option<String>,
+    #[serde(default)]
+    assets: Vec<GiteeAsset>,
+}
+
+/// Turn a Gitee release into the same manifest shape used everywhere else.
+/// The checksum, when present, is a sibling `<exe>.sha256` asset containing
+/// a single hash (or `hash  filename`, like `sha256sum` prints).
+fn manifest_from_gitee(
+    release: &GiteeRelease,
+    agent: &ureq::Agent,
+    proxy: Option<&str>,
+) -> Result<LauncherManifest, String> {
+    let exe = release
+        .assets
+        .iter()
+        .find(|asset| asset.name.to_ascii_lowercase().ends_with(".exe"))
+        .ok_or_else(|| format!("gitee release {} has no .exe asset", release.tag_name))?;
+
+    let sha256 = release
+        .assets
+        .iter()
+        .find(|asset| asset.name.to_ascii_lowercase().ends_with(".sha256"))
+        .and_then(|asset| {
+            let url = zb::with_proxy(&asset.browser_download_url, proxy);
+            agent.get(&url).call().ok().and_then(|mut response| {
+                let text = response
+                    .body_mut()
+                    .with_config()
+                    .limit(4096)
+                    .read_to_string()
+                    .ok()?;
+                text.split_whitespace().next().map(str::to_string)
+            })
+        });
+
+    Ok(LauncherManifest {
+        version: release.tag_name.trim_start_matches('v').to_string(),
+        url: exe.browser_download_url.clone(),
+        sha256,
+        notes: release.body.clone(),
+    })
+}
+
+fn version_parts(text: &str) -> Vec<u32> {
+    text.trim()
+        .trim_start_matches('v')
+        .split(['.', '-', '+'])
+        .map(|part| {
+            part.chars()
+                .take_while(|c| c.is_ascii_digit())
+                .collect::<String>()
+                .parse()
+                .unwrap_or(0)
+        })
+        .collect()
+}
+
+fn is_newer(remote: &str, local: &str) -> bool {
+    let a = version_parts(remote);
+    let b = version_parts(local);
+    for index in 0..a.len().max(b.len()) {
+        let left = *a.get(index).unwrap_or(&0);
+        let right = *b.get(index).unwrap_or(&0);
+        if left != right {
+            return left > right;
+        }
+    }
+    false
+}
+
+fn update_dir() -> Option<PathBuf> {
+    dirs::config_dir().map(|dir| dir.join("ZombieBuddy_PRO").join("update"))
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct PendingUpdate {
+    version: String,
+    file: String,
+    sha256: String,
+}
+
+fn read_pending() -> Option<(PendingUpdate, PathBuf)> {
+    let dir = update_dir()?;
+    let text = std::fs::read_to_string(dir.join("pending.json")).ok()?;
+    let pending: PendingUpdate = serde_json::from_str(&text).ok()?;
+    let file = dir.join(&pending.file);
+    if !file.is_file() {
+        return None;
+    }
+    Some((pending, file))
+}
+
+/// Fetch `launcher.json` and, when it advertises a newer build, download it into
+/// the update folder and write `pending.json`. Nothing is swapped while the app
+/// runs: the next launch applies it, so a failed download can never leave a
+/// half-written executable behind.
+#[tauri::command]
+async fn self_update(
+    app: tauri::AppHandle,
+    manifest_url: String,
+    proxy: Option<String>,
+) -> Result<Option<String>, String> {
+    blocking(move || {
+        let url = zb::with_proxy(&manifest_url, proxy.as_deref());
+        let agent: ureq::Agent = ureq::Agent::config_builder()
+            .timeout_connect(Some(std::time::Duration::from_secs(10)))
+            .timeout_global(Some(std::time::Duration::from_secs(180)))
+            .build()
+            .into();
+
+        let mut response = agent
+            .get(&url)
+            .call()
+            .map_err(|e| format!("GET {url}: {e}"))?;
+        let text = response
+            .body_mut()
+            .with_config()
+            .limit(1024 * 1024)
+            .read_to_string()
+            .map_err(|e| format!("reading {url}: {e}"))?;
+        let manifest: LauncherManifest = if text.contains("\"tag_name\"") {
+            let release: GiteeRelease = serde_json::from_str(&text)
+                .map_err(|e| format!("parsing gitee release {url}: {e}"))?;
+            manifest_from_gitee(&release, &agent, proxy.as_deref())?
+        } else {
+            serde_json::from_str(&text).map_err(|e| format!("parsing {url}: {e}"))?
+        };
+
+        let current = app.package_info().version.to_string();
+        if !is_newer(&manifest.version, &current) {
+            return Ok(None);
+        }
+
+        let dir = update_dir().ok_or("no config directory")?;
+        std::fs::create_dir_all(&dir).map_err(|e| format!("creating {}: {e}", dir.display()))?;
+
+        let _ = app.emit(
+            "launcher-update",
+            serde_json::json!({
+                "phase": "found",
+                "version": manifest.version,
+                "notes": manifest.notes.clone().unwrap_or_default(),
+            }),
+        );
+
+        let download_url = zb::with_proxy(&manifest.url, proxy.as_deref());
+        let mut response = agent
+            .get(&download_url)
+            .call()
+            .map_err(|e| format!("GET {download_url}: {e}"))?;
+        let total = response
+            .headers()
+            .get("content-length")
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.parse::<u64>().ok());
+
+        let mut bytes: Vec<u8> = Vec::new();
+        {
+            let mut reader = response.body_mut().as_reader();
+            let mut buffer = [0u8; 64 * 1024];
+            let mut received: u64 = 0;
+            loop {
+                let read = reader
+                    .read(&mut buffer)
+                    .map_err(|e| format!("reading {download_url}: {e}"))?;
+                if read == 0 {
+                    break;
+                }
+                bytes.extend_from_slice(&buffer[..read]);
+                received += read as u64;
+                let _ = app.emit(
+                    "launcher-update",
+                    serde_json::json!({
+                        "phase": "progress",
+                        "received": received,
+                        "total": total,
+                    }),
+                );
+            }
+        }
+
+        if bytes.len() > 128 * 1024 * 1024 {
+            return Err(format!("{download_url}: unexpected size {} bytes", bytes.len()));
+        }
+        let actual = format!("{:x}", Sha256::digest(&bytes));
+        if let Some(expected) = manifest.sha256.as_deref() {
+            if !actual.eq_ignore_ascii_case(expected.trim()) {
+                return Err(format!("{download_url}: sha256 mismatch (got {actual})"));
+            }
+        }
+
+        let file_name = "ZombieBuddy_PRO.exe".to_string();
+        let staged = dir.join(&file_name);
+        std::fs::write(&staged, &bytes).map_err(|e| format!("writing {}: {e}", staged.display()))?;
+
+        let pending = PendingUpdate {
+            version: manifest.version.clone(),
+            file: file_name,
+            sha256: actual,
+        };
+        let text = serde_json::to_string_pretty(&pending).map_err(|e| e.to_string())?;
+        std::fs::write(dir.join("pending.json"), text)
+            .map_err(|e| format!("writing pending.json: {e}"))?;
+
+        let _ = app.emit(
+            "launcher-update",
+            serde_json::json!({
+                "phase": "done",
+                "version": manifest.version,
+                "notes": manifest.notes.unwrap_or_default(),
+            }),
+        );
+
+        Ok(Some(manifest.version))
+    })
+    .await
+}
+
+/// Plain text fetch used by the announcement manifest: same mirrors, same
+/// offline switch as everything else, so it can never stall the UI.
+#[tauri::command]
+async fn fetch_promo(manifest_url: String, proxy: Option<String>) -> Result<String, String> {
+    blocking(move || {
+        let url = zb::with_proxy(&manifest_url, proxy.as_deref());
+        let agent: ureq::Agent = ureq::Agent::config_builder()
+            .timeout_connect(Some(std::time::Duration::from_secs(8)))
+            .timeout_global(Some(std::time::Duration::from_secs(20)))
+            .build()
+            .into();
+        let mut response = agent
+            .get(&url)
+            .call()
+            .map_err(|e| format!("GET {url}: {e}"))?;
+        response
+            .body_mut()
+            .with_config()
+            .limit(1024 * 1024)
+            .read_to_string()
+            .map_err(|e| format!("reading {url}: {e}"))
+    })
+    .await
+}
+
+/// Is there a verified download waiting to be applied?
+#[tauri::command]
+fn pending_update() -> bool {
+    let Some((pending, file)) = read_pending() else {
+        return false;
+    };
+    match std::fs::read(&file) {
+        Ok(bytes) => format!("{:x}", Sha256::digest(&bytes)).eq_ignore_ascii_case(&pending.sha256),
+        Err(_) => false,
+    }
+}
+
+/// Swap the staged executable in and restart. The running image is renamed to
+/// `.old.exe` first (Windows allows renaming a running exe but not overwriting
+/// it), the fresh copy takes its place, and the new process deletes the leftover.
+#[tauri::command]
+async fn apply_pending_update(app: tauri::AppHandle) -> Result<(), String> {
+    blocking(move || {
+        let (_, staged) = read_pending().ok_or("no pending update")?;
+        let exe = std::env::current_exe().map_err(|e| format!("locating exe: {e}"))?;
+        let old = exe.with_extension("old.exe");
+
+        let _ = std::fs::remove_file(&old);
+        std::fs::rename(&exe, &old).map_err(|e| format!("renaming {}: {e}", exe.display()))?;
+        std::fs::copy(&staged, &exe).map_err(|e| {
+            // put the original back so the app is never left without an exe
+            let _ = std::fs::rename(&old, &exe);
+            format!("copying {}: {e}", staged.display())
+        })?;
+
+        if let Some(dir) = update_dir() {
+            let _ = std::fs::remove_file(dir.join("pending.json"));
+            let _ = std::fs::remove_file(&staged);
+        }
+
+        std::process::Command::new(&exe)
+            .spawn()
+            .map_err(|e| format!("restarting {}: {e}", exe.display()))?;
+        app.exit(0);
+        Ok(())
+    })
+    .await
+}
+
+/// A freshly swapped build leaves `<name>.old.exe` behind: drop it on startup.
+fn cleanup_previous_build() {
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let old = exe.with_extension("old.exe");
+    if old.is_file() {
+        let _ = std::fs::remove_file(&old);
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    cleanup_previous_build();
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -435,7 +812,11 @@ pub fn run() {
             steam_running,
             open_promo,
             set_net_off,
-            net_off
+            net_off,
+            self_update,
+            pending_update,
+            apply_pending_update,
+            fetch_promo
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

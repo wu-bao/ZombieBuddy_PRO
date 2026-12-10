@@ -63,8 +63,8 @@ body {
 
 .replay-fab {
   position: fixed;
-  right: 12px;
-  bottom: 12px;
+  right: 42px;
+  bottom: 40px;
   z-index: 300;
   width: 36px;
   height: 36px;
@@ -166,6 +166,49 @@ body {
    main surface — opaque white
    -------------------------------------------------------------------------- */
 
+/* pending self-update: replaces the splash for one launch */
+.updating {
+  position: absolute;
+  inset: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 34px;
+  background: var(--surface);
+}
+
+.updating[hidden] {
+  display: none;
+}
+
+.updating-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 26px;
+  border-radius: 20px;
+  background: #f2f5f3;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--ink);
+}
+
+.updating-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(47, 143, 60, 0.22);
+  border-top-color: var(--green);
+  border-radius: 50%;
+  animation: updating-spin 0.8s linear infinite;
+}
+
+@keyframes updating-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 #app {
   position: absolute;
   inset: 26px; /* transparent gutter the window shadow is painted into */
@@ -221,6 +264,127 @@ body.maximized #app {
   gap: 8px;
   min-width: 0;
   height: 100%;
+}
+
+/* update indicator: a quiet pill while downloading, details on hover */
+.tb-update {
+  position: relative;
+  margin-left: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: #eef4ef;
+  color: #2f6b3a;
+  font-family: var(--sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.tb-update[hidden] {
+  display: none;
+}
+
+.tb-update-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid rgba(47, 143, 60, 0.22);
+  border-top-color: #2f8f3c;
+  animation: updating-spin 0.8s linear infinite;
+}
+
+.tb-update.is-done .tb-update-dot {
+  width: 7px;
+  height: 7px;
+  border: none;
+  background: #2f8f3c;
+  animation: none;
+}
+
+.tb-update-pop {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  width: 268px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.tb-update:hover .tb-update-pop {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.tb-update-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.tb-update-ver {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-update-state {
+  font-size: 10px;
+  font-weight: 500;
+  color: #6b7078;
+}
+
+.tb-update-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: #eceef1;
+  overflow: hidden;
+}
+
+.tb-update-bar i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 2px;
+  background: var(--green);
+  transition: width 0.15s linear;
+}
+
+.tb-update.is-done .tb-update-bar {
+  display: none;
+}
+
+.tb-update-notes {
+  margin: 8px 0 0;
+  font-family: var(--sans);
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: #6b7078;
+  white-space: pre-wrap;
+  max-height: 132px;
+  overflow-y: auto;
+}
+
+.tb-update-notes:empty {
+  display: none;
 }
 
 .tb-logo {
@@ -362,8 +526,8 @@ body.maximized #app {
 
 .debug-panel {
   position: fixed;
-  left: 26px;
-  bottom: 26px;
+  left: 42px;
+  bottom: 40px;
   z-index: 250; /* above the splash, below the replay button */
   width: 208px;
   padding: 9px 11px 10px;
@@ -440,6 +604,21 @@ body.maximized #app {
   user-select: none;
 }
 
+.dbg-select {
+  appearance: none;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 11px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
 .dbg-switch {
   appearance: none;
   margin: 0;
@@ -500,10 +679,108 @@ body.maximized #app {
    search / download status under the credits
    -------------------------------------------------------------------------- */
 
+/* --------------------------------------------------------------------------
+   installed game build + retired-build notice, between credits and status
+   -------------------------------------------------------------------------- */
+
+.ver-block {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 116px);
+  animation: ver-in 0.34s cubic-bezier(0.2, 0, 0, 1) both;
+  transform: translateX(-50%);
+  /* stays inside the left half: the wizard column starts at 54% */
+  width: min(380px, 42%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.ver-block[hidden] {
+  display: none;
+}
+
+@keyframes ver-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+.game-ver {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 4px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: #eef1f4;
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.55;
+  color: #5f6368;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.game-ver-v {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.game-ver.is-retired {
+  background: #fdeed7;
+  color: #8a5a12;
+}
+
+.game-ver.is-retired .game-ver-v {
+  color: #8a5a12;
+}
+
+.ver-banner {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--md-sys-shape-corner-large, 16px);
+  background: #fdf5e7;
+  box-shadow: inset 3px 0 0 #d19b4a;
+  animation: banner-in 0.26s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.ver-banner[hidden] {
+  display: none;
+}
+
+.ver-banner p {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.65;
+  color: #7a5a22;
+  text-align: left;
+}
+
+@keyframes banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .status-area {
   position: absolute;
   left: 50%;
-  top: calc(50% + 118px);
+  top: calc(50% + 236px);
+  transition: opacity 0.18s ease;
   transform: translateX(-50%);
   width: min(430px, 82%);
   display: flex;
@@ -577,13 +854,39 @@ body.maximized #app {
 
 .status-bar-wrap {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
+  flex-direction: column;
+  gap: 5px;
+  width: 70%;
 }
 
 .status-bar-wrap[hidden] {
   display: none;
+}
+
+.dl-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  width: 100%;
+  max-height: 42px;
+  overflow: hidden;
+  transition: opacity 0.2s ease, max-height 0.22s ease;
+}
+
+/* a finished file folds away instead of popping out of the row stack */
+.dl-row.is-done {
+  opacity: 0;
+  max-height: 0;
+}
+
+.dl-name {
+  font-family: var(--sans);
+  font-size: 9.5px;
+  line-height: 1.2;
+  color: #8a9099;
+  white-space: nowrap;
+  text-align: left;
 }
 
 .status-bar {
@@ -603,10 +906,19 @@ body.maximized #app {
   transition: width 0.15s linear;
 }
 
-.status-bar-text {
-  font-size: 11px;
-  color: var(--ink-dim);
-  white-space: nowrap;
+/* no byte has arrived yet (connecting / switching mirror) */
+.status-bar.is-indeterminate i {
+  width: 38%;
+  animation: bar-slide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes bar-slide {
+  from {
+    transform: translateX(-105%);
+  }
+  to {
+    transform: translateX(265%);
+  }
 }
 
 .link-btn {
@@ -872,7 +1184,7 @@ body.maximized #app {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  align-self: flex-start;
+  align-self: flex-end;
   height: 44px;
   padding: 0 30px;
   border: none;
@@ -936,21 +1248,172 @@ body.maximized #app {
    open source list
    -------------------------------------------------------------------------- */
 
+/* the about page carries one more block than the source list alone */
+#wizard-oss {
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 6px;
+  /* content is taller than the panel: start at the top, do not centre-crop it */
+  justify-content: flex-start;
+}
+
+#wizard-oss::-webkit-scrollbar {
+  width: 6px;
+}
+
+#wizard-oss::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#wizard-oss::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: #d9dce1;
+}
+
+#wizard-oss::-webkit-scrollbar-thumb:hover {
+  background: #c3c7cd;
+}
+
+.about-people {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.about-person {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fbfcfd;
+}
+
+.about-person-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.about-person-links {
+  display: flex;
+  gap: 4px;
+}
+
+.about-avatar {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #eef1f4;
+  object-fit: cover;
+}
+
+.about-mini {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: #4f545b;
+  font-family: var(--sans);
+  font-size: 10px;
+  white-space: nowrap;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.about-mini img {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  object-fit: contain;
+}
+
+.about-mini svg {
+  width: 11px;
+  height: 11px;
+  fill: currentColor;
+}
+
+.about-mini:hover {
+  background: #f2f4f6;
+  border-color: #d5d8dd;
+}
+
+.about-mini:active {
+  transform: scale(0.97);
+}
+
+/* the intro still has a "continue" here: keep it reachable if the page scrolls */
+#wizard-oss .wizard-actions {
+  position: sticky;
+  bottom: 0;
+  padding-top: 6px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff 45%);
+}
+
+.about-name {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.about-douyin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: var(--sans);
+  font-size: 10px;
+  color: var(--ink-dim);
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.about-douyin:hover {
+  color: var(--green-ink);
+}
+
+.about-arrow {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
 .oss-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
 }
 
 .oss-row {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 9px;
+  gap: 5px;
+  height: 34px;
+  padding: 0 5px;
+  overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 11px;
+  font-size: 10.5px;
+  letter-spacing: -0.01em;
   background: transparent;
   color: var(--ink);
   font-family: var(--sans);
@@ -980,8 +1443,8 @@ body.maximized #app {
 }
 
 .oss-icon {
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
   flex: 0 0 auto;
   border-radius: 6px;
   overflow: hidden;
@@ -1018,6 +1481,7 @@ body.maximized #app {
 }
 
 .oss-open {
+  display: none;
   font-size: 11px;
   color: #9aa0a8;
   opacity: 0.5;
@@ -1031,6 +1495,49 @@ body.maximized #app {
 /* --------------------------------------------------------------------------
    providers row
    -------------------------------------------------------------------------- */
+
+/* free-of-charge notice, sits above the action row on each wizard page */
+.page-free-center {
+  margin: 0;
+  max-width: 360px;
+  text-align: center;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: #c98a1a;
+}
+
+.page-free-center .free-link {
+  color: inherit;
+  font-weight: 700;
+}
+
+.page-free-center .free-link:hover {
+  color: #a8720f;
+}
+
+.page-free {
+  margin: -6px 0 0;
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.6;
+  color: #737a82;
+}
+
+.free-link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--green-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.free-link:hover {
+  color: var(--green);
+}
 
 .provider-block {
   display: flex;
@@ -1240,7 +1747,42 @@ body.maximized #app {
 .wizard-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
+}
+
+/* M3 text button: the only way back once the wizard has been completed */
+.lang-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: -6px 0 -16px -8px;
+  padding: 5px 12px 5px 8px;
+  border: none;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: #6b7078;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.lang-link svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+
+.lang-link:hover {
+  background: #eef1f4;
+  color: var(--ink);
+}
+
+.lang-link:active {
+  transform: scale(0.97);
 }
 
 .text-btn {
@@ -1272,8 +1814,10 @@ body.maximized #app {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 14px;
 }
 
 .raccoon-wrap img {
@@ -1330,6 +1874,11 @@ body.maximized #app {
   letter-spacing: 0.01em;
   cursor: default;
   transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+/* .tb-settings sets display:inline-flex, which beats the UA [hidden] rule */
+.tb-settings[hidden] {
+  display: none;
 }
 
 .tb-settings svg {

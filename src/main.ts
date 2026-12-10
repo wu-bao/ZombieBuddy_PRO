@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { getVersion } from "@tauri-apps/api/app";
 import "@fontsource/bebas-neue/400.css";
 
 // ---------------------------------------------------------------------------
@@ -18,8 +19,9 @@ var I18N: Record<Lang, Record<string, string>> = {
     oss_title: "使用的开源项目",
     oss_subtitle: "点击任意一项打开项目主页",
     oss_providers: "使用的服务商",
-    install_title: "安装到哪里",
-    install_subtitle: "选择启动入口，可多选。建议全选，互为备份。",
+    ver_label: "游戏版本",
+    ver_b41: "你正在使用 B41。该版本已于 2026-12-08 停止提供，Steam 会把玩家升级到 B42。未更新的话仍可正常安装并使用 ZB。",
+    install_title: "注入位置",
     target_json_desc: "Steam 点「开始游戏」时生效 · 游戏更新会覆盖",
     target_bat_desc: "双击 bat 启动时生效 · 更新不会覆盖",
     target_steam_desc: "从 Steam 客户端启动时生效 · 需先关闭 Steam",
@@ -39,6 +41,20 @@ var I18N: Record<Lang, Record<string, string>> = {
     dbg_scan: "扫描",
     dbg_rescan: "重新搜寻",
     dbg_delete: "删除并重下",
+    dbg_version: "版本",
+    dbg_version_auto: "自动",
+    about: "关于",
+    update_downloading: "更新中",
+    update_downloading_short: "下载中",
+    update_done: "已下载",
+    update_ready: "下次启动生效",
+    updating: "正在更新新版本…",
+    free_before: "本软件免费且已在",
+    free_and: "和",
+    free_after: "开源（点击跳转）。如果你是付费得到此软件，请立刻退款并给差评。",
+    change_lang: "语言",
+    zb_not_ready: "ZB 文件未就绪，请检查网络后重试",
+    install_failed: "安装失败，请重试",
     dbg_netoff: "模拟断网",
     settings: "设置",
     src_oss: "阿里云 OSS（北京）",
@@ -72,8 +88,9 @@ var I18N: Record<Lang, Record<string, string>> = {
     oss_title: "使用的開源專案",
     oss_subtitle: "點擊任意一項開啟專案主頁",
     oss_providers: "使用的服務商",
-    install_title: "安裝到哪裡",
-    install_subtitle: "選擇啟動入口，可多選。建議全選，互為備份。",
+    ver_label: "遊戲版本",
+    ver_b41: "你正在使用 B41。該版本已於 2026-12-08 停止提供，Steam 會把玩家升級到 B42。未更新的話仍可正常安裝並使用 ZB。",
+    install_title: "注入位置",
     target_json_desc: "Steam 點「開始遊戲」時生效 · 遊戲更新會覆蓋",
     target_bat_desc: "雙擊 bat 啟動時生效 · 更新不會覆蓋",
     target_steam_desc: "從 Steam 客戶端啟動時生效 · 需先關閉 Steam",
@@ -93,6 +110,20 @@ var I18N: Record<Lang, Record<string, string>> = {
     dbg_scan: "掃描",
     dbg_rescan: "重新搜尋",
     dbg_delete: "刪除並重下",
+    dbg_version: "版本",
+    dbg_version_auto: "自動",
+    about: "關於",
+    update_downloading: "更新中",
+    update_downloading_short: "下載中",
+    update_done: "已下載",
+    update_ready: "下次啟動生效",
+    updating: "正在更新新版本…",
+    free_before: "本軟體免費且已在",
+    free_and: "和",
+    free_after: "開源（點擊跳轉）。如果你是付費得到此軟體，請立刻退款並給差評。",
+    change_lang: "語言",
+    zb_not_ready: "ZB 檔案未就緒，請檢查網路後重試",
+    install_failed: "安裝失敗，請重試",
     dbg_netoff: "模擬斷網",
     settings: "設定",
     src_oss: "阿里雲 OSS（北京）",
@@ -126,8 +157,9 @@ var I18N: Record<Lang, Record<string, string>> = {
     oss_title: "Open source projects",
     oss_subtitle: "Click any item to open its homepage",
     oss_providers: "Providers",
-    install_title: "Where to install",
-    install_subtitle: "Pick one or more entry points. Select all — they back each other up.",
+    ver_label: "Game version",
+    ver_b41: "You are on B41. That build was retired on 2026-12-08 and Steam upgrades players to B42. If you have not updated, ZB still installs and works.",
+    install_title: "Injection points",
     target_json_desc: "Applies when Steam launches the game · overwritten by updates",
     target_bat_desc: "Applies when starting via the .bat file · survives updates",
     target_steam_desc: "Applies when launching from the Steam client · close Steam first",
@@ -147,6 +179,20 @@ var I18N: Record<Lang, Record<string, string>> = {
     dbg_scan: "Scan",
     dbg_rescan: "Rescan",
     dbg_delete: "Delete & re-download",
+    dbg_version: "Version",
+    dbg_version_auto: "Auto",
+    about: "About",
+    update_downloading: "Updating",
+    update_downloading_short: "Downloading",
+    update_done: "Downloaded",
+    update_ready: "Applies on next launch",
+    updating: "Updating to a new version…",
+    free_before: "This software is free and open source on",
+    free_and: "and",
+    free_after: "(click to open). If you paid for it, get a refund and leave a bad review.",
+    change_lang: "Language",
+    zb_not_ready: "ZB files are not ready. Check your connection and retry.",
+    install_failed: "Install failed. Please retry.",
     dbg_netoff: "Fake offline",
     settings: "Settings",
     src_oss: "Alibaba Cloud OSS (Beijing)",
@@ -214,6 +260,7 @@ function applyLang(lang: Lang) {
   renderStatusLine();
   renderZb();
   renderSourceList(); // source names follow the language too
+  syncOssLabel();
 
   const raccoon = el<HTMLImageElement>("raccoon-img");
   if (raccoon) {
@@ -300,20 +347,16 @@ async function playSplash(): Promise<void> {
   el("wizard")?.classList.remove("show");
   const wizardReset = el("wizard");
   if (wizardReset) wizardReset.style.opacity = "";
-  const langPage = el("wizard-lang");
-  const raccoonPage = el("wizard-raccoon");
-  const ossPage = el("wizard-oss");
-  const installPage = el("wizard-install");
-  if (langPage) langPage.hidden = false;
-  if (raccoonPage) raccoonPage.hidden = true;
-  if (ossPage) ossPage.hidden = true;
-  if (installPage) installPage.hidden = true;
+  heroReady = false;
+  applyStartPage();
   resetCredits();
   resetBrandSpin();
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    heroReady = true;
     splash.hidden = true;
     setAppVisible(true);
+    paintGameVersion();
     return;
   }
 
@@ -559,6 +602,18 @@ function playCredits() {
     );
   });
 
+  // the version chip appears only after the last of these has come to rest
+  const longest = Math.max(
+    0,
+    ...words.map((word) => word.querySelectorAll(".credit-char").length),
+  );
+  const settled =
+    (words.length - 1) * ENTER_STEP + ENTER_MS + 80 + Math.max(0, longest - 1) * CHAR_STEP + 320;
+  window.setTimeout(() => {
+    heroReady = true;
+    paintGameVersion();
+  }, settled + 60);
+
   const muted = text.getPropertyValue("--ink-dim").trim() || "#6b7078";
   const green = text.getPropertyValue("--green").trim() || "#2f8f3c";
 
@@ -658,6 +713,7 @@ interface DetectResultLite {
   steam_running: boolean;
   steam_config_found: boolean;
   steam_launch_options: string | null;
+  game_version: string | null;
   errors: string[];
 }
 
@@ -668,6 +724,10 @@ interface ZbProgress {
 }
 
 const progressMap = new Map<string, { received: number; total: number }>();
+let zbPct = 0;
+/** Downloads that finish inside this window never paint a progress bar. */
+const DL_UI_DELAY_MS = 1000;
+let zbStartedAt = 0;
 
 // ---------------------------------------------------------------------------
 // status line under the credits
@@ -695,6 +755,16 @@ function updateManualButton() {
   toggle.hidden = !(visibleFor >= 3000 && needsManual);
 }
 
+/** A wedged IPC command must never leave the UI in a spinner forever. */
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => {
+      window.setTimeout(() => reject(new Error(`${label} timed out after ${ms} ms`)), ms);
+    }),
+  ]);
+}
+
 function el<T extends HTMLElement = HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
 }
@@ -718,14 +788,45 @@ function renderStatusLine() {
   dot.className = "status-dot";
   barWrap.hidden = true;
 
+  const zbBusy =
+    zbState?.kind === "checking" ||
+    zbState?.kind === "downloading" ||
+    zbState?.kind === "deleting" ||
+    zbState?.kind === "redownloading";
+
   // Healthy path (game found, ZB synced): stay completely invisible.
-  if (scanPhase === "found" && !downloadFailed) {
+  if (scanPhase === "found" && !downloadFailed && !zbBusy) {
+    area.hidden = true;
+    updateManualButton();
+    return;
+  }
+
+  // A CDN download can finish before a bar could even be drawn; showing one for
+  // 80ms reads as a glitch, so nothing is painted inside the first second.
+  if (zbBusy && !downloadFailed && zbStartedAt > 0 && performance.now() - zbStartedAt < DL_UI_DELAY_MS) {
     area.hidden = true;
     updateManualButton();
     return;
   }
 
   area.hidden = false;
+
+  if (zbBusy && !downloadFailed && zbState) {
+    const kind = zbState.kind;
+    const label =
+      kind === "downloading"
+        ? `${t("zb_downloading")} ${Math.round(zbPct)}%`
+        : t(
+            kind === "checking" ? "zb_checking" : kind === "deleting" ? "zb_deleting" : "zb_redownloading",
+          );
+    text.textContent = label;
+    dot.classList.add("scanning", "spin");
+    hint.hidden = true;
+    barWrap.hidden = false;
+    renderDownloadRows();
+    updateManualButton();
+    return;
+  }
 
   if (downloadFailed) {
     text.textContent = t("download_failed");
@@ -751,6 +852,19 @@ function renderStatusLine() {
   updateManualButton();
 }
 
+/** Transient message under the status row; forces the row visible. */
+function showHint(message: string, ms = 5000) {
+  const hint = el("status-hint");
+  const area = el("status-area");
+  if (!hint) return;
+  if (area) area.hidden = false;
+  hint.textContent = message;
+  hint.hidden = false;
+  window.setTimeout(() => {
+    hint.hidden = true;
+  }, ms);
+}
+
 function beginScan() {
   scanPhase = "scanning";
   scanStuck = false;
@@ -774,13 +888,120 @@ function finishScan(result: DetectResultLite) {
   } else {
     scanPhase = "notfound";
   }
+  renderGameVersion(result.game_version);
   renderStatusLine();
   updateManualButton();
+  // the install page may already be on screen (onboarded launch): its button
+  // state depends on this detection result
+  if (currentWizardPage() === "wizard-install") renderInstallPage();
+}
+
+/**
+ * Show the installed build. B41 was pulled from Steam on 2026-12-08, so anything
+ * on the 41 line gets a notice: it still runs, and ZB still installs into it,
+ * but the official branch is gone and Steam will push those players to B42.
+ */
+function renderGameVersion(version: string | null | undefined) {
+  lastGameVersion = version ?? null;
+  paintGameVersion();
+}
+
+/** Only painted once the author line has settled; before that it stays hidden. */
+function paintGameVersion() {
+  const block = el("ver-block");
+  const chip = el("game-ver");
+  const value = el("game-ver-value");
+  const banner = el("ver-banner");
+  if (!block || !chip || !value || !banner) return;
+
+  if (!heroReady) {
+    block.hidden = true;
+    return;
+  }
+
+  // the debug panel can pin a build to preview the notice without touching the game
+  const shown = versionOverride === "auto" ? lastGameVersion : versionOverride;
+  if (!shown) {
+    block.hidden = true;
+    chip.classList.remove("is-retired");
+    banner.hidden = true;
+    return;
+  }
+
+  value.textContent = shown;
+  const retired = shown.startsWith("41.");
+  chip.classList.toggle("is-retired", retired);
+  banner.hidden = !retired;
+  block.hidden = false;
+}
+
+function bindVersionOverride() {
+  const box = el<HTMLSelectElement>("dbg-version");
+  if (!box) return;
+
+  const saved = localStorage.getItem(VER_OVERRIDE_KEY);
+  if (saved && box.querySelector(`option[value="${saved}"]`)) {
+    versionOverride = saved;
+  }
+  box.value = versionOverride;
+
+  box.addEventListener("change", () => {
+    versionOverride = box.value;
+    if (versionOverride === "auto") localStorage.removeItem(VER_OVERRIDE_KEY);
+    else localStorage.setItem(VER_OVERRIDE_KEY, versionOverride);
+    renderGameVersion(lastGameVersion);
+  });
 }
 
 function setDownloading() {
   // reset per-source so a retry does not mix two files' byte counters
   progressMap.clear();
+  for (const slot of ["jar", "dll"] as const) {
+    const row = el(`dl-row-${slot}`);
+    const fill = el(`dl-fill-${slot}`);
+    if (row) {
+      row.classList.add("is-done");
+      delete row.dataset.settling;
+    }
+    if (fill) fill.style.width = "0%";
+  }
+  const pending = el("dl-pending");
+  if (pending) pending.classList.remove("is-done");
+}
+
+/** One row per file; a finished file disappears instead of inflating a total. */
+function renderDownloadRows() {
+  for (const [file, item] of progressMap) {
+    const slot = file.toLowerCase().includes("jar") ? "jar" : "dll";
+    const row = el(`dl-row-${slot}`);
+    const fill = el(`dl-fill-${slot}`);
+    const name = row?.querySelector<HTMLElement>(".dl-name");
+    if (!row || !fill) continue;
+    if (name) name.textContent = file;
+
+    const pct = item.total > 0 ? (item.received / item.total) * 100 : 0;
+    fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+
+    if (pct >= 99.9) {
+      // hold the full bar for a beat so completion is visible, then fold it away
+      if (row.dataset.settling !== "1") {
+        row.dataset.settling = "1";
+        window.setTimeout(() => {
+          if (row.dataset.settling !== "1") return; // a retry took over
+          row.classList.add("is-done");
+          delete row.dataset.settling;
+        }, 1000);
+      }
+    } else {
+      delete row.dataset.settling;
+      row.classList.remove("is-done");
+    }
+  }
+
+  // until the first byte arrives there is nothing to divide, so show a moving
+  // bar instead of an empty track that reads as "nothing is happening"
+  const pending = el("dl-pending");
+  if (pending) pending.classList.toggle("is-done", progressMap.size > 0);
 }
 
 
@@ -807,9 +1028,23 @@ type ZbState =
 
 let zbState: ZbState | null = null;
 
+function zbReady(): boolean {
+  return zbState?.kind === "ready";
+}
+
 function setZbState(state: ZbState | null) {
   zbState = state;
   renderZb();
+  renderStatusLine();
+  // the install button is owned by the download while it runs: hand it back
+  if (state?.kind === "ready" || state?.kind === "failed" || state === null) {
+    renderInstallPage();
+  }
+  // a fresh download invalidates any "not ready" warning left on screen
+  if (state?.kind === "ready") {
+    const hint = el("status-hint");
+    if (hint) hint.hidden = true;
+  }
 }
 
 function renderZb() {
@@ -858,6 +1093,11 @@ function setFill(pct: number) {
 
 async function bindProgress() {
   await listen<ZbProgress>("zb-progress", (event) => {
+    // Events are emitted from the blocking download thread and can land after
+    // `sync_update` has already resolved; without this guard the last tick
+    // repaints a finished download as "downloading 100%" forever.
+    if (zbState?.kind === "ready" || zbState?.kind === "failed") return;
+
     const { file, received, total } = event.payload;
     // Range chunks download on several threads and their events can arrive out
     // of order; keep the monotonic max so the bar never jumps backwards.
@@ -874,9 +1114,53 @@ async function bindProgress() {
       all += item.total;
     }
     const pct = all > 0 ? (got / all) * 100 : 0;
+    zbPct = pct;
     setFill(pct);
+    renderDownloadRows();
     setZbState({ kind: "downloading", pct });
   });
+}
+
+let zbTask: Promise<void> | null = null;
+
+/**
+ * Download the binaries once. The background check and the install button both
+ * call this; the second caller joins the first one instead of starting a
+ * parallel download.
+ */
+function startZbSync(): Promise<void> {
+  if (zbTask) return zbTask;
+
+  zbPct = 0;
+  zbStartedAt = performance.now();
+  setZbState({ kind: "checking" });
+  // nothing repaints on its own during a slow connect, so re-check once the
+  // suppression window has passed
+  window.setTimeout(renderStatusLine, DL_UI_DELAY_MS + 60);
+  zbTask = (async () => {
+    try {
+      const lines = await syncZb();
+      downloadFailed = false;
+      const version = lines.find((line) => line.startsWith("version: "));
+      zbPct = 100;
+      setFill(100);
+      // hold the finished rows only when the bars were on screen at all
+      if (performance.now() - zbStartedAt >= DL_UI_DELAY_MS) {
+        await new Promise((resolve) => window.setTimeout(resolve, 1000));
+      }
+      setZbState({ kind: "ready", version: version?.replace("version: ", "") });
+    } catch (error) {
+      downloadFailed = true;
+      zbPct = 0;
+      setFill(0);
+      setZbState({ kind: "failed" });
+      throw error;
+    } finally {
+      finishDownload();
+      zbTask = null;
+    }
+  })();
+  return zbTask;
 }
 
 async function syncZb(): Promise<string[]> {
@@ -905,7 +1189,7 @@ function runBackgroundWork() {
   beginScan();
 
   const scanStarted = performance.now();
-  void invoke<DetectResultLite>("detect")
+  void withTimeout(invoke<DetectResultLite>("detect"), 15_000, "detect")
     .then((result) => {
       lastDetect = result;
       setScan(Math.round(performance.now() - scanStarted), result.pz_path);
@@ -916,22 +1200,7 @@ function runBackgroundWork() {
       renderStatusLine();
     });
 
-  void (async () => {
-    setZbState({ kind: "checking" });
-    try {
-      const lines = await syncZb();
-      downloadFailed = false;
-      const version = lines.find((line) => line.startsWith("version: "));
-      setFill(100);
-      setZbState({ kind: "ready", version: version?.replace("version: ", "") });
-    } catch {
-      downloadFailed = true;
-      setFill(0);
-      setZbState({ kind: "failed" });
-    } finally {
-      finishDownload();
-    }
-  })();
+  void startZbSync().catch(() => {});
 }
 
 /** Re-run detection (debug panel button). */
@@ -939,7 +1208,7 @@ async function rescan() {
   beginScan();
   const started = performance.now();
   try {
-    const result = await invoke<DetectResultLite>("detect");
+    const result = await withTimeout(invoke<DetectResultLite>("detect"), 15_000, "detect");
     setScan(Math.round(performance.now() - started), result.pz_path);
     finishScan(result);
   } catch {
@@ -948,24 +1217,37 @@ async function rescan() {
   }
 }
 
-async function deleteAndRedownload() {
-  setZbState({ kind: "deleting" });
-  setFill(0);
-  progressMap.clear();
-  try {
-    await invoke<string[]>("delete_zb");
-    setZbState({ kind: "redownloading" });
-    const lines = await syncZb();
-    downloadFailed = false;
-    const version = lines.find((line) => line.startsWith("version: "));
-    setFill(100);
-    setZbState({ kind: "ready", version: version?.replace("version: ", "") });
-  } catch {
-    downloadFailed = true;
-    setZbState({ kind: "redownloadFailed" });
-  } finally {
-    finishDownload();
-  }
+function deleteAndRedownload(): Promise<void> {
+  // same slot as startZbSync(): clicking install meanwhile must join this one,
+  // not fire a second download that races it for the same files
+  if (zbTask) return zbTask;
+
+  zbStartedAt = performance.now();
+  zbTask = (async () => {
+    setZbState({ kind: "deleting" });
+    setFill(0);
+    progressMap.clear();
+    try {
+      await invoke<string[]>("delete_zb");
+      setZbState({ kind: "redownloading" });
+      const lines = await syncZb();
+      downloadFailed = false;
+      const version = lines.find((line) => line.startsWith("version: "));
+      zbPct = 100;
+      setFill(100);
+      if (performance.now() - zbStartedAt >= DL_UI_DELAY_MS) {
+        await new Promise((resolve) => window.setTimeout(resolve, 1000));
+      }
+      setZbState({ kind: "ready", version: version?.replace("version: ", "") });
+    } catch {
+      downloadFailed = true;
+      setZbState({ kind: "redownloadFailed" });
+    } finally {
+      finishDownload();
+      zbTask = null;
+    }
+  })();
+  return zbTask;
 }
 
 /** Clicking a green author name opens its GitHub project. */
@@ -1017,8 +1299,195 @@ function bindManualPanel() {
 }
 
 // ---------------------------------------------------------------------------
+// self update
+// ---------------------------------------------------------------------------
+
+/**
+ * `launcher.json` mirrors first (they are the authoritative version), then the
+ * Gitee release API as a fallback for users who cannot reach the VPS or OSS.
+ * The backend understands both manifest shapes.
+ */
+const SELF_UPDATE_MANIFESTS = [
+  "https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/launcher.json",
+  "http://38.95.75.2:8082/launcher.json",
+  "https://gitee.com/api/v5/repos/shinato/ZombieBuddy_PRO/releases/latest",
+];
+
+/**
+ * A verified download left by the previous launch takes priority over booting:
+ * show the notice, swap the exe and let the backend restart into the new build.
+ */
+async function applyPendingUpdate(): Promise<boolean> {
+  let staged = false;
+  try {
+    staged = await invoke<boolean>("pending_update");
+  } catch {
+    return false;
+  }
+  if (!staged) return false;
+
+  const overlay = el("updating");
+  if (overlay) overlay.hidden = false;
+  const app = el("app");
+  if (app) app.hidden = true;
+
+  try {
+    await invoke("apply_pending_update");
+  } catch (error) {
+    console.error(error);
+    if (overlay) overlay.hidden = true;
+  }
+  return true;
+}
+
+interface LauncherUpdateEvent {
+  phase: "found" | "progress" | "done";
+  version?: string;
+  notes?: string;
+  received?: number;
+  total?: number | null;
+}
+
+/**
+ * Mirrors the backend's update events onto the title-bar pill. The bar lives
+ * only inside the hover card, so a download never paints over the main UI.
+ */
+async function bindUpdateBadge() {
+  await listen<LauncherUpdateEvent>("launcher-update", (event) => {
+    const { phase } = event.payload;
+    const pill = el("tb-update");
+    const label = el("tb-update-label");
+    const version = el("tb-update-ver");
+    const state = el("tb-update-state");
+    const fill = el("tb-update-fill");
+    const notes = el("tb-update-notes");
+    if (!pill || !label || !version || !state || !fill || !notes) return;
+
+    if (phase === "found") {
+      pill.hidden = false;
+      pill.classList.remove("is-done");
+      label.textContent = t("update_downloading");
+      version.textContent = `v${event.payload.version ?? ""}`;
+      state.textContent = t("update_downloading_short");
+      notes.textContent = event.payload.notes ?? "";
+      fill.style.width = "0%";
+      return;
+    }
+
+    if (phase === "progress") {
+      const { received = 0, total } = event.payload;
+      const pct = total && total > 0 ? Math.min(100, (received / total) * 100) : 0;
+      fill.style.width = `${pct}%`;
+      state.textContent = total ? `${Math.round(pct)}%` : t("update_downloading_short");
+      return;
+    }
+
+    if (phase === "done") {
+      pill.hidden = false;
+      pill.classList.add("is-done");
+      label.textContent = t("update_done");
+      version.textContent = `v${event.payload.version ?? ""}`;
+      state.textContent = t("update_ready");
+      notes.textContent = event.payload.notes ?? "";
+    }
+  });
+}
+
+/**
+ * Ask each mirror for a newer build. The backend stages it and restarts the
+ * app itself, so nothing has to be applied here: a `string` result means the
+ * process is about to be replaced.
+ */
+async function checkSelfUpdate() {
+  for (const manifestUrl of SELF_UPDATE_MANIFESTS) {
+    try {
+      const installed = await invoke<string | null>("self_update", { manifestUrl });
+      if (installed) return; // newer build found; the backend is restarting
+      return; // reachable and already current
+    } catch {
+      // mirror down or malformed: try the next one
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // welcome wizard
 // ---------------------------------------------------------------------------
+
+/** Set once the wizard has been walked to the end: later launches open on it. */
+const ONBOARDED_KEY = "zb.onboarded";
+
+const WIZARD_PAGES = ["wizard-lang", "wizard-raccoon", "wizard-oss", "wizard-install"] as const;
+
+function isOnboarded(): boolean {
+  return localStorage.getItem(ONBOARDED_KEY) === "1";
+}
+
+function currentWizardPage(): (typeof WIZARD_PAGES)[number] | null {
+  for (const id of WIZARD_PAGES) {
+    const page = el(id);
+    if (page && !page.hidden) return id;
+  }
+  return null;
+}
+
+/**
+ * The about pill only exists when there is a single page left: during the intro
+ * wizard it would sit on top of a flow the user has not finished yet.
+ */
+function updateAboutButton() {
+  const button = el("btn-oss");
+  if (button) button.hidden = !isOnboarded();
+}
+
+/** Landing page on every launch: straight to install once the intro is done. */
+function applyStartPage() {
+  const done = isOnboarded();
+  const landing = done ? "wizard-install" : "wizard-lang";
+  for (const id of WIZARD_PAGES) {
+    const page = el(id);
+    if (!page) continue;
+    page.hidden = id !== landing;
+  }
+  if (done) {
+    renderInstallPage();
+    syncOssLabel();
+  } else {
+    paintGameVersion();
+  }
+  updateAboutButton();
+}
+
+/** oss is a step the first time, a read-only page afterwards. */
+function syncOssLabel() {
+  const button = el("btn-oss-next");
+  if (!button) return;
+  button.textContent = t(isOnboarded() ? "back" : "continue");
+}
+
+function enterInstall() {
+  const from = currentWizardPage();
+  if (!from || from === "wizard-install") return;
+  switchPage(from, "wizard-install", "forward");
+  localStorage.setItem(ONBOARDED_KEY, "1");
+  renderInstallPage();
+  syncOssLabel();
+  updateAboutButton();
+}
+
+/** Title-bar entry to the open-source credits; returns to where it came from. */
+function openOssPage() {
+  const from = currentWizardPage();
+  if (!from) return;
+  if (from === "wizard-oss") {
+    const target = isOnboarded() ? "wizard-install" : "wizard-lang";
+    switchPage("wizard-oss", target, "back");
+    if (target === "wizard-install") renderInstallPage();
+    return;
+  }
+  switchPage(from, "wizard-oss", "forward");
+  syncOssLabel();
+}
 
 function bindWizard() {
   for (const option of document.querySelectorAll<HTMLButtonElement>(".lang-option")) {
@@ -1032,10 +1501,6 @@ function bindWizard() {
     switchPage("wizard-lang", "wizard-raccoon", "forward"),
   );
 
-  el("btn-raccoon-back")?.addEventListener("click", () =>
-    switchPage("wizard-raccoon", "wizard-lang", "back"),
-  );
-
   el("btn-raccoon-next")?.addEventListener("click", () =>
     switchPage("wizard-raccoon", "wizard-oss", "forward"),
   );
@@ -1044,24 +1509,31 @@ function bindWizard() {
     input.addEventListener("change", () => updateInstallButton());
   }
 
-  for (const row of document.querySelectorAll<HTMLButtonElement>(".oss-row, .provider")) {
+  for (const row of document.querySelectorAll<HTMLButtonElement>(
+    ".oss-row, .provider, .about-mini, .about-douyin, .free-link",
+  )) {
     row.addEventListener("click", () => {
       const url = row.dataset.url;
       if (url) void openUrl(url);
     });
   }
 
-  el("btn-oss-back")?.addEventListener("click", () =>
-    switchPage("wizard-oss", "wizard-lang", "back"),
-  );
+  el("btn-oss-next")?.addEventListener("click", enterInstall);
 
-  el("btn-install-back")?.addEventListener("click", () =>
-    switchPage("wizard-install", "wizard-oss", "back"),
-  );
+  el("btn-oss")?.addEventListener("click", openOssPage);
 
-  el("btn-oss-next")?.addEventListener("click", () => {
-    switchPage("wizard-oss", "wizard-install", "forward");
-    renderInstallPage();
+  // Re-running the intro: drop the marker so the next launch shows it again.
+  el("btn-lang")?.addEventListener("click", () => {
+    localStorage.removeItem(ONBOARDED_KEY);
+    syncOssLabel();
+    updateAboutButton();
+    switchPage("wizard-install", "wizard-lang", "back");
+    const wizard = el("wizard");
+    if (wizard) {
+      wizard.classList.remove("show");
+      void wizard.offsetWidth; // force a reflow so the entrance replays
+      wizard.classList.add("show");
+    }
   });
 
   el("btn-install")?.addEventListener("click", async () => {
@@ -1071,70 +1543,103 @@ function bindWizard() {
     const pending = pendingTargets();
     const isRestore = pending.length === 0 && isInstalled();
 
-    // M3 loading state in place of the button label
+    // The binaries must be on disk before injection means anything: join the
+    // background download (the status bar shows its progress) instead of
+    // patching a game folder that has no jar to load.
+    if (!isRestore && !zbReady()) {
+      await withTimeout(startZbSync(), 300_000, "download").catch(() => {});
+      if (!zbReady()) {
+        showHint(t("zb_not_ready"), 6000);
+        return;
+      }
+    }
+
     button.disabled = true;
     button.classList.remove("is-danger");
-    button.classList.add("loading");
-    button.setAttribute("aria-label", t(isRestore ? "restoring" : "installing"));
-    // inline SVG ring: renders reliably in WebView2, no text
-    button.innerHTML =
-      '<svg class="btn-spinner" viewBox="0 0 24 24" aria-hidden="true">' +
-      '<circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="3"/>' +
-      '<path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
-      "</svg>";
-    const spinnerLabel = document.createElement("span");
-    spinnerLabel.textContent = t(isRestore ? "restoring" : "installing");
-    button.append(spinnerLabel);
+
+    // Restoring is a file delete: a spinner there would only fake a wait.
+    if (!isRestore) {
+      button.classList.add("loading");
+      button.setAttribute("aria-label", t("installing"));
+      // inline SVG ring: renders reliably in WebView2, no text
+      button.innerHTML =
+        '<svg class="btn-spinner" viewBox="0 0 24 24" aria-hidden="true">' +
+        '<circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="3"/>' +
+        '<path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
+        "</svg>";
+      const spinnerLabel = document.createElement("span");
+      spinnerLabel.textContent = t("installing");
+      button.append(spinnerLabel);
+    }
 
     const started = performance.now();
     let failed = false;
+    let selfHealed = false;
     try {
       if (pending.length > 0) {
-        await invoke<{ log: string[] }>("install", { targets: pending });
+        try {
+          await withTimeout(
+            invoke<{ log: string[] }>("install", { targets: pending }),
+            120_000,
+            "install",
+          );
+        } catch (first) {
+          // The binaries may have been deleted since the last sync (the panel
+          // still says "ready" because nothing re-checks the folder). Heal once
+          // instead of making the user retry by hand.
+          if (!String(first).toLowerCase().includes("workshop")) throw first;
+          selfHealed = true;
+          await withTimeout(startZbSync(), 300_000, "download").catch(() => {});
+          if (!zbReady()) throw first;
+          await withTimeout(
+            invoke<{ log: string[] }>("install", { targets: pending }),
+            120_000,
+            "install",
+          );
+        }
       } else if (isInstalled()) {
-        await invoke<{ log: string[] }>("uninstall");
+        await withTimeout(invoke<{ log: string[] }>("uninstall"), 120_000, "uninstall");
       }
     } catch (err) {
       failed = true;
       console.error(err);
-      const hint = el("status-hint");
-      if (hint) {
-        hint.textContent = String(err).slice(0, 200);
-        hint.hidden = false;
-        window.setTimeout(() => {
-          hint.hidden = true;
-        }, 5000);
+      const raw = String(err);
+      // the backend message is a multi-line English tip block; show the reason,
+      // not the essay
+      showHint(raw.toLowerCase().includes("workshop") ? t("zb_not_ready") : t("install_failed"), 6000);
+    } finally {
+      // re-check the real state before showing the result
+      try {
+        lastDetect = await withTimeout(invoke<DetectResultLite>("detect"), 10_000, "detect");
+        finishScan(lastDetect);
+      } catch (err) {
+        failed = true;
+        console.error(err);
       }
-    }
 
-    // keep the spinner up for at least one second
-    const elapsed = performance.now() - started;
-    if (elapsed < 1000) {
-      await new Promise((resolve) => window.setTimeout(resolve, 1000 - elapsed));
-    }
+      // keep the spinner up for at least half a second
+      if (!isRestore) {
+        const elapsed = performance.now() - started;
+        if (elapsed < 500) {
+          await new Promise((resolve) => window.setTimeout(resolve, 500 - elapsed));
+        }
+      }
 
-    // re-check the real state before showing the result
-    try {
-      lastDetect = await invoke<DetectResultLite>("detect");
-      finishScan(lastDetect);
-    } catch (err) {
-      failed = true;
-      console.error(err);
-    }
+      // the spinner is cosmetic: whatever happened above, the button comes back
+      button.classList.remove("loading");
+      button.disabled = false;
+      renderInstallPage();
 
-    button.classList.remove("loading");
-    renderInstallPage();
-    button.disabled = false;
-
-    if (!failed) {
-      button.animate(
-        [
-          { transform: "scale(1)" },
-          { transform: "scale(1.04)" },
-          { transform: "scale(1)" },
-        ],
-        { duration: 340, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
-      );
+      if (!failed && !selfHealed) {
+        button.animate(
+          [
+            { transform: "scale(1)" },
+            { transform: "scale(1.04)" },
+            { transform: "scale(1)" },
+          ],
+          { duration: 340, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
+        );
+      }
     }
   });
 }
@@ -1252,6 +1757,19 @@ function renderInstallPage() {
   const badge = el("install-badge");
   const button = el<HTMLButtonElement>("btn-install");
   const inputs = Array.from(document.querySelectorAll<HTMLInputElement>(".target-card input"));
+
+  // a running download owns the button: patching now would inject nothing
+  const busy =
+    zbState?.kind === "downloading" ||
+    zbState?.kind === "checking" ||
+    zbState?.kind === "redownloading" ||
+    zbState?.kind === "deleting";
+  if (busy && button) {
+    button.disabled = true;
+    button.classList.remove("is-danger", "loading");
+    button.textContent = t("zb_downloading").replace(/\s*\d+%$/, "");
+    return;
+  }
 
   if (installed && lastDetect) {
     if (badge && badge.hidden) {
@@ -1636,26 +2154,86 @@ function todayStamp() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** The bundled page advertises its own emptiness, so a blank promo is never
- *  shown. Drop the marker (or point `open_promo` at a remote URL) to go live. */
-async function promoHasContent(): Promise<boolean> {
-  try {
-    const response = await fetch("/promo/index.html", { cache: "no-store" });
-    if (!response.ok) return false;
-    const html = await response.text();
-    return !html.includes("promo: empty");
-  } catch {
-    return false;
-  }
+/** `promo.json` mirrors, same hosts as the binaries. */
+const PROMO_MANIFESTS = [
+  "https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/promo.json",
+  "http://38.95.75.2:8082/promo.json",
+];
+
+interface PromoItem {
+  id: string;
+  url: string;
+  /** inclusive lower bound, e.g. "0.1.0" */
+  min?: string;
+  /** inclusive upper bound, e.g. "0.1.9" */
+  max?: string;
 }
 
+function versionTuple(value: string): number[] {
+  return value
+    .trim()
+    .replace(/^v/i, "")
+    .split(/[.+-]/)
+    .map((part) => Number.parseInt(part, 10) || 0);
+}
+
+function compareVersions(a: string, b: string): number {
+  const left = versionTuple(a);
+  const right = versionTuple(b);
+  for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
+    const diff = (left[index] ?? 0) - (right[index] ?? 0);
+    if (diff !== 0) return diff < 0 ? -1 : 1;
+  }
+  return 0;
+}
+
+function promoMatches(item: PromoItem, version: string): boolean {
+  if (item.min && compareVersions(version, item.min) < 0) return false;
+  if (item.max && compareVersions(version, item.max) > 0) return false;
+  return true;
+}
+
+async function fetchPromoItems(): Promise<PromoItem[]> {
+  for (const manifestUrl of PROMO_MANIFESTS) {
+    try {
+      const text = await invoke<string>("fetch_promo", { manifestUrl });
+      const data = JSON.parse(text) as { items?: PromoItem[] };
+      if (Array.isArray(data?.items)) return data.items;
+      return [];
+    } catch {
+      // mirror down: try the next one
+    }
+  }
+  return [];
+}
+
+/**
+ * The server decides which announcement goes to which build: every item carries
+ * an optional `min` / `max` version and the first match for this build wins,
+ * once per day.
+ */
 async function maybeShowPromo() {
   if (!promoEnabled()) return;
-  if (!(await promoHasContent())) return; // nothing to show: no stamp, no window
-  if (localStorage.getItem(PROMO_LAST_KEY) === todayStamp()) return;
-  localStorage.setItem(PROMO_LAST_KEY, todayStamp());
+
+  const items = await fetchPromoItems();
+  if (items.length === 0) return;
+
+  let version = "";
   try {
-    await invoke("open_promo", { url: null });
+    version = await getVersion();
+  } catch {
+    return;
+  }
+
+  const match = items.find((item) => item.url && promoMatches(item, version));
+  if (!match) return;
+
+  const seenKey = `${PROMO_LAST_KEY}.${match.id}`;
+  if (localStorage.getItem(seenKey) === todayStamp()) return;
+  localStorage.setItem(seenKey, todayStamp());
+
+  try {
+    await invoke("open_promo", { url: match.url });
   } catch {
     // the announcement is never allowed to break startup
   }
@@ -1667,6 +2245,12 @@ async function maybeShowPromo() {
  * so a restart keeps the offline case reproducible.
  */
 const NET_OFF_KEY = "zb.netoff";
+
+/** Debug override for the version chip, so the retired-build notice is testable. */
+const VER_OVERRIDE_KEY = "zb.veroverride";
+let versionOverride = "auto";
+let lastGameVersion: string | null = null;
+let heroReady = false;
 
 async function bindNetOff() {
   const box = document.getElementById("dbg-netoff") as HTMLInputElement | null;
@@ -1782,21 +2366,31 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-rescan")?.addEventListener("click", () => void rescan());
   document.getElementById("btn-del")?.addEventListener("click", () => void deleteAndRedownload());
   void bindNetOff();
+  bindVersionOverride();
+  void bindUpdateBadge();
+  // fire immediately: it is a detached request, nothing waits on it
+  void checkSelfUpdate();
   void syncWindowShape();
   void appWindow.onResized(() => void syncWindowShape());
 
-  // The window is created hidden (tauri.conf `visible: false`): show it only
-  // once the page is ready, so the white WebView never flashes before the
-  // splash animation has even started.
-  void appWindow
-    .show()
-    .then(() => appWindow.center())
-    .catch(() => undefined)
-    .finally(() => {
-      void playSplash();
-      // let the hand-off finish before a second window steals the focus
-      window.setTimeout(() => void maybeShowPromo(), 3600);
-    });
+  // A staged download wins: swap the exe, restart, and never boot the UI for
+  // this run at all.
+  void applyPendingUpdate().then((restarting) => {
+    if (restarting) return;
+
+    // The window is created hidden (tauri.conf `visible: false`): show it only
+    // once the page is ready, so the white WebView never flashes before the
+    // splash animation has even started.
+    void appWindow
+      .show()
+      .then(() => appWindow.center())
+      .catch(() => undefined)
+      .finally(() => {
+        void playSplash();
+        // let the hand-off finish before a second window steals the focus
+        window.setTimeout(() => void maybeShowPromo(), 3600);
+      });
+  });
 
   void bindProgress().then(runBackgroundWork);
 });

@@ -1,0 +1,81 @@
+name: mods
+
+# Refreshes the ZombieBuddy ecosystem index (mods.json). Runs weekly and on
+# demand. The scrape is deliberately slow — Steam throttles anonymous browse
+# requests — so the job caches the page cache between runs and only pays for
+# what changed.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1" # Mondays 03:00 UTC
+
+concurrency:
+  group: mods
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Pages are keyed by URL, so a warm cache turns the sweep into a handful
+      # of requests for pages that actually changed.
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: mods-cache-${{ github.run_number }}
+          restore-keys: |
+            mods-cache-
+
+      - name: direct dependents
+        run: |
+          python -I scripts/fetch-mods.py --no-proxy --delay 3 \
+            --sections readytouseitems --sorts trend \
+            --out mods.json
+
+      - name: framework layers
+        run: |
+          python -I scripts/fetch-ecosystem.py --no-proxy --delay 3 \
+            --mods mods.json --out mods.json \
+            --min-subs 300 --child-subs 1000 --depth 1 \
+            --max-expand 500 --quiet
+
+      - name: summary
+        run: |
+          python -I - <<'PY'
+          import json
+          d = json.load(open("mods.json", encoding="utf-8"))
+          direct = sum(1 for m in d["mods"] if m.get("direct"))
+          print(f"{d['total']} mods ({direct} direct, {d['total'] - direct} indirect)")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mods-${{ github.run_number }}
+          path: mods.json
+          retention-days: 30
+
+      # Needs VPS_HOST, VPS_USER and VPS_SSH_KEY in the repository secrets.
+      # Skipped for forks, where those secrets do not exist.
+      - name: publish to zb.xjtx.cc
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          if [ -z "$SSH_KEY" ]; then
+            echo "VPS secrets are not configured; artifact only." >&2
+            exit 0
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+          scp -i ~/.ssh/id_ed25519 mods.json \
+            "$VPS_USER@$VPS_HOST:/var/www/zb/mods.json"

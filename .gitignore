@@ -25,3 +25,17 @@ dist-ssr
 
 # video agent scratch
 .video_agent/
+
+# scrape cache
+.cache/
+
+# build and scrape outputs
+release/
+mods.json
+market.json
+ai-review.json
+workers/
+zb-origin.crt
+__pycache__/
+*.pyc
+bootstrap/target/

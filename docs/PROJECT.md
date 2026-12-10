@@ -1,0 +1,142 @@
+# 项目文档
+
+这份文档写给要改这个项目的人：它由哪几块组成、一次启动到底发生了什么、数据从哪来、发布怎么走。
+
+## 1. 定位
+
+ZombieBuddy_PRO 是 ZombieBuddy（ZB）的第三方启动器。ZB 是 zed-0xff 写的 Java agent 加载器，靠字节码 patch 让 Project Zomboid 能跑 Java 侧的渲染、相机、3D 等扩展；它本身不是 mod，需要被注入到游戏启动流程里。
+
+启动器只做四件事：
+
+1. 找到游戏目录（Steam 库、注册表、手动路径）
+2. 把 ZB 的 `jar` / `dll` 放到正确位置
+3. 写好三处启动入口：`ProjectZomboid64.json`、`.bat`、Steam 启动参数
+4. 在需要时自更新、拉公告、展示 mod 市场
+
+它不修改 ZB 二进制，也不分发 ZB 本体（首次使用时从上游地址下载）。
+
+## 2. 技术栈与目录
+
+- 前端：TypeScript + Vite，单页 `src/main.ts`（约 2400 行），无框架
+- 后端：Rust + Tauri 2，命令在 `src-tauri/src/`
+- 打包：便携 exe（`bundle.active = false`），另有 229 KB 的 bootstrap 安装器
+
+```
+src/                 前端（main.ts、styles.css、assets）
+src-tauri/src/
+  lib.rs             Tauri 命令入口：检测、安装、更新、公告
+  zb.rs              ZB 下载/校验/注入，Stall 检测与断点缓存
+  steam.rs           Steam 库定位
+  config.rs          本地配置
+  vdf.rs             解析 Steam 库的 VDF
+scripts/             构建脚本 + mod 数据抓取管线
+bootstrap/           小安装器（Rust，无 TLS 依赖，用系统 curl）
+web/                 官网、下载页、商城页
+docs/                文档与截图
+```
+
+## 3. 目录发现与注入
+
+`detect()` 依次尝试：手动路径 → Steam 库（`libraryfolders.vdf`）→ 常见安装目录。结果里包含游戏版本，版本号读的是 `%USERPROFILE%\Zomboid\console.txt` 中带 `integrity=` 或 `demo=` 的行。
+
+`install(targets)` 的 `targets` 是三处入口的子集，缺哪处补哪处；`uninstall()` 反向清理，`delete_zb()` 连 ZB 文件一起删。
+
+ZB 文件下载在 `download_zb()` / `sync_update()`：分块（2 MB）并行、断点续传缓存、两阶段校验后原子替换，30 秒无进展判定为停滞并重试。
+
+## 4. 后端命令
+
+| 命令 | 作用 |
+|---|---|
+| `detect` | 返回游戏目录、版本、三处入口状态 |
+| `install` / `uninstall` | 写/撤注入 |
+| `launch` | 启动游戏 |
+| `sync_update` | 同步 ZB 文件（校验版本、下载、替换） |
+| `download_zb` | 从指定源下载 ZB |
+| `import_zb` / `apply_local_files` | 导入本地 jar/dll |
+| `delete_zb` | 删除 ZB 文件 |
+| `self_update` | 拉清单、下载新版到 update 目录、写 `pending.json` |
+| `pending_update` / `apply_pending_update` | 启动时校验并替换 exe |
+| `fetch_promo` | 拉公告清单 |
+| `steam_running` / `set_net_off` / `net_off` | 启动前状态与网络开关 |
+| `set_manual_path` / `clear_manual_path` | 手动路径 |
+| `open_zb_page` / `open_promo` | 打开外部页面 |
+
+## 5. 自更新链
+
+更新是两段式的，进程运行中永远不会覆盖自己：
+
+1. `checkSelfUpdate()` 按顺序请求清单
+2. `self_update` 比较版本、下载、算 sha256、写 `update/ZombieBuddy_PRO.exe` 和 `pending.json`
+3. 用户下次启动时 `applyPendingUpdate()` 把当前 exe 改名为 `.old.exe`，复制新文件，重启进程
+4. 启动时 `cleanup_previous_build()` 删除 `.old.exe`
+
+清单有多个源，顺序即优先级：
+
+```
+OSS  launcher.json
+VPS  launcher.json
+Gitee releases/latest      ← 兜底
+```
+
+`self_update` 同时认识两种格式：
+
+- 自建 `launcher.json`：`{version, url, sha256, notes}`
+- Gitee release：`{tag_name, body, assets[]}`，取 `.exe` 附件当下载地址，`.sha256` 附件当校验值
+
+Gitee 放在最后是有意的：如果它的发布滞后，排前面会让客户端误判“已是最新”，把 OSS 的更新挡掉。
+
+## 6. 公告
+
+`fetch_promo` 拉服务端的公告清单，客户端按自己的版本匹配 `min` / `max` 区间，只展示适用版本。旧版客户端保持旧逻辑，不会被新公告影响。同一公告按 `PROMO_LAST_KEY.<id>` 每天最多展示一次。
+
+## 7. mod 市场数据
+
+市场数据由 `scripts/` 下的管线生成，产物是 `mods.json`（线上 `https://zb.xjtx.cc/mods.json`）。
+
+三层发现：
+
+1. **直接依赖**：Steam 的 `childpublishedfileid=3619862853` 反查，得到所有声明依赖 ZB 的模组
+2. **间接依赖**：对已发现条目做 BFS，展开 Viewpoint 等框架的下游
+3. **文本召回**：全量元数据里关键词命中、但没写依赖的条目，交给模型判断是否真的需要 ZB
+
+| 脚本 | 作用 |
+|---|---|
+| `fetch-mods.py` | 直接依赖，多排序去重，gzip + 页缓存 |
+| `fetch-ecosystem.py` | BFS 展开，支持 Steam API 模式 |
+| `fetch-all-meta.py` | 全量元数据（77k），cursor/page 双模式，jsonl 断点 |
+| `ai-review.py` | 批量判定文本候选，支持并发 |
+| `build-market.py` | 三层合并 |
+| `scrape.sh` | 一键刷新 |
+
+Steam 接口的几个硬限制（实测）：
+
+- `QueryFiles` 的 `numperpage` 上限 100，`page` 最多 500 页（超过返回空）
+- `cursor` 能翻完 77k，但连续请求后会被限速
+- 响应不包含 required items，依赖关系只能反查
+- `filetype=0`（不是 1）才是正确的条目范围
+
+商城页在 `web/market.html`，部署到 `/market/`，前端直接读 `/mods.json`。
+
+## 8. 构建与发布
+
+- 本地构建：`scripts/build.sh` 或 `npm run tauri build`
+- CI：`.github/workflows/build.yml` 每次 push 编译并上传 artifact（不发布 release）
+- 发布：手动创建 tag → 上传 exe 和 `exe.sha256` 到 Release
+- Gitee 镜像：Release 需要同时上传 `.exe` 与 `.exe.sha256` 两个附件，客户端会读后者做校验
+
+## 9. 外部依赖
+
+| 资源 | 位置 |
+|---|---|
+| ZB 上游 | `github.com/zed-0xff/ZombieBuddy`（MIT） |
+| Steam Workshop（stable） | `3619862853` |
+| Steam Workshop（beta） | `3812624292` |
+| 更新清单 | `zb.xjtx.cc/launcher.json`、OSS、Gitee |
+| 市场数据 | `zb.xjtx.cc/mods.json` |
+
+## 10. 已知限制
+
+- ZB 靠字节码 patch，不跟随游戏版本；上游标注支持 B41 与 B42.12–B42.21
+- 更新检查以第一个可达源为准，源之间不做版本合并
+- 市场数据只覆盖 Steam 上公开、能被 API 枚举到的条目
+- 转存 mod 文件到自己的 CDN 属于再分发，需要作者授权；当前只做索引和跳转

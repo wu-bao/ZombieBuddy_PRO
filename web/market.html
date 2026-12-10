@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ZB 模组市场 - Project Zomboid</title>
+    <meta
+      name="description"
+      content="所有基于 ZombieBuddy 的 Project Zomboid 模组：3D 视角、第一人称、光影与渲染扩展。搜索比创意工坊快。"
+    />
+    <link rel="icon" href="logo.png" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --primary: #2f8f3c;
+        --on-primary: #fff;
+        --primary-container: #b7f0c1;
+        --on-primary-container: #00210a;
+        --secondary-container: #dce5da;
+        --on-secondary-container: #161d16;
+        --surface: #fbfdf8;
+        --surface-low: #f5f8f3;
+        --surface-container: #eff2ed;
+        --surface-high: #e9ece7;
+        --on-surface: #191c19;
+        --on-variant: #41493f;
+        --outline: #71796e;
+        --outline-variant: #c1c9bd;
+        --shape-xs: 4px;
+        --shape-sm: 8px;
+        --shape-md: 12px;
+        --shape-lg: 16px;
+        --shape-xl: 28px;
+        --shape-full: 9999px;
+        --elev-1: 0 1px 2px rgba(0, 0, 0, 0.12), 0 1px 3px 1px rgba(0, 0, 0, 0.08);
+        --elev-2: 0 1px 2px rgba(0, 0, 0, 0.12), 0 2px 6px 2px rgba(0, 0, 0, 0.1);
+        --font: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+        --page: 1240px;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --primary: #7bdb8b;
+          --on-primary: #003911;
+          --primary-container: #00531b;
+          --on-primary-container: #b7f0c1;
+          --secondary-container: #41493f;
+          --on-secondary-container: #dce5da;
+          --surface: #111411;
+          --surface-low: #191c19;
+          --surface-container: #1d201d;
+          --surface-high: #272b27;
+          --on-surface: #e2e3dd;
+          --on-variant: #c1c9bd;
+          --outline: #8b9387;
+          --outline-variant: #41493f;
+          --elev-1: 0 1px 3px rgba(0, 0, 0, 0.45);
+          --elev-2: 0 2px 8px rgba(0, 0, 0, 0.55);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--surface);
+        color: var(--on-surface);
+        font-family: var(--font);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .bar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: var(--surface);
+        border-bottom: 1px solid var(--outline-variant);
+      }
+
+      .bar-in {
+        max-width: var(--page);
+        margin: 0 auto;
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .back {
+        width: 40px;
+        height: 40px;
+        border-radius: var(--shape-full);
+        display: grid;
+        place-items: center;
+        color: var(--on-variant);
+        flex: none;
+      }
+
+      .back:hover {
+        background: var(--surface-container);
+      }
+
+      .brand {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+
+      .brand small {
+        display: block;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--on-variant);
+        letter-spacing: 0;
+      }
+
+      .search {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 44px;
+        padding: 0 16px;
+        border-radius: var(--shape-full);
+        background: var(--surface-container);
+        color: var(--on-variant);
+        min-width: 120px;
+      }
+
+      .search input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: var(--on-surface);
+        font: inherit;
+        font-size: 14px;
+      }
+
+      .count {
+        font-size: 12px;
+        color: var(--on-variant);
+        white-space: nowrap;
+      }
+
+      .filters {
+        max-width: var(--page);
+        margin: 0 auto;
+        padding: 14px 20px 4px;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .chip {
+        height: 32px;
+        padding: 0 14px;
+        border-radius: var(--shape-sm);
+        border: 1px solid var(--outline-variant);
+        background: transparent;
+        color: var(--on-variant);
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .chip:hover {
+        background: var(--surface-container);
+      }
+
+      .chip[aria-pressed="true"] {
+        background: var(--secondary-container);
+        border-color: transparent;
+        color: var(--on-secondary-container);
+        font-weight: 600;
+      }
+
+      .spacer {
+        flex: 1;
+      }
+
+      .sort {
+        height: 32px;
+        border-radius: var(--shape-sm);
+        border: 1px solid var(--outline-variant);
+        background: transparent;
+        color: var(--on-variant);
+        font: inherit;
+        font-size: 13px;
+        padding: 0 8px;
+      }
+
+      main {
+        max-width: var(--page);
+        margin: 0 auto;
+        padding: 16px 20px 80px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 14px;
+      }
+
+      .card {
+        display: flex;
+        flex-direction: column;
+        border-radius: var(--shape-lg);
+        background: var(--surface-low);
+        border: 1px solid var(--outline-variant);
+        overflow: hidden;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      .card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--elev-2);
+      }
+
+      .thumb {
+        aspect-ratio: 16 / 9;
+        background: var(--surface-container-high);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .badge {
+        position: absolute;
+        left: 8px;
+        top: 8px;
+        padding: 3px 8px;
+        border-radius: var(--shape-full);
+        font-size: 11px;
+        font-weight: 600;
+        background: rgba(0, 0, 0, 0.62);
+        color: #fff;
+        backdrop-filter: blur(6px);
+      }
+
+      .badge.direct {
+        background: rgba(47, 143, 60, 0.9);
+      }
+
+      .badge.text {
+        background: rgba(64, 96, 160, 0.9);
+      }
+
+      .body {
+        padding: 12px 14px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex: 1;
+      }
+
+      .title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 650;
+        line-height: 1.35;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .desc {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--on-variant);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        flex: 1;
+      }
+
+      .meta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        font-size: 11px;
+        color: var(--on-variant);
+      }
+
+      .tag {
+        padding: 2px 7px;
+        border-radius: var(--shape-xs);
+        background: var(--surface-container);
+      }
+
+      .status {
+        padding: 48px 0;
+        text-align: center;
+        color: var(--on-variant);
+        font-size: 14px;
+      }
+
+      .more {
+        display: block;
+        margin: 28px auto 0;
+        height: 44px;
+        padding: 0 28px;
+        border-radius: var(--shape-full);
+        border: 1px solid var(--outline-variant);
+        background: transparent;
+        color: var(--on-surface);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .more:hover {
+        background: var(--surface-container);
+      }
+
+      .more[hidden] {
+        display: none;
+      }
+
+      @media (max-width: 560px) {
+        .brand small {
+          display: none;
+        }
+        .count {
+          display: none;
+        }
+        .grid {
+          grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+          gap: 10px;
+        }
+        .body {
+          padding: 10px;
+        }
+        .desc {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="bar-in">
+        <a class="back" href="/" aria-label="返回">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z" />
+          </svg>
+        </a>
+        <div class="brand">ZB 模组市场<small>全部依赖 ZombieBuddy 的模组</small></div>
+        <label class="search">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M10 4a6 6 0 1 0 3.7 10.7l4.8 4.8 1.4-1.4-4.8-4.8A6 6 0 0 0 10 4m0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8"
+            />
+          </svg>
+          <input id="q" type="search" placeholder="搜索模组名称或描述" spellcheck="false" />
+        </label>
+        <span class="count" id="count"></span>
+      </div>
+    </header>
+
+    <div class="filters">
+      <button class="chip" data-src="all" aria-pressed="true">全部</button>
+      <button class="chip" data-src="direct" aria-pressed="false">直接依赖 ZB</button>
+      <button class="chip" data-src="deps" aria-pressed="false">依赖框架</button>
+      <button class="chip" data-src="text" aria-pressed="false">描述提及</button>
+      <span class="spacer"></span>
+      <select class="sort" id="sort">
+        <option value="subs">按订阅量</option>
+        <option value="new">按更新时间</option>
+        <option value="name">按名称</option>
+      </select>
+    </div>
+
+    <main>
+      <div class="status" id="status">加载中…</div>
+      <div class="grid" id="grid"></div>
+      <button class="more" id="more" hidden>加载更多</button>
+    </main>
+
+    <script>
+      const PAGE = 60;
+      const grid = document.getElementById("grid");
+      const statusEl = document.getElementById("status");
+      const moreBtn = document.getElementById("more");
+      const countEl = document.getElementById("count");
+      const qEl = document.getElementById("q");
+      const sortEl = document.getElementById("sort");
+      let all = [];
+      let view = [];
+      let shown = 0;
+      let source = "all";
+
+      const srcLabel = { direct: "直接依赖", deps: "依赖框架", text: "描述提及" };
+
+      function fmt(n) {
+        if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+        if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+        return String(n || 0);
+      }
+
+      function esc(s) {
+        return String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      }
+
+      function render() {
+        const frag = document.createDocumentFragment();
+        const end = Math.min(shown + PAGE, view.length);
+        for (let i = shown; i < end; i++) {
+          const m = view[i];
+          const card = document.createElement("a");
+          card.className = "card";
+          card.href = "https://steamcommunity.com/sharedfiles/filedetails/?id=" + m.id;
+          card.target = "_blank";
+          card.rel = "noopener";
+          card.innerHTML =
+            '<div class="thumb">' +
+            (m.preview
+              ? '<img loading="lazy" src="' + esc(m.preview) + '" alt="" onerror="this.style.display=\'none\'">'
+              : "") +
+            '<span class="badge ' + esc(m.source) + '">' + esc(srcLabel[m.source] || m.source) + "</span>" +
+            "</div>" +
+            '<div class="body">' +
+            '<h3 class="title">' + esc(m.title) + "</h3>" +
+            '<p class="desc">' + esc(m.description) + "</p>" +
+            '<div class="meta"><span>' + fmt(m.subs_total || m.subs) + " 订阅</span>" +
+            (m.tags || []).slice(0, 2).map((t) => '<span class="tag">' + esc(t) + "</span>").join("") +
+            "</div></div>";
+          frag.appendChild(card);
+        }
+        grid.appendChild(frag);
+        shown = end;
+        moreBtn.hidden = shown >= view.length;
+        countEl.textContent = view.length + " 个模组";
+        statusEl.style.display = view.length ? "none" : "block";
+        statusEl.textContent = view.length ? "" : "没有匹配的模组";
+      }
+
+      function apply() {
+        const q = qEl.value.trim().toLowerCase();
+        view = all.filter((m) => {
+          if (source !== "all" && m.source !== source) return false;
+          if (!q) return true;
+          return (m.title + " " + (m.description || "") + " " + (m.tags || []).join(" ")).toLowerCase().includes(q);
+        });
+        const sort = sortEl.value;
+        view.sort((a, b) => {
+          if (sort === "new") return (b.updated || 0) - (a.updated || 0);
+          if (sort === "name") return a.title.localeCompare(b.title);
+          return (b.subs_total || 0) - (a.subs_total || 0);
+        });
+        grid.innerHTML = "";
+        shown = 0;
+        render();
+      }
+
+      moreBtn.addEventListener("click", () => render());
+
+      let timer;
+      qEl.addEventListener("input", () => {
+        clearTimeout(timer);
+        timer = setTimeout(apply, 180);
+      });
+
+      sortEl.addEventListener("change", apply);
+
+      document.querySelectorAll(".chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", "false"));
+          btn.setAttribute("aria-pressed", "true");
+          source = btn.dataset.src;
+          apply();
+        });
+      });
+
+      fetch("/mods.json", { cache: "no-cache" })
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((data) => {
+          all = data.mods || [];
+          const c = data.counts || {};
+          document.title = "ZB 模组市场 - " + all.length + " 个模组";
+          apply();
+        })
+        .catch((err) => {
+          statusEl.textContent = "数据加载失败：" + err;
+        });
+    </script>
+  </body>
+</html>

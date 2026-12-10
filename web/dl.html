@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>下载 ZombieBuddy_PRO</title>
+    <link rel="icon" href="/logo.png" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ink: #1d1d1f;
+        --soft: #6e6e73;
+        --line: #e6e6ea;
+        --paper: #ffffff;
+        --bg: #f2f3f4;
+        --accent: #2f8f3c;
+        --on-accent: #ffffff;
+        --sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI",
+          "Microsoft YaHei", system-ui, sans-serif;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #f5f5f7;
+          --soft: #98989d;
+          --line: #2c2c2e;
+          --paper: #1c1c1e;
+          --bg: #101012;
+          --accent: #3aa44a;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .card {
+        width: 100%;
+        max-width: 380px;
+        padding: 44px 32px 32px;
+        border-radius: 28px;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        box-shadow:
+          0 1px 2px rgba(0, 0, 0, 0.04),
+          0 24px 48px -12px rgba(0, 0, 0, 0.16);
+        text-align: center;
+        animation: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(14px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .card {
+          animation: none;
+        }
+      }
+
+      .logo {
+        width: 76px;
+        height: 76px;
+        border-radius: 20px;
+        display: block;
+        margin: 0 auto 20px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+
+      .sub {
+        margin: 0 0 30px;
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--soft);
+      }
+
+      .btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        height: 50px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--on-accent);
+        font-size: 15px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: filter 0.18s ease, transform 0.12s ease;
+      }
+
+      .btn:hover {
+        filter: brightness(1.07);
+      }
+
+      .btn:active {
+        transform: scale(0.985);
+      }
+
+      .btn svg {
+        width: 17px;
+        height: 17px;
+        fill: currentColor;
+      }
+
+      .meta {
+        margin: 14px 0 0;
+        font-size: 12.5px;
+        color: var(--soft);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .notice {
+        margin: 18px 0 0;
+        padding: 11px 14px;
+        border-radius: 12px;
+        background: rgba(209, 155, 74, 0.14);
+        color: #8a5a12;
+        font-size: 12.5px;
+        line-height: 1.6;
+        text-align: left;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .notice {
+          color: #e8b96f;
+        }
+      }
+
+      .notice[hidden] {
+        display: none;
+      }
+
+      .notes {
+        margin: 22px 0 0;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+        font-size: 12.5px;
+        line-height: 1.7;
+        color: var(--soft);
+        text-align: left;
+        white-space: pre-wrap;
+      }
+
+      .notes:empty {
+        display: none;
+      }
+
+      .alt {
+        margin: 20px 0 0;
+        font-size: 12px;
+        color: var(--soft);
+      }
+
+      .alt a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      .alt a:hover {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <img class="logo" src="/logo.png" alt="" />
+      <h1>ZombieBuddy_PRO</h1>
+      <p class="sub">Project Zomboid 的 ZombieBuddy 启动器</p>
+
+      <a class="btn" href="/ZombieBuddy_PRO.exe" download>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3v10.6l3.3-3.3 1.4 1.4-5.7 5.7-5.7-5.7 1.4-1.4 3.3 3.3V3h2zM5 19h14v2H5v-2z" />
+        </svg>
+        下载
+      </a>
+
+      <p class="meta" id="meta">14 MB · Windows 10 / 11 · 单文件免安装</p>
+
+      <div class="notice" id="wechat" hidden>
+        微信内无法直接下载 exe。点右上角「···」选择「在浏览器打开」。
+      </div>
+
+      <div class="notes" id="notes"></div>
+
+      <p class="alt">
+        下载慢？<a
+          href="https://gitee.com/shinato/ZombieBuddy_PRO/releases/latest"
+          target="_blank"
+          rel="noreferrer"
+          >从 Gitee 下载</a
+        >
+        · 想要更小的入口？<a href="/ZombieBuddy_Setup.exe" download>安装程序 229 KB</a>
+      </p>
+    </main>
+
+    <script>
+      var ua = navigator.userAgent.toLowerCase();
+      if (ua.indexOf("micromessenger") >= 0 || ua.indexOf("qq/") >= 0) {
+        document.getElementById("wechat").hidden = false;
+      }
+
+      fetch("/launcher.json", { cache: "no-store" })
+        .then(function (r) {
+          return r.ok ? r.json() : null;
+        })
+        .then(function (data) {
+          if (!data) return;
+          if (data.version) {
+            document.getElementById("meta").textContent =
+              "版本 " + data.version + " · 14 MB · Windows 10 / 11 · 单文件免安装";
+          }
+          if (data.notes) {
+            document.getElementById("notes").textContent = data.notes;
+          }
+        })
+        .catch(function () {});
+    </script>
+  </body>
+</html>

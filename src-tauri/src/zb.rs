@@ -4,7 +4,8 @@ use std::collections::HashMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -18,6 +19,9 @@ pub const BETA_MOD_ID: &str = "3812624292";
 pub const ZB_FILES: [&str; 2] = ["zbNative.dll", "ZombieBuddy.jar"];
 pub const LAUNCH_OPTIONS: &str = "-agentlib:zbNative --";
 const MAX_DOWNLOAD_BYTES: u64 = 64 * 1024 * 1024;
+/// A mirror that stops sending bytes for this long is abandoned so the next
+/// one can be tried instead of waiting out the 180s exchange budget.
+const STALL_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Test switch: when set, every outbound request fails on the spot so the
 /// offline paths (manual path pick, error hints, mirror fallback) can be
@@ -103,7 +107,9 @@ pub fn apply_local_files(
         return Err("no local file selected".into());
     }
 
-    let mut log = Vec::new();
+    // read and sanity-check first, write afterwards: a bad second file must not
+    // leave a new dll paired with an older jar
+    let mut staged: Vec<(&'static str, Vec<u8>, String)> = Vec::new();
     for (src, dest_name) in [(dll, ZB_FILES[0]), (jar, ZB_FILES[1])] {
         let Some(src) = src else { continue };
         let src_path = Path::new(src);
@@ -115,23 +121,13 @@ pub fn apply_local_files(
         if bytes.is_empty() {
             return Err(format!("{} is empty", src_path.display()));
         }
+        staged.push((dest_name, bytes, src_path.display().to_string()));
+    }
 
-        // write next to the target first, then swap, so a copy that dies
-        // halfway cannot leave a truncated binary behind
-        let dest = pz_path.join(dest_name);
-        let tmp = pz_path.join(format!("{dest_name}.incoming"));
-        std::fs::write(&tmp, &bytes)
-            .map_err(|e| format!("writing {}: {e}", tmp.display()))?;
-        std::fs::rename(&tmp, &dest).map_err(|e| {
-            let _ = std::fs::remove_file(&tmp);
-            format!("replacing {}: {e}", dest.display())
-        })?;
-
-        log.push(format!(
-            "{dest_name}: {} bytes from {}",
-            bytes.len(),
-            src_path.display()
-        ));
+    let mut log = Vec::new();
+    for (dest_name, bytes, source) in staged {
+        atomic_write(&pz_path.join(dest_name), &bytes)?;
+        log.push(format!("{dest_name}: {} bytes from {source}", bytes.len()));
     }
     Ok(log)
 }
@@ -497,18 +493,66 @@ fn sha256_hex(bytes: &[u8]) -> String {
 /// `(file_name, bytes_received, total_bytes_if_known)`
 pub type ProgressFn<'a> = dyn Fn(&str, u64, Option<u64>) + Sync + 'a;
 
+/// Per-file chunk cache: `%LOCALAPPDATA%\ZombieBuddy_PRO\chunks\<sha>\`.
+/// Chunks are keyed by the manifest hash, so a half-finished download from one
+/// mirror is reused by the next one without re-fetching a single byte.
+fn chunk_cache_dir(key: &str) -> Option<PathBuf> {
+    dirs::cache_dir().map(|dir| dir.join("ZombieBuddy_PRO").join("chunks").join(key))
+}
+
+fn read_cached_chunk(path: &Path, expected: u64) -> Option<Vec<u8>> {
+    let meta = std::fs::metadata(path).ok()?;
+    if meta.len() != expected {
+        return None;
+    }
+    std::fs::read(path).ok()
+}
+
+fn write_cached_chunk(path: &Path, bytes: &[u8]) {
+    let Some(dir) = path.parent() else { return };
+    if std::fs::create_dir_all(dir).is_err() {
+        return;
+    }
+    let tmp = path.with_extension("part.tmp");
+    if std::fs::write(&tmp, bytes).is_err() {
+        let _ = std::fs::remove_file(&tmp);
+        return;
+    }
+    if std::fs::rename(&tmp, path).is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+}
+
+/// Replace `dest` with `bytes` through a temporary file in the same folder, so
+/// a crash or a full disk can never leave a truncated binary behind.
+fn atomic_write(dest: &Path, bytes: &[u8]) -> Result<(), String> {
+    let Some(name) = dest.file_name().and_then(|n| n.to_str()) else {
+        return Err(format!("bad destination {}", dest.display()));
+    };
+    let tmp = dest.with_file_name(format!("{name}.incoming"));
+    std::fs::write(&tmp, bytes).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        format!("writing {}: {e}", tmp.display())
+    })?;
+    std::fs::rename(&tmp, dest).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        format!("replacing {}: {e}", dest.display())
+    })
+}
+
 /// Stream one file into memory, reporting progress as it arrives.
 fn fetch_with_progress(
     agent: &ureq::Agent,
     url: &str,
     name: &str,
     progress: &ProgressFn<'_>,
+    cache: Option<&Path>,
 ) -> Result<Vec<u8>, String> {
     // Large files are split into Range chunks and fetched concurrently: a
     // single mirror connection is typically throttled to a few hundred KB/s.
     if let Some(total) = probe_total(agent, url) {
         if total > 1_500_000 {
-            return fetch_ranges(agent, url, name, total, progress);
+            return fetch_ranges(agent, url, name, total, progress, cache);
         }
     }
     fetch_whole(agent, url, name, progress)
@@ -541,36 +585,78 @@ fn read_into(
     Ok(())
 }
 
+/// Messages a download worker sends back to the thread that owns the progress
+/// callback (the callback borrows the app handle, so it cannot move into the
+/// worker itself).
+enum Msg {
+    Total(u64),
+    Bytes(u64),
+    Done(usize, Result<Vec<u8>, String>),
+}
+
 fn fetch_whole(
     agent: &ureq::Agent,
     url: &str,
     name: &str,
     progress: &ProgressFn<'_>,
 ) -> Result<Vec<u8>, String> {
-    let mut response = agent
-        .get(url)
-        .call()
-        .map_err(|e| format!("GET {url}: {e}"))?;
+    let (tx, rx) = mpsc::channel::<Msg>();
+    let agent = agent.clone();
+    let request_url = url.to_string();
 
-    let total = response
-        .headers()
-        .get("content-length")
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.parse::<u64>().ok());
+    std::thread::spawn(move || {
+        let result = (|| -> Result<Vec<u8>, String> {
+            let mut response = agent
+                .get(&request_url)
+                .call()
+                .map_err(|e| format!("GET {request_url}: {e}"))?;
+            let total = response
+                .headers()
+                .get("content-length")
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| value.parse::<u64>().ok());
+            if let Some(total) = total {
+                let _ = tx.send(Msg::Total(total));
+            }
+            let mut bytes = Vec::with_capacity(total.unwrap_or(0) as usize);
+            let mut reader = response.body_mut().as_reader();
+            read_into(&mut reader, &mut bytes, &mut |n| {
+                let _ = tx.send(Msg::Bytes(n as u64));
+            })
+            .map_err(|e| format!("reading {request_url}: {e}"))?;
+            Ok(bytes)
+        })();
+        let _ = tx.send(Msg::Done(0, result));
+    });
 
-    let mut bytes = Vec::with_capacity(total.unwrap_or(0) as usize);
     let mut received: u64 = 0;
-    let mut reader = response.body_mut().as_reader();
-    read_into(&mut reader, &mut bytes, &mut |n| {
-        received += n as u64;
-        progress(name, received, total);
-    })
-    .map_err(|e| format!("reading {url}: {e}"))?;
-
-    if received > MAX_DOWNLOAD_BYTES {
-        return Err(format!("{url}: exceeded {MAX_DOWNLOAD_BYTES} bytes"));
+    let mut total: Option<u64> = None;
+    let mut last = Instant::now();
+    loop {
+        match rx.recv_timeout(Duration::from_millis(500)) {
+            Ok(Msg::Total(value)) => total = Some(value),
+            Ok(Msg::Bytes(delta)) => {
+                received += delta;
+                last = Instant::now();
+                progress(name, received, total);
+                if received > MAX_DOWNLOAD_BYTES {
+                    return Err(format!("{url}: exceeded {MAX_DOWNLOAD_BYTES} bytes"));
+                }
+            }
+            Ok(Msg::Done(_, result)) => return result,
+            Err(RecvTimeoutError::Timeout) => {
+                if last.elapsed() >= STALL_TIMEOUT {
+                    return Err(format!(
+                        "{name}: no data for {}s, giving up on {url}",
+                        STALL_TIMEOUT.as_secs()
+                    ));
+                }
+            }
+            Err(RecvTimeoutError::Disconnected) => {
+                return Err(format!("{name}: download worker failed"));
+            }
+        }
     }
-    Ok(bytes)
 }
 
 fn fetch_ranges(
@@ -579,9 +665,8 @@ fn fetch_ranges(
     name: &str,
     total: u64,
     progress: &ProgressFn<'_>,
+    cache: Option<&Path>,
 ) -> Result<Vec<u8>, String> {
-    use std::sync::atomic::{AtomicU64, Ordering};
-
     const CHUNK: u64 = 2 * 1024 * 1024;
     if total > MAX_DOWNLOAD_BYTES {
         return Err(format!("{url}: exceeded {MAX_DOWNLOAD_BYTES} bytes"));
@@ -592,54 +677,97 @@ fn fetch_ranges(
         .map(|start| (start, (start + CHUNK - 1).min(total - 1)))
         .collect();
 
-    let done = AtomicU64::new(0);
-    let parts: Vec<Result<Vec<u8>, String>> = std::thread::scope(|scope| {
-        let handles: Vec<_> = chunks
-            .iter()
-            .map(|&(start, end)| {
-                let done = &done;
-                scope.spawn(move || {
-                    let mut response = agent
-                        .get(url)
-                        .header("Range", format!("bytes={start}-{end}"))
-                        .call()
-                        .map_err(|e| format!("GET {url} [{start}-{end}]: {e}"))?;
-                    if response.status().as_u16() != 206 {
-                        return Err(format!(
-                            "{url}: range request rejected (status {})",
-                            response.status()
-                        ));
+    let (tx, rx) = mpsc::channel::<Msg>();
+    for (index, &(start, end)) in chunks.iter().enumerate() {
+        let agent = agent.clone();
+        let request_url = url.to_string();
+        let tx = tx.clone();
+        let part_path = cache.map(|dir| dir.join(format!("{start}-{end}.part")));
+
+        std::thread::spawn(move || {
+            let result = (|| -> Result<Vec<u8>, String> {
+                let wanted = end - start + 1;
+                if let Some(path) = part_path.as_deref() {
+                    if let Some(bytes) = read_cached_chunk(path, wanted) {
+                        let _ = tx.send(Msg::Bytes(bytes.len() as u64));
+                        return Ok(bytes);
                     }
-                    let mut part = Vec::with_capacity((end - start + 1) as usize);
-                    let mut reader = response.body_mut().as_reader();
-                    read_into(&mut reader, &mut part, &mut |n| {
-                        let received = done.fetch_add(n as u64, Ordering::Relaxed) + n as u64;
-                        progress(name, received, Some(total));
-                    })
-                    .map_err(|e| format!("reading {url} [{start}-{end}]: {e}"))?;
-                    if part.len() as u64 != end - start + 1 {
-                        return Err(format!(
-                            "{url} [{start}-{end}]: short read ({} bytes)",
-                            part.len()
-                        ));
-                    }
-                    Ok(part)
+                }
+
+                let mut response = agent
+                    .get(&request_url)
+                    .header("Range", format!("bytes={start}-{end}"))
+                    .call()
+                    .map_err(|e| format!("GET {request_url} [{start}-{end}]: {e}"))?;
+                if response.status().as_u16() != 206 {
+                    return Err(format!(
+                        "{request_url}: range request rejected (status {})",
+                        response.status()
+                    ));
+                }
+
+                let mut part = Vec::with_capacity(wanted as usize);
+                let mut reader = response.body_mut().as_reader();
+                read_into(&mut reader, &mut part, &mut |n| {
+                    let _ = tx.send(Msg::Bytes(n as u64));
                 })
-            })
-            .collect();
-        handles
-            .into_iter()
-            .map(|handle| {
-                handle
-                    .join()
-                    .unwrap_or_else(|_| Err("download thread panicked".to_string()))
-            })
-            .collect()
-    });
+                .map_err(|e| format!("reading {request_url} [{start}-{end}]: {e}"))?;
+
+                if part.len() as u64 != wanted {
+                    return Err(format!(
+                        "{request_url} [{start}-{end}]: short read ({} bytes)",
+                        part.len()
+                    ));
+                }
+                if let Some(path) = part_path.as_deref() {
+                    write_cached_chunk(path, &part);
+                }
+                Ok(part)
+            })();
+            let _ = tx.send(Msg::Done(index, result));
+        });
+    }
+    drop(tx);
+
+    let mut parts: Vec<Option<Vec<u8>>> = vec![None; chunks.len()];
+    let mut done = 0usize;
+    let mut received: u64 = 0;
+    let mut last: Vec<Instant> = vec![Instant::now(); chunks.len()];
+
+    while done < chunks.len() {
+        match rx.recv_timeout(Duration::from_millis(500)) {
+            Ok(Msg::Total(_)) => {}
+            Ok(Msg::Bytes(delta)) => {
+                received += delta;
+                last.iter_mut().for_each(|stamp| *stamp = Instant::now());
+                progress(name, received, Some(total));
+            }
+            Ok(Msg::Done(index, result)) => {
+                done += 1;
+                last[index] = Instant::now();
+                parts[index] = Some(result?);
+            }
+            Err(RecvTimeoutError::Timeout) => {
+                let now = Instant::now();
+                let stalled = (0..chunks.len())
+                    .find(|&i| parts[i].is_none() && now.duration_since(last[i]) >= STALL_TIMEOUT);
+                if let Some(index) = stalled {
+                    let (start, end) = chunks[index];
+                    return Err(format!(
+                        "{name}: stalled on bytes {start}-{end} for {}s, giving up on {url}",
+                        STALL_TIMEOUT.as_secs()
+                    ));
+                }
+            }
+            Err(RecvTimeoutError::Disconnected) => {
+                return Err(format!("{name}: download worker failed"));
+            }
+        }
+    }
 
     let mut bytes = Vec::with_capacity(total as usize);
     for part in parts {
-        bytes.extend_from_slice(&part?);
+        bytes.extend_from_slice(&part.ok_or_else(|| format!("{name}: chunk missing"))?);
     }
     if bytes.len() as u64 != total {
         return Err(format!(
@@ -708,9 +836,21 @@ pub fn sync_from_manifest(
             let handles: Vec<_> = pending
                 .iter()
                 .map(|(name, url)| {
+                    // chunks are cached under the manifest hash, so a retry on
+                    // another mirror resumes where this one stopped
+                    let cache = manifest
+                        .files
+                        .get(*name)
+                        .and_then(|file| chunk_cache_dir(&file.sha256.to_ascii_lowercase()));
                     scope.spawn(move || {
-                        fetch_with_progress(agent_ref, url.as_str(), *name, progress)
-                            .map(|bytes| (*name, bytes))
+                        fetch_with_progress(
+                            agent_ref,
+                            url.as_str(),
+                            *name,
+                            progress,
+                            cache.as_deref(),
+                        )
+                        .map(|bytes| (*name, bytes))
                     })
                 })
                 .collect();
@@ -731,6 +871,9 @@ pub fn sync_from_manifest(
         downloaded.insert(name, bytes);
     }
 
+    // verify everything before touching the game folder: one bad file must not
+    // leave the pair half updated (a new dll next to an old jar breaks the mod)
+    let mut ready: Vec<(&'static str, Vec<u8>, String)> = Vec::new();
     for name in ZB_FILES {
         if up_to_date.contains(&name) {
             log.push(format!("{name}: up to date"));
@@ -751,9 +894,16 @@ pub fn sync_from_manifest(
                 "{name}: sha256 mismatch (expected {expected}, got {actual})"
             ));
         }
+        ready.push((name, bytes, actual));
+    }
 
-        std::fs::write(pz_path.join(name), &bytes)
-            .map_err(|e| format!("writing {}: {e}", pz_path.join(name).display()))?;
+    for (name, bytes, actual) in ready {
+        atomic_write(&pz_path.join(name), &bytes)?;
+        if let Some(file) = manifest.files.get(name) {
+            if let Some(dir) = chunk_cache_dir(&file.sha256.to_ascii_lowercase()) {
+                let _ = std::fs::remove_dir_all(dir);
+            }
+        }
         log.push(format!(
             "{name}: updated ({} bytes, sha256={actual})",
             bytes.len()

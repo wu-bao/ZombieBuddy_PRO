@@ -15,6 +15,14 @@
       ↻
     </button>
 
+    <!-- pending self-update: shown instead of the splash, then the process restarts -->
+    <div class="updating" id="updating" hidden>
+      <div class="updating-card">
+        <span class="updating-spinner" aria-hidden="true"></span>
+        <span data-i18n="updating">正在更新新版本…</span>
+      </div>
+    </div>
+
     <!-- boot splash: transparent window, logo drop + lockup -->
     <div id="splash" aria-hidden="true">
       <div class="splash-stage">
@@ -34,8 +42,28 @@
         <div class="tb-left">
           <img class="tb-logo" src="/logo.png" alt="" />
           <span class="tb-title">ZombieBuddy_PRO</span>
+          <div class="tb-update" id="tb-update" hidden>
+            <span class="tb-update-dot" aria-hidden="true"></span>
+            <span id="tb-update-label">更新中</span>
+            <div class="tb-update-pop">
+              <div class="tb-update-head">
+                <span class="tb-update-ver" id="tb-update-ver"></span>
+                <span class="tb-update-state" id="tb-update-state"></span>
+              </div>
+              <div class="tb-update-bar"><i id="tb-update-fill"></i></div>
+              <p class="tb-update-notes" id="tb-update-notes"></p>
+            </div>
+          </div>
         </div>
         <div class="tb-right">
+          <button id="btn-oss" class="tb-settings" type="button" aria-label="关于" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M8.7 15.9 4.8 12l3.9-3.9L7.3 6.7 2 12l5.3 5.3 1.4-1.4zm6.6 0 3.9-3.9-3.9-3.9 1.4-1.4L22 12l-5.3 5.3-1.4-1.4z"
+              />
+            </svg>
+            <span data-i18n="about">关于</span>
+          </button>
           <button id="btn-settings" class="tb-settings" type="button" aria-label="设置">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -73,6 +101,16 @@
           <span class="credit-word is-author">zed-0xff</span>
         </p>
 
+        <div class="ver-block" id="ver-block" hidden>
+          <div class="game-ver" id="game-ver">
+            <span class="game-ver-k" data-i18n="ver_label">游戏版本</span>
+            <span class="game-ver-v" id="game-ver-value"></span>
+          </div>
+          <div class="ver-banner" id="ver-banner" hidden>
+            <p data-i18n="ver_b41">你正在使用 B41。该版本已于 2026-12-08 停止提供，Steam 会把玩家升级到 B42。未更新的话仍可正常安装并使用 ZB。</p>
+          </div>
+        </div>
+
         <div class="status-area" id="status-area">
           <div class="status-row">
             <span class="status-dot" id="status-dot"></span>
@@ -80,8 +118,17 @@
           </div>
           <div class="status-hint" id="status-hint" hidden>搜索超过 3 秒，可能卡住了</div>
           <div class="status-bar-wrap" id="status-bar-wrap" hidden>
-            <div class="status-bar"><i id="status-bar-fill"></i></div>
-            <span class="status-bar-text" id="status-bar-text"></span>
+            <div class="dl-row is-done" id="dl-row-jar">
+              <span class="dl-name">ZombieBuddy.jar</span>
+              <div class="status-bar"><i id="dl-fill-jar"></i></div>
+            </div>
+            <div class="dl-row is-done" id="dl-row-dll">
+              <span class="dl-name">zbNative.dll</span>
+              <div class="status-bar"><i id="dl-fill-dll"></i></div>
+            </div>
+            <div class="dl-row" id="dl-pending">
+              <div class="status-bar is-indeterminate"><i></i></div>
+            </div>
           </div>
           <button class="link-btn" id="btn-manual-toggle" type="button" data-i18n="manual" hidden>手动指定路径</button>
         </div>
@@ -154,9 +201,15 @@
         <div class="wizard-page" id="wizard-raccoon" hidden>
           <div class="raccoon-wrap">
             <img id="raccoon-img" src="/raccoon/zh-cn.png" alt="" />
+            <p class="page-free page-free-center">
+              <span data-i18n="free_before">本软件免费且已在</span>
+              <button class="free-link" type="button" data-url="https://github.com/wu-bao/ZombieBuddy_PRO">GitHub</button>
+              <span data-i18n="free_and">和</span>
+              <button class="free-link" type="button" data-url="https://gitee.com/shinato/ZombieBuddy_PRO">Gitee</button>
+              <span data-i18n="free_after">开源（点击跳转）。如果你是付费得到此软件，请立刻退款并给差评。</span>
+            </p>
           </div>
           <div class="wizard-actions">
-            <button class="text-btn" id="btn-raccoon-back" type="button" data-i18n="back">上一步</button>
             <button class="continue-btn" id="btn-raccoon-next" type="button" data-i18n="continue">
               继续
             </button>
@@ -164,6 +217,50 @@
         </div>
 
         <div class="wizard-page" id="wizard-oss" hidden>
+          <header class="wizard-head">
+            <h1 data-i18n="about">关于</h1>
+          </header>
+
+          <div class="about-people">
+            <div class="about-person">
+              <div class="about-person-head">
+                <img class="about-avatar" src="/avatar/shinato.png" alt="" />
+                <span class="about-name">Shinato</span>
+              </div>
+              <div class="about-person-links">
+                <button class="about-mini" type="button" data-url="https://v.douyin.com/oKb0rtNViJc/">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M12.53 1.5c1.3-.02 2.6-.01 3.9-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"
+                    />
+                  </svg>
+                  <span>抖音</span>
+                </button>
+                <button class="about-mini" type="button" data-url="https://github.com/wu-bao/ZombieBuddy_PRO">
+                  <img src="/icons/github.png" alt="" />
+                  <span>GitHub</span>
+                </button>
+                <button class="about-mini" type="button" data-url="https://gitee.com/shinato/ZombieBuddy_PRO">
+                  <img src="/icons/gitee.ico" alt="" />
+                  <span>Gitee</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="about-person">
+              <div class="about-person-head">
+                <img class="about-avatar" src="/avatar/zed-0xff.png" alt="" />
+                <span class="about-name">zed-0xff</span>
+              </div>
+              <div class="about-person-links">
+                <button class="about-mini" type="button" data-url="https://github.com/zed-0xff/ZombieBuddy">
+                  <img src="/icons/github.png" alt="" />
+                  <span>GitHub</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
           <header class="wizard-head">
             <h1 data-i18n="oss_title">使用的开源项目</h1>
           </header>
@@ -247,6 +344,10 @@
                 <img src="/icons/github.png" alt="" />
                 <span>GitHub</span>
               </button>
+              <button class="provider" type="button" data-url="https://www.rainyun.com/Shinato_?s=ZombieBuddy_PRO">
+                <img src="/icons/rainyun.png" alt="" />
+                <span>雨云</span>
+              </button>
               <button class="provider" type="button" data-url="https://gitee.com">
                 <img src="/icons/gitee.ico" alt="" />
                 <span>Gitee</span>
@@ -255,15 +356,21 @@
           </div>
 
           <div class="wizard-actions">
-            <button class="text-btn" id="btn-oss-back" type="button" data-i18n="back">上一步</button>
             <button class="continue-btn" id="btn-oss-next" type="button" data-i18n="continue">继续</button>
           </div>
         </div>
 
         <div class="wizard-page" id="wizard-install" hidden>
+          <button class="lang-link" id="btn-lang" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.7 15.7 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.08 16zm2.95-8H5.08a7.99 7.99 0 0 1 4.33-3.56A15.7 15.7 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"
+              />
+            </svg>
+            <span data-i18n="change_lang">语言</span>
+          </button>
           <header class="wizard-head">
-            <h1 data-i18n="install_title">安装到哪里</h1>
-            <p data-i18n="install_subtitle">选择启动入口，可多选。建议全选，互为备份。</p>
+            <h1 data-i18n="install_title">注入位置</h1>
           </header>
 
           <div class="install-badge" id="install-badge" hidden>
@@ -310,7 +417,6 @@
           </div>
 
           <div class="wizard-actions">
-            <button class="text-btn" id="btn-install-back" type="button" data-i18n="back">上一步</button>
             <button class="continue-btn" id="btn-install" type="button" data-i18n="install_start">
               开始安装
             </button>
@@ -334,6 +440,16 @@
         <span class="dbg-val" id="dbg-zb">…</span>
       </div>
       <div class="dbg-track"><div class="dbg-fill" id="dbg-fill"></div></div>
+      <label class="dbg-row dbg-switch-row">
+        <span class="dbg-key" data-i18n="dbg_version">版本</span>
+        <select class="dbg-select" id="dbg-version">
+          <option value="auto" data-i18n="dbg_version_auto">自动</option>
+          <option value="41.78.16">41.78.16</option>
+          <option value="42.21.0">42.21.0</option>
+          <option value="42.22.2">42.22.2</option>
+          <option value="42.23.0">42.23.0</option>
+        </select>
+      </label>
       <label class="dbg-row dbg-switch-row">
         <span class="dbg-key" data-i18n="dbg_netoff">模拟断网</span>
         <input class="dbg-switch" type="checkbox" id="dbg-netoff" role="switch" />
