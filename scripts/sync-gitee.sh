@@ -70,9 +70,18 @@ fi
 # --------------------------------------------------------------------------
 # 3. releases: create missing ones and upload missing assets
 # --------------------------------------------------------------------------
+# Gitee answers 200 with a literal `null` for a tag that has no release, so a
+# successful HTTP call is not enough: validate the payload.
 gitee_release_by_tag() {
   curl -fsS "${GITEE_API}/releases/tags/$1?access_token=${GITEE_TOKEN}" 2>/dev/null \
-    | python3 -c 'import sys,json; d=json.load(sys.stdin); print(json.dumps(d))' 2>/dev/null || true
+    | python3 -c '
+import sys, json
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+if isinstance(d, dict) and d.get("id"):
+    print(json.dumps(d))' 2>/dev/null || true
 }
 
 sync_release() {
@@ -158,7 +167,13 @@ if [ "${EVENT_NAME:-}" = "workflow_run" ] && [ -n "${RUN_ID:-}" ]; then
         --data-urlencode "prerelease=true" \
         --data-urlencode "target_commitish=${BRANCH}" >/dev/null || warn "creating $CI_TAG failed"
     fi
-    CI_ID=$(gitee_release_by_tag "$CI_TAG" | python3 -c 'import sys,json; print(json.load(sys.stdin).get("id",""))' 2>/dev/null || true)
+    CI_ID=$(gitee_release_by_tag "$CI_TAG" | python3 -c '
+import sys, json
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    d = {}
+print(d.get("id", "") if isinstance(d, dict) else "")' 2>/dev/null || true)
     if [ -n "$CI_ID" ]; then
       find "$WORK/ci" -type f | while read -r file; do
         base=$(basename "$file")
