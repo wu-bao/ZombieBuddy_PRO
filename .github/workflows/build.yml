@@ -1,8 +1,15 @@
 name: build
 
-# Manual only: no push trigger, nothing is published. Run it from the Actions
-# tab, then grab the exe from the run's artifact section.
+# Every push builds, but nothing is published: the exe lands in the run's
+# artifact section and waits there. Publishing stays a manual step.
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "web/**"
+      - ".github/**"
   workflow_dispatch:
 
 concurrency:
