@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
+import { open } from "@tauri-apps/plugin-dialog";
 import "@fontsource/bebas-neue/400.css";
 
 const appWindow = getCurrentWindow();
@@ -151,6 +152,8 @@ async function playSplash(): Promise<void> {
         }
         setAppVisible(true);
         splash.hidden = true;
+        appShownAt = performance.now();
+        window.setTimeout(updateManualButton, 3100);
 
         const layers = [document.querySelector<HTMLElement>(".backdrop"), document.getElementById("titlebar")];
         const fades = layers
@@ -180,8 +183,12 @@ async function replaySplash() {
   if (splashReplaying) return;
   splashReplaying = true;
   try {
+    // Reset the credits while the surface is still visible: once it is
+    // display:none the finished fill:both animations are invisible to
+    // getAnimations() and would flash back complete on the next hand-off.
+    resetCredits();
     // Hide the main surface first, otherwise the credit line flashes while the
-    // window is being re-centred (80ms before the splash starts).
+    // window is being re-centred.
     setAppVisible(false);
     // Replay always happens from the centre of the screen: un-maximize if
     // needed, then re-centre the window before the lockup starts.
@@ -195,7 +202,7 @@ async function replaySplash() {
     } catch {
       // not fatal
     }
-    await new Promise((resolve) => window.setTimeout(resolve, 80));
+    await new Promise((resolve) => window.setTimeout(resolve, 30));
     await playSplash();
   } finally {
     splashReplaying = false;
@@ -228,7 +235,10 @@ function splitAuthors() {
 function resetCredits() {
   for (const word of document.querySelectorAll<HTMLElement>("#credits .credit-word")) {
     for (const animation of word.getAnimations()) animation.cancel();
-    word.style.opacity = "";
+    // `display:none` hides WAAPI animations from getAnimations(), so cancel()
+    // can miss the finished fill:both ones. Pin opacity with an inline style
+    // as the reliable fallback — the next playCredits() animation overrides it.
+    word.style.opacity = "0";
     word.style.color = "";
     word.style.transform = "";
   }
@@ -367,6 +377,20 @@ let scanManual = false;
 let scanTimer: number | undefined;
 let downloadPct: number | null = null;
 let downloadSource = "";
+let appShownAt = 0;
+
+function updateManualButton() {
+  const toggle = el("btn-manual-toggle");
+  const app = document.getElementById("app");
+  if (!toggle) return;
+  if (!app || app.hidden) {
+    toggle.hidden = true;
+    return;
+  }
+  const visibleFor = performance.now() - appShownAt;
+  const needsManual = scanPhase === "notfound" || scanStuck;
+  toggle.hidden = !(visibleFor >= 3000 && needsManual);
+}
 
 function el<T extends HTMLElement = HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
@@ -428,11 +452,13 @@ function beginScan() {
   scanPhase = "scanning";
   scanStuck = false;
   renderStatusLine();
+  updateManualButton();
   window.clearTimeout(scanTimer);
   scanTimer = window.setTimeout(() => {
     if (scanPhase === "scanning") {
       scanStuck = true;
       renderStatusLine();
+      updateManualButton();
     }
   }, 3000);
 }
@@ -447,6 +473,7 @@ function finishScan(result: DetectResultLite) {
     scanPhase = "notfound";
   }
   renderStatusLine();
+  updateManualButton();
 }
 
 function setDownloading(source: string) {
@@ -590,50 +617,34 @@ async function deleteAndRedownload() {
 }
 
 // ---------------------------------------------------------------------------
-// manual path panel
+// manual path picker (native Windows folder dialog)
 // ---------------------------------------------------------------------------
 
 function bindManualPanel() {
   const toggle = el("btn-manual-toggle");
-  const panel = el("manual-panel");
-  const input = el<HTMLInputElement>("manual-input");
-  const apply = el("btn-manual-apply");
-  const clear = el("btn-manual-clear");
-  const error = el("manual-error");
+  toggle?.addEventListener("click", async () => {
+    const selected = await open({
+      directory: true,
+      multiple: false,
+      title: "选择 Steam 目录或 Project Zomboid 目录",
+    }).catch(() => null);
 
-  toggle?.addEventListener("click", () => {
-    if (!panel) return;
-    panel.hidden = !panel.hidden;
-    if (!panel.hidden) input?.focus();
-  });
+    if (typeof selected !== "string") return;
 
-  apply?.addEventListener("click", async () => {
-    const value = input?.value.trim() ?? "";
-    if (!value) return;
-    if (error) error.textContent = "";
     try {
-      const result = await invoke<DetectResultLite>("set_manual_path", { input: value });
+      const result = await invoke<DetectResultLite>("set_manual_path", { input: selected });
       scanManual = true;
       finishScan(result);
-      if (panel) panel.hidden = true;
     } catch (err) {
-      if (error) error.textContent = String(err).slice(0, 240);
+      const hint = el("status-hint");
+      if (hint) {
+        hint.textContent = String(err).slice(0, 160);
+        hint.hidden = false;
+        window.setTimeout(() => {
+          hint.hidden = true;
+        }, 4000);
+      }
     }
-  });
-
-  clear?.addEventListener("click", async () => {
-    if (error) error.textContent = "";
-    try {
-      const result = await invoke<DetectResultLite>("clear_manual_path");
-      scanManual = false;
-      finishScan(result);
-    } catch (err) {
-      if (error) error.textContent = String(err).slice(0, 240);
-    }
-  });
-
-  input?.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") apply?.click();
   });
 }
 
