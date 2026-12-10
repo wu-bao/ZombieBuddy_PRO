@@ -108,7 +108,7 @@ sync_release() {
     return
   fi
 
-  local have
+  local have want missing
   have=$(gitee_release_by_tag "$tag" | python3 -c '
 import sys,json
 try:
@@ -116,19 +116,27 @@ try:
 except Exception:
     d={}
 print("\n".join(a.get("name","") for a in d.get("assets",[])))' 2>/dev/null || true)
+  want=$(gh release view "$tag" --repo "$GH_REPO" --json assets --jq '.assets[].name' 2>/dev/null || true)
+  missing=$(comm -23 <(printf '%s\n' "$want" | sed '/^$/d' | sort -u) \
+                     <(printf '%s\n' "$have" | sed '/^$/d' | sort -u) || true)
+
+  if [ -z "$missing" ]; then
+    echo "  all assets present"
+    return
+  fi
 
   mkdir -p "$WORK/$tag"
-  gh release download "$tag" --repo "$GH_REPO" --dir "$WORK/$tag" --skip-existing >/dev/null 2>&1 || {
-    warn "no downloadable assets for $tag"
-    return
-  }
+  while IFS= read -r asset; do
+    [ -n "$asset" ] || continue
+    echo "  fetch $asset"
+    gh release download "$tag" --repo "$GH_REPO" --pattern "$asset" \
+      --dir "$WORK/$tag" --skip-existing >/dev/null 2>&1 \
+      || warn "download failed: $asset"
+  done <<<"$missing"
+
   for file in "$WORK/$tag"/*; do
     [ -f "$file" ] || continue
     base=$(basename "$file")
-    if printf '%s\n' "$have" | grep -Fxq "$base"; then
-      echo "  $base already on gitee"
-      continue
-    fi
     echo "  upload $base"
     curl -fsS -X POST "${GITEE_API}/releases/${id}/attach_files?access_token=${GITEE_TOKEN}" \
       -F "file=@${file}" >/dev/null || warn "upload failed: $base"
