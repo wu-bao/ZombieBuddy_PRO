@@ -156,6 +156,16 @@ function applyLang(lang: Lang) {
 
   renderStatusLine();
   renderZb();
+
+  const raccoon = el<HTMLImageElement>("raccoon-img");
+  if (raccoon) {
+    const images: Record<Lang, string> = {
+      "zh-CN": "/raccoon/zh-cn.png",
+      "zh-TW": "/raccoon/zh-tw.jpg",
+      en: "/raccoon/en.jpg",
+    };
+    raccoon.src = images[lang];
+  }
 }
 
 const appWindow = getCurrentWindow();
@@ -228,9 +238,11 @@ async function playSplash(): Promise<void> {
   document.querySelector(".hero")?.classList.remove("shift-left");
   el("wizard")?.classList.remove("show");
   const langPage = el("wizard-lang");
+  const raccoonPage = el("wizard-raccoon");
   const ossPage = el("wizard-oss");
   const installPage = el("wizard-install");
   if (langPage) langPage.hidden = false;
+  if (raccoonPage) raccoonPage.hidden = true;
   if (ossPage) ossPage.hidden = true;
   if (installPage) installPage.hidden = true;
   resetCredits();
@@ -914,7 +926,15 @@ function bindWizard() {
   }
 
   el("btn-continue")?.addEventListener("click", () =>
-    switchPage("wizard-lang", "wizard-oss", "forward"),
+    switchPage("wizard-lang", "wizard-raccoon", "forward"),
+  );
+
+  el("btn-raccoon-back")?.addEventListener("click", () =>
+    switchPage("wizard-raccoon", "wizard-lang", "back"),
+  );
+
+  el("btn-raccoon-next")?.addEventListener("click", () =>
+    switchPage("wizard-raccoon", "wizard-oss", "forward"),
   );
 
   for (const row of document.querySelectorAll<HTMLButtonElement>(".oss-row, .provider")) {
