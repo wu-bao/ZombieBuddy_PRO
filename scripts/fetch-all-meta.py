@@ -15,6 +15,7 @@ by passing the same --checkpoint file again.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures as cf
 import gzip
 import json
 import os
@@ -156,6 +157,7 @@ def main() -> int:
     ap.add_argument("--max-pages", type=int, default=0)
     ap.add_argument("--use-page", action="store_true")
     ap.add_argument("--start-page", type=int, default=1)
+    ap.add_argument("--concurrency", type=int, default=1)
     ap.add_argument("--max-minutes", type=float, default=0)
     ap.add_argument("--proxy", default="")
     ap.add_argument("--no-proxy", action="store_true")
@@ -199,7 +201,68 @@ def main() -> int:
     total = 0
     empty = 0
     deadline = time.time() + args.max_minutes * 60 if args.max_minutes else 0
-    while True:
+
+    # Parallel page fetches. `page` is independent per request and the runner's
+    # egress is not throttled by Steam (~124 pages/s at concurrency 128), but
+    # Steam caps `page` at 500, so this mode covers at most 50k items. A full
+    # 77k sweep still has to walk the cursor serially.
+    if args.use_page and args.concurrency > 1:
+        probe = call(
+            op, args.key, qtype, "*", args.per_page, page_num=args.start_page
+        )
+        body = probe.get("response", {})
+        total = int(body.get("total") or 0)
+        last_page = max(1, -(-total // args.per_page))
+        first_rows = body.get("publishedfiledetails") or []
+
+        def ingest(rows: list[dict]) -> int:
+            fresh = []
+            for raw in rows:
+                mod = normalise(raw)
+                if mod and mod["id"] not in items:
+                    items[mod["id"]] = mod
+                    fresh.append(mod)
+            if fresh:
+                with jsonl.open("a", encoding="utf-8") as fh:
+                    for mod in fresh:
+                        fh.write(json.dumps(mod, ensure_ascii=False) + "\n")
+            return len(fresh)
+
+        added = ingest(first_rows)
+        print(
+            f"page {args.start_page}: +{added} "
+            f"(total {len(items)}/{total}, {last_page} pages, "
+            f"concurrency {args.concurrency})",
+            flush=True,
+        )
+
+        def work(p: int) -> tuple[int, dict]:
+            return p, call(
+                op, args.key, qtype, "*", args.per_page, page_num=p
+            )
+
+        completed = 0
+        with cf.ThreadPoolExecutor(max_workers=args.concurrency) as pool:
+            futures = [
+                pool.submit(work, p)
+                for p in range(args.start_page + 1, last_page + 1)
+            ]
+            for fut in cf.as_completed(futures):
+                p, data = fut.result()
+                rows = data.get("response", {}).get("publishedfiledetails") or []
+                ingest(rows)
+                completed += 1
+                if completed % 50 == 0:
+                    print(
+                        f"{completed} pages done, {len(items)} items",
+                        flush=True,
+                    )
+        checkpoint.parent.mkdir(parents=True, exist_ok=True)
+        checkpoint.write_text(json.dumps({"cursor": "", "page": last_page}),
+                              encoding="utf-8")
+        total = total or len(items)
+    else:
+      while True:
         if deadline and time.time() >= deadline:
             print(
                 f"time budget reached at page {page}, stopping cleanly",
