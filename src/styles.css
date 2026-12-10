@@ -844,9 +844,12 @@ body.maximized #app {
   transition: background-color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease;
 }
 
-.wizard.show .continue-btn,
 .wizard.show .text-btn {
-  animation: lang-in 0.5s cubic-bezier(0.05, 0.7, 0.1, 1) 0.24s backwards;
+  animation: lang-in 0.5s cubic-bezier(0.05, 0.7, 0.1, 1) 0.22s backwards;
+}
+
+.wizard.show .continue-btn {
+  animation: lang-in 0.5s cubic-bezier(0.05, 0.7, 0.1, 1) 0.3s backwards;
 }
 
 .continue-btn:hover {
