@@ -1460,6 +1460,7 @@ body.maximized #app {
 }
 
 .source-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1529,30 +1530,34 @@ body.maximized #app {
   transform: translateY(-1px) rotate(-45deg);
 }
 
-.src-move {
-  flex: 0 0 auto;
-  width: 26px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: none;
-  border-radius: var(--md-sys-shape-corner-full);
-  background: transparent;
-  color: var(--ink-dim);
-  font-size: 12px;
-  line-height: 1;
-  cursor: default;
-  transition: background-color 0.14s ease, color 0.14s ease;
+.source-item {
+  cursor: grab;
+  user-select: none;
 }
 
-.src-move:hover:not(:disabled) {
-  background: rgba(0, 0, 0, 0.06);
-  color: var(--ink);
+.source-item.dragging {
+  opacity: 0.35;
+  cursor: grabbing;
 }
 
-.src-move:disabled {
-  opacity: 0.25;
+/* insertion line: shows the landing spot while dragging */
+.source-item.drop-before::after,
+.source-item.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: #2f8f3c;
+}
+
+.source-item.drop-before::after {
+  top: -4px;
+}
+
+.source-item.drop-after::after {
+  bottom: -4px;
 }
 
 .local-row {

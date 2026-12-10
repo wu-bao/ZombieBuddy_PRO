@@ -1353,26 +1353,66 @@ function renderSourceList() {
       item.appendChild(badge);
     }
 
-    for (const dir of [-1, 1]) {
-      const move = document.createElement("button");
-      move.type = "button";
-      move.className = "src-move";
-      move.textContent = dir === -1 ? "↑" : "↓";
-      move.disabled = (dir === -1 && index === 0) || (dir === 1 && index === prefs.length - 1);
-      move.addEventListener("click", () => {
-        const next = sourcePrefs();
-        const from = next.findIndex((entry) => entry.label === pref.label);
-        const to = from + dir;
-        if (from < 0 || to < 0 || to >= next.length) return;
-        [next[from], next[to]] = [next[to], next[from]];
-        saveSourcePrefs(next);
-        renderSourceList();
-      });
-      item.appendChild(move);
-    }
+    // drag to reorder: the row itself is the handle, the green line shows
+    // exactly where it will land before the drop
+    item.draggable = true;
+    item.addEventListener("dragstart", (event) => {
+      dragLabel = pref.label;
+      item.classList.add("dragging");
+      event.dataTransfer?.setData("text/plain", pref.label);
+      if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+    });
+    item.addEventListener("dragend", () => {
+      dragLabel = null;
+      item.classList.remove("dragging");
+      clearDropMarks();
+    });
+    item.addEventListener("dragover", (event) => {
+      if (!dragLabel || dragLabel === pref.label) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+      clearDropMarks();
+      item.classList.add(dropSide(event, item));
+    });
+    item.addEventListener("dragleave", () => {
+      item.classList.remove("drop-before", "drop-after");
+    });
+    item.addEventListener("drop", (event) => {
+      event.preventDefault();
+      const source = dragLabel;
+      dragLabel = null;
+      const side = dropSide(event, item);
+      clearDropMarks();
+      if (!source || source === pref.label) return;
+
+      const next = sourcePrefs();
+      const from = next.findIndex((entry) => entry.label === source);
+      if (from < 0) return;
+      const [moved] = next.splice(from, 1);
+      const at = next.findIndex((entry) => entry.label === pref.label);
+      if (at < 0) next.push(moved);
+      else next.splice(side === "drop-after" ? at + 1 : at, 0, moved);
+
+      saveSourcePrefs(next);
+      renderSourceList();
+    });
 
     list.appendChild(item);
   });
+}
+
+let dragLabel: string | null = null;
+
+/** Which half of the row the pointer is over: that is where it will land. */
+function dropSide(event: DragEvent, item: HTMLElement): "drop-before" | "drop-after" {
+  const rect = item.getBoundingClientRect();
+  return event.clientY > rect.top + rect.height / 2 ? "drop-after" : "drop-before";
+}
+
+function clearDropMarks() {
+  for (const row of document.querySelectorAll(".source-item")) {
+    row.classList.remove("drop-before", "drop-after");
+  }
 }
 
 let pickedDll: string | null = null;
