@@ -2,8 +2,9 @@ name: Sync ZombieBuddy
 
 on:
   schedule:
-    # Every 5 minutes (GitHub minimum interval; runs may be delayed at peak times)
-    - cron: "*/5 * * * *"
+    # Backup trigger only: the VPS watcher dispatches this workflow reliably.
+    # GitHub's own cron can be delayed or dropped, so keep it infrequent.
+    - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       force:
