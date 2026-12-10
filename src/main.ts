@@ -73,6 +73,7 @@ async function playSplash(): Promise<void> {
   line1.style.opacity = "";
   line2.style.opacity = "";
   document.querySelector(".hero")?.classList.remove("shift-left");
+  el("wizard")?.classList.remove("show");
   resetCredits();
   resetBrandSpin();
 
@@ -159,6 +160,7 @@ async function playSplash(): Promise<void> {
         // glide the lockup left once the white surface is visible
         window.setTimeout(() => {
           document.querySelector(".hero")?.classList.add("shift-left");
+          el("wizard")?.classList.add("show");
         }, 150);
 
         const layers = [document.querySelector<HTMLElement>(".backdrop"), document.getElementById("titlebar")];
@@ -673,6 +675,25 @@ function bindManualPanel() {
 }
 
 // ---------------------------------------------------------------------------
+// welcome wizard
+// ---------------------------------------------------------------------------
+
+function bindWizard() {
+  const options = Array.from(document.querySelectorAll<HTMLButtonElement>(".lang-option"));
+  for (const option of options) {
+    option.addEventListener("click", () => {
+      for (const item of options) {
+        const selected = item === option;
+        item.classList.toggle("selected", selected);
+        item.setAttribute("aria-checked", selected ? "true" : "false");
+      }
+      const lang = option.dataset.lang ?? "zh-CN";
+      document.documentElement.lang = lang;
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
 // debug panel toggle (`/` or `` ` ``)
 // ---------------------------------------------------------------------------
 
@@ -760,6 +781,7 @@ window.addEventListener("DOMContentLoaded", () => {
   bindBrandSpin();
   bindAuthorLinks();
   bindManualPanel();
+  bindWizard();
   bindDebugToggle();
   document.getElementById("btn-replay")?.addEventListener("click", () => void replaySplash());
   document.getElementById("btn-rescan")?.addEventListener("click", () => void rescan());

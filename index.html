@@ -80,6 +80,69 @@
           <button class="link-btn" id="btn-manual-toggle" type="button" hidden>手动指定路径</button>
         </div>
       </div>
+
+      <section class="wizard" id="wizard">
+        <header class="wizard-head">
+          <h1>欢迎使用 ZombieBuddy_PRO</h1>
+          <p>自动安装程序</p>
+        </header>
+
+        <div class="lang-list" role="radiogroup" aria-label="语言">
+          <button class="lang-option selected" type="button" data-lang="zh-CN" role="radio" aria-checked="true">
+            <span class="flag" aria-hidden="true">
+              <svg viewBox="0 0 30 20">
+                <rect width="30" height="20" fill="#DE2910" />
+                <polygon
+                  points="5,3.6 5.95,6.55 9.05,6.55 6.55,8.35 7.5,11.3 5,9.5 2.5,11.3 3.45,8.35 0.95,6.55 4.05,6.55"
+                  fill="#FFDE00"
+                />
+                <circle cx="10" cy="2.6" r="0.9" fill="#FFDE00" />
+                <circle cx="12" cy="4.6" r="0.9" fill="#FFDE00" />
+                <circle cx="12" cy="7.4" r="0.9" fill="#FFDE00" />
+                <circle cx="10" cy="9.2" r="0.9" fill="#FFDE00" />
+              </svg>
+            </span>
+            <span class="lang-name">简体中文</span>
+            <span class="lang-check" aria-hidden="true"></span>
+          </button>
+
+          <button class="lang-option" type="button" data-lang="zh-TW" role="radio" aria-checked="false">
+            <span class="flag" aria-hidden="true">
+              <svg viewBox="0 0 30 20">
+                <rect width="30" height="20" fill="#DE2910" />
+                <polygon
+                  points="5,3.6 5.95,6.55 9.05,6.55 6.55,8.35 7.5,11.3 5,9.5 2.5,11.3 3.45,8.35 0.95,6.55 4.05,6.55"
+                  fill="#FFDE00"
+                />
+                <circle cx="10" cy="2.6" r="0.9" fill="#FFDE00" />
+                <circle cx="12" cy="4.6" r="0.9" fill="#FFDE00" />
+                <circle cx="12" cy="7.4" r="0.9" fill="#FFDE00" />
+                <circle cx="10" cy="9.2" r="0.9" fill="#FFDE00" />
+              </svg>
+            </span>
+            <span class="lang-name">繁體中文</span>
+            <span class="lang-check" aria-hidden="true"></span>
+          </button>
+
+          <button class="lang-option" type="button" data-lang="en" role="radio" aria-checked="false">
+            <span class="flag" aria-hidden="true">
+              <svg viewBox="0 0 30 20">
+                <rect width="30" height="20" fill="#012169" />
+                <path d="M0,0 L30,20 M30,0 L0,20" stroke="#ffffff" stroke-width="4" />
+                <path d="M0,0 L30,20 M30,0 L0,20" stroke="#C8102E" stroke-width="1.6" />
+                <rect x="12" y="0" width="6" height="20" fill="#ffffff" />
+                <rect x="0" y="7" width="30" height="6" fill="#ffffff" />
+                <rect x="13.5" y="0" width="3" height="20" fill="#C8102E" />
+                <rect x="0" y="8.5" width="30" height="3" fill="#C8102E" />
+              </svg>
+            </span>
+            <span class="lang-name">English</span>
+            <span class="lang-check" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <button class="continue-btn" id="btn-continue" type="button">继续</button>
+      </section>
     </div>
 
     <!-- debug panel: outside #app so it is visible during the splash too -->

@@ -667,6 +667,144 @@ body.maximized #app {
   text-underline-offset: 3px;
 }
 
+/* --------------------------------------------------------------------------
+   welcome wizard (right side, revealed with the lockup shift)
+   -------------------------------------------------------------------------- */
+
+.wizard {
+  position: absolute;
+  left: 54%;
+  right: 44px;
+  top: 50%;
+  transform: translateY(-50%) translateX(14px);
+  opacity: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  pointer-events: auto;
+  transition: opacity 0.45s ease, transform 0.5s cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+
+.wizard.show {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+.wizard-head h1 {
+  margin: 0 0 6px;
+  font-family: var(--sans);
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.wizard-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+
+.lang-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lang-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.lang-option:hover {
+  background: #f7f8f9;
+}
+
+.lang-option.selected {
+  border-color: var(--green);
+  background: rgba(47, 143, 60, 0.07);
+}
+
+.flag {
+  width: 30px;
+  height: 20px;
+  flex: 0 0 auto;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.flag svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lang-name {
+  flex: 1 1 auto;
+}
+
+.lang-check {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+}
+
+.lang-option.selected .lang-check {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.lang-option.selected .lang-check::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 5px;
+  height: 9px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.continue-btn {
+  align-self: flex-start;
+  height: 40px;
+  padding: 0 28px;
+  border: none;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.continue-btn:hover {
+  background: #287a33;
+}
+
+.continue-btn:active {
+  transform: scale(0.98);
+}
+
 /* authors are split into single letters so they can light up one by one */
 .credit-char {
   display: inline-block;
