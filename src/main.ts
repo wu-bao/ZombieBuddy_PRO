@@ -914,14 +914,16 @@ function bindWizard() {
     });
   }
 
-  el("btn-oss-back")?.addEventListener("click", () => switchPage("wizard-oss", "wizard-lang"));
+  el("btn-oss-back")?.addEventListener("click", () =>
+    switchPage("wizard-oss", "wizard-lang", "back"),
+  );
 
   el("btn-install-back")?.addEventListener("click", () =>
-    switchPage("wizard-install", "wizard-oss"),
+    switchPage("wizard-install", "wizard-oss", "back"),
   );
 
   el("btn-oss-next")?.addEventListener("click", () => {
-    switchPage("wizard-oss", "wizard-install");
+    switchPage("wizard-oss", "wizard-install", "forward");
     renderInstallPage();
   });
 
@@ -952,30 +954,47 @@ function bindWizard() {
 
 let pageToken = 0;
 
-/** Cross-fade between two wizard pages. */
-function switchPage(fromId: string, toId: string) {
+/**
+ * M3 shared-axis X transition: the outgoing page accelerates out, the incoming
+ * page decelerates in from the opposite side.
+ */
+function switchPage(fromId: string, toId: string, direction: "forward" | "back" = "forward") {
   const from = el(fromId);
   const to = el(toId);
   if (!from || !to) return;
   const token = ++pageToken;
+  const sign = direction === "forward" ? 1 : -1;
 
-  // outgoing page fades out fast, incoming rises in slightly later
+  // clear any leftover animation state from a fast double switch
+  for (const page of [from, to]) {
+    for (const animation of page.getAnimations()) animation.cancel();
+    page.style.opacity = "";
+    page.style.transform = "";
+  }
+
   from
-    .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: "ease-in" })
+    .animate(
+      [
+        { opacity: 1, transform: "translateX(0px)" },
+        { opacity: 0, transform: `translateX(${-32 * sign}px)` },
+      ],
+      { duration: 200, easing: "cubic-bezier(0.3, 0, 0.8, 0.15)", fill: "forwards" },
+    )
     .finished.catch(() => {})
     .then(() => {
       if (token !== pageToken) return;
       from.hidden = true;
+      from.style.transform = "";
       from.style.opacity = "";
     });
 
   to.hidden = false;
   to.animate(
     [
-      { opacity: 0, transform: "translateY(8px)" },
-      { opacity: 1, transform: "translateY(0)" },
+      { opacity: 0, transform: `translateX(${44 * sign}px)` },
+      { opacity: 1, transform: "translateX(0px)" },
     ],
-    { duration: 240, delay: 60, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)" },
+    { duration: 420, delay: 90, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)", fill: "none" },
   );
 }
 
