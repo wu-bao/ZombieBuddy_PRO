@@ -991,12 +991,13 @@ function bindWizard() {
     button.disabled = true;
     button.classList.remove("is-danger");
     button.classList.add("loading");
-    button.replaceChildren();
-    const spinner = document.createElement("span");
-    spinner.className = "btn-spinner";
-    const label = document.createElement("span");
-    label.textContent = t(isRestore ? "restoring" : "installing");
-    button.append(spinner, label);
+    button.setAttribute("aria-label", t(isRestore ? "restoring" : "installing"));
+    // inline SVG ring: renders reliably in WebView2, no text
+    button.innerHTML =
+      '<svg class="btn-spinner" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="3"/>' +
+      '<path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
+      "</svg>";
 
     const started = performance.now();
     let failed = false;

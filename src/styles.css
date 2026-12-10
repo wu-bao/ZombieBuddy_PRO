@@ -1247,13 +1247,11 @@ body.maximized #app {
 }
 
 .btn-spinner {
-  width: 16px;
-  height: 16px;
+  display: block;
+  width: 18px;
+  height: 18px;
   flex: 0 0 auto;
-  border: 2.5px solid rgba(255, 255, 255, 0.3);
-  border-top-color: #fff;
-  border-radius: 50%;
-  animation: btn-spin 0.7s linear infinite;
+  animation: btn-spin 0.75s linear infinite;
 }
 
 @keyframes btn-spin {
@@ -1263,6 +1261,7 @@ body.maximized #app {
 }
 
 .continue-btn.loading {
+  min-width: 96px;
   background: #4a9e57;
   border-color: #4a9e57;
   cursor: default;
