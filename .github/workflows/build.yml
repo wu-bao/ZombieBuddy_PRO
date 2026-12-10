@@ -1,0 +1,47 @@
+name: build
+
+# Manual only: no push trigger, nothing is published. Run it from the Actions
+# tab, then grab the exe from the run's artifact section.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: install deps
+        run: npm ci
+
+      - name: build portable exe
+        run: npm run tauri build
+
+      - name: checksum
+        shell: bash
+        run: |
+          cd src-tauri/target/release
+          sha256sum zombiebuddy-pro.exe | tee exe.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZombieBuddy_PRO-${{ github.run_number }}
+          path: |
+            src-tauri/target/release/zombiebuddy-pro.exe
+            src-tauri/target/release/exe.sha256
+          retention-days: 30
