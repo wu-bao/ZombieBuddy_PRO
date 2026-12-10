@@ -54,6 +54,37 @@ jobs:
           print(f"{d['total']} mods ({direct} direct, {d['total'] - direct} indirect)")
           PY
 
+      # The dependency sweep knows nothing about items that only mention ZB in
+      # their description. Carry those over from the live index instead of
+      # dropping them on every refresh.
+      - name: keep text layer from the live index
+        run: |
+          python -I - <<'PY'
+          import json, urllib.request
+          try:
+              live = json.loads(urllib.request.urlopen(
+                  "https://zb.xjtx.cc/mods.json", timeout=30).read())
+          except Exception as exc:
+              print(f"could not read live index: {exc}")
+              live = {"mods": []}
+          new = json.load(open("mods.json", encoding="utf-8"))
+          seen = {m["id"] for m in new["mods"]}
+          kept = [m for m in live.get("mods", [])
+                  if m.get("source") == "text" and m["id"] not in seen]
+          new["mods"].extend(kept)
+          new["mods"].sort(key=lambda m: (-m.get("subs_total", 0), m["title"].lower()))
+          new["total"] = len(new["mods"])
+          counts = {"direct": 0, "deps": 0, "text": 0}
+          for m in new["mods"]:
+              src = "direct" if m.get("direct") and not m.get("source") else m.get("source")
+              key = src if src in counts else ("direct" if m.get("direct") else "deps")
+              counts[key] += 1
+              m.setdefault("source", key)
+          new["counts"] = counts
+          json.dump(new, open("mods.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+          print(f"kept {len(kept)} text items, total {new['total']}")
+          PY
+
       - uses: actions/upload-artifact@v4
         with:
           name: mods-${{ github.run_number }}
