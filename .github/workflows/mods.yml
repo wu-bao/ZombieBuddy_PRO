@@ -1,13 +1,13 @@
 name: mods
 
-# Fast refresh of the dependency layer (direct dependents + one level of
+# Daily refresh of the dependency layer (direct dependents + one level of
 # framework expansion). The text layer is owned by mods-full.yml; each workflow
 # merges only its own layer into the live index, and both share one concurrency
 # group so they never publish on top of each other.
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "0 6 * * *"
 
 concurrency:
   group: mods-publish
