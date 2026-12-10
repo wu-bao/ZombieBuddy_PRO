@@ -128,7 +128,11 @@ jobs:
                   except json.JSONDecodeError:
                       continue
                   verdicts[r["id"]] = r
-          out = []
+          out = {}
+          # keep the text rows already in the index: this sweep only adds
+          for m in json.load(open("prev.json", encoding="utf-8")).get("mods", []):
+              if m.get("source") == "text":
+                  out[m["id"]] = m
           for pid, v in verdicts.items():
               if v.get("needs_zb") not in ("yes", "unsure"):
                   continue
@@ -138,9 +142,9 @@ jobs:
               row = dict(m)
               row["source"] = "text"
               row["ai_reason"] = v.get("reason", "")
-              out.append(row)
-          json.dump({"mods": out}, open("text-layer.json", "w", encoding="utf-8"), ensure_ascii=False)
-          print(f"text layer: {len(out)} from {len(verdicts)} judged")
+              out[pid] = row
+          json.dump({"mods": list(out.values())}, open("text-layer.json", "w", encoding="utf-8"), ensure_ascii=False)
+          print(f"text layer: {len(out)} (kept old + {len(verdicts)} judged)")
           PY
 
       - name: merge with previous index
