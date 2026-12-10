@@ -24,6 +24,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     target_bat_desc: "双击 bat 启动时生效 · 更新不会覆盖",
     target_steam_desc: "从 Steam 客户端启动时生效 · 需先关闭 Steam",
     install_start: "开始安装",
+    restore: "还原",
     installed: "已安装",
     continue: "继续",
     manual: "手动指定路径",
@@ -57,6 +58,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     target_bat_desc: "雙擊 bat 啟動時生效 · 更新不會覆蓋",
     target_steam_desc: "從 Steam 客戶端啟動時生效 · 需先關閉 Steam",
     install_start: "開始安裝",
+    restore: "還原",
     installed: "已安裝",
     continue: "繼續",
     manual: "手動指定路徑",
@@ -90,6 +92,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     target_bat_desc: "Applies when starting via the .bat file · survives updates",
     target_steam_desc: "Applies when launching from the Steam client · close Steam first",
     install_start: "Install",
+    restore: "Restore",
     installed: "Installed",
     continue: "Continue",
     manual: "Set path manually",
@@ -520,6 +523,10 @@ const MANIFEST_SOURCES: { url: string; proxy: string | null; label: string }[] =
 interface DetectResultLite {
   pz_path: string | null;
   manual: boolean;
+  files_installed: string[];
+  json_patched: boolean;
+  bat_patched: boolean;
+  steam_patched: boolean;
   errors: string[];
 }
 
@@ -542,6 +549,7 @@ let scanStuck = false;
 let scanTimer: number | undefined;
 let downloadFailed = false;
 let appShownAt = 0;
+let lastDetect: DetectResultLite | null = null;
 
 function updateManualButton() {
   const toggle = el("btn-manual-toggle");
@@ -768,6 +776,7 @@ function runBackgroundWork() {
   const scanStarted = performance.now();
   void invoke<DetectResultLite>("detect")
     .then((result) => {
+      lastDetect = result;
       setScan(Math.round(performance.now() - scanStarted), result.pz_path);
       finishScan(result);
     })
@@ -907,26 +916,74 @@ function bindWizard() {
     const installPage = el("wizard-install");
     if (ossPage) ossPage.hidden = true;
     if (installPage) installPage.hidden = false;
+    renderInstallPage();
   });
 
   el("btn-install")?.addEventListener("click", async () => {
-    const targets = Array.from(
-      document.querySelectorAll<HTMLInputElement>(".target-card input:checked"),
-    )
-      .map((input) => input.dataset.target)
-      .filter((value): value is string => Boolean(value));
-
     const button = el<HTMLButtonElement>("btn-install");
     if (button) button.disabled = true;
     try {
-      const report = await invoke<{ log: string[] }>("install", { targets });
-      console.info(report.log.join("\n"));
-      if (button) button.textContent = t("installed");
+      if (isInstalled()) {
+        await invoke<{ log: string[] }>("uninstall");
+      } else {
+        const targets = Array.from(
+          document.querySelectorAll<HTMLInputElement>(".target-card input:checked"),
+        )
+          .map((input) => input.dataset.target)
+          .filter((value): value is string => Boolean(value));
+        await invoke<{ log: string[] }>("install", { targets });
+      }
+      lastDetect = await invoke<DetectResultLite>("detect");
+      finishScan(lastDetect);
+      renderInstallPage();
     } catch (err) {
       console.error(err);
+    } finally {
       if (button) button.disabled = false;
     }
   });
+}
+
+function isInstalled(): boolean {
+  if (!lastDetect || lastDetect.files_installed.length !== 2) return false;
+  return lastDetect.json_patched || lastDetect.bat_patched || lastDetect.steam_patched;
+}
+
+/** Reflect the real install state on the target page. */
+function renderInstallPage() {
+  const installed = isInstalled();
+  const badge = el("install-badge");
+  const button = el<HTMLButtonElement>("btn-install");
+  const inputs = Array.from(document.querySelectorAll<HTMLInputElement>(".target-card input"));
+
+  if (installed && lastDetect) {
+    if (badge) badge.hidden = false;
+    for (const input of inputs) {
+      input.disabled = true;
+      const key = input.dataset.target;
+      input.checked =
+        key === "json"
+          ? lastDetect.json_patched
+          : key === "bat"
+            ? lastDetect.bat_patched
+            : lastDetect.steam_patched;
+    }
+    if (button) {
+      button.textContent = t("restore");
+      button.classList.add("is-danger");
+    }
+    return;
+  }
+
+  if (badge) badge.hidden = true;
+  for (const input of inputs) {
+    input.disabled = false;
+    input.checked = true;
+  }
+  if (button) {
+    button.textContent = t("install_start");
+    button.classList.remove("is-danger");
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1031,6 +1088,7 @@ window.addEventListener("DOMContentLoaded", () => {
   // splash animation has even started.
   void appWindow
     .show()
+    .then(() => appWindow.center())
     .catch(() => undefined)
     .finally(() => {
       void playSplash();

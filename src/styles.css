@@ -1157,3 +1157,38 @@ body.maximized #app {
 .target-card input:checked ~ .target-check::after {
   transform: rotate(45deg) scale(1);
 }
+
+.install-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(47, 143, 60, 0.12);
+  color: var(--green-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.install-badge[hidden] {
+  display: none;
+}
+
+.install-badge-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.continue-btn.is-danger {
+  background: transparent;
+  color: var(--err);
+  border: 1px solid rgba(179, 38, 30, 0.35);
+  box-shadow: none;
+}
+
+.continue-btn.is-danger:hover {
+  background: rgba(179, 38, 30, 0.08);
+}
