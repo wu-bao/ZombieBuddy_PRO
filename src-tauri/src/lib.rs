@@ -17,6 +17,7 @@ struct DetectResult {
     bat_patched: bool,
     steam_patched: bool,
     steam_running: bool,
+    steam_config_found: bool,
     steam_launch_options: Option<String>,
     manual: bool,
     errors: Vec<String>,
@@ -83,6 +84,9 @@ fn fill_pz_fields(out: &mut DetectResult, pz_path: &Path, steam_path: Option<&Pa
         }
         for config_path in zb::steam_localconfigs(steam_path) {
             if let Ok(content) = std::fs::read_to_string(&config_path) {
+                if vdf::has_app(&content, steam::PZ_APP_ID) {
+                    out.steam_config_found = true;
+                }
                 if let Some(options) = vdf::get_launch_options(&content, steam::PZ_APP_ID) {
                     out.steam_patched =
                         options.split_whitespace().any(|t| t == "-agentlib:zbNative");

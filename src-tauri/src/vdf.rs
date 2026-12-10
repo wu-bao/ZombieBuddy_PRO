@@ -150,6 +150,13 @@ fn matching_close(lines: &[String], from: usize) -> Option<usize> {
     None
 }
 
+/// Whether a Steam `localconfig.vdf` has an app block for `app_id`
+/// (i.e. the game has been launched at least once through Steam).
+pub fn has_app(content: &str, app_id: &str) -> bool {
+    let lines = to_lines(content);
+    find_app_key_line(&lines, app_id).is_some()
+}
+
 /// Read `LaunchOptions` for `app_id` from a Steam `localconfig.vdf`.
 pub fn get_launch_options(content: &str, app_id: &str) -> Option<String> {
     let lines = to_lines(content);

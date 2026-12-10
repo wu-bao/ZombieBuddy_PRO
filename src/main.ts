@@ -566,6 +566,7 @@ interface DetectResultLite {
   bat_patched: boolean;
   steam_patched: boolean;
   steam_running: boolean;
+  steam_config_found: boolean;
   steam_launch_options: string | null;
   errors: string[];
 }
@@ -1036,7 +1037,7 @@ function updateSteamHint() {
     hint.classList.add("warn");
     return;
   }
-  if (!lastDetect.steam_patched && lastDetect.steam_launch_options === null) {
+  if (!lastDetect.steam_config_found) {
     hint.textContent = t("steam_never_launched");
     hint.classList.add("warn");
     steamInput.disabled = true;
