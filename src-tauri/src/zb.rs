@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use serde::Deserialize;
@@ -17,6 +18,27 @@ pub const BETA_MOD_ID: &str = "3812624292";
 pub const ZB_FILES: [&str; 2] = ["zbNative.dll", "ZombieBuddy.jar"];
 pub const LAUNCH_OPTIONS: &str = "-agentlib:zbNative --";
 const MAX_DOWNLOAD_BYTES: u64 = 64 * 1024 * 1024;
+
+/// Test switch: when set, every outbound request fails on the spot so the
+/// offline paths (manual path pick, error hints, mirror fallback) can be
+/// exercised without touching the machine's real connectivity.
+static NET_OFF: AtomicBool = AtomicBool::new(false);
+
+pub fn set_net_off(off: bool) {
+    NET_OFF.store(off, Ordering::Relaxed);
+}
+
+pub fn net_off() -> bool {
+    NET_OFF.load(Ordering::Relaxed)
+}
+
+fn guard_net() -> Result<(), String> {
+    if net_off() {
+        Err("network disabled (test switch)".to_string())
+    } else {
+        Ok(())
+    }
+}
 
 /// HTTP agent with sane timeouts: a dead mirror must fail fast instead of
 /// leaving the launcher stuck on a spinner.
@@ -373,6 +395,7 @@ pub fn download_files(
     if base.is_empty() {
         return Err("download URL is empty".into());
     }
+    guard_net()?;
 
     let mut log = Vec::new();
     let agent = http_agent();
@@ -592,6 +615,7 @@ pub fn sync_from_manifest(
     progress: &ProgressFn<'_>,
 ) -> Result<(String, Vec<String>), String> {
     let manifest_url = with_proxy(manifest_url, proxy);
+    guard_net()?;
     let agent = http_agent();
     let mut response = agent
         .get(&manifest_url)

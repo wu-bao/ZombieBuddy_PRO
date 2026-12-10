@@ -39,6 +39,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     dbg_scan: "扫描",
     dbg_rescan: "重新搜寻",
     dbg_delete: "删除并重下",
+    dbg_netoff: "模拟断网",
     scan_searching: "正在寻找 Project Zomboid…",
     scan_stuck: "搜索超过 3 秒，可能卡住了",
     scan_notfound: "未找到 Project Zomboid",
@@ -79,6 +80,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     dbg_scan: "掃描",
     dbg_rescan: "重新搜尋",
     dbg_delete: "刪除並重下",
+    dbg_netoff: "模擬斷網",
     scan_searching: "正在尋找 Project Zomboid…",
     scan_stuck: "搜尋超過 3 秒，可能卡住了",
     scan_notfound: "未找到 Project Zomboid",
@@ -119,6 +121,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     dbg_scan: "Scan",
     dbg_rescan: "Rescan",
     dbg_delete: "Delete & re-download",
+    dbg_netoff: "Fake offline",
     scan_searching: "Looking for Project Zomboid…",
     scan_stuck: "Search has run for over 3 seconds, it may be stuck",
     scan_notfound: "Project Zomboid not found",
@@ -1235,6 +1238,34 @@ function renderInstallPage() {
 // ---------------------------------------------------------------------------
 
 /**
+ * Test switch: makes every outbound request of this app fail on the spot,
+ * without touching the machine's real connectivity. The state is remembered
+ * so a restart keeps the offline case reproducible.
+ */
+const NET_OFF_KEY = "zb.netoff";
+
+async function bindNetOff() {
+  const box = document.getElementById("dbg-netoff") as HTMLInputElement | null;
+  if (!box) return;
+
+  const saved = localStorage.getItem(NET_OFF_KEY) === "1";
+  box.checked = saved;
+  try {
+    await invoke<boolean>("set_net_off", { off: saved });
+  } catch {
+    // backend without the switch: leave it inert
+  }
+
+  box.addEventListener("change", () => {
+    const off = box.checked;
+    localStorage.setItem(NET_OFF_KEY, off ? "1" : "0");
+    void invoke<boolean>("set_net_off", { off });
+    const zb = document.getElementById("dbg-zb");
+    if (zb && off) zb.textContent = "offline (test)";
+  });
+}
+
+/**
  * Debug mode: `/` or `` ` `` toggles the panel and the replay button together.
  * Both stay hidden during normal use.
  */
@@ -1325,6 +1356,7 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-replay")?.addEventListener("click", () => void replaySplash());
   document.getElementById("btn-rescan")?.addEventListener("click", () => void rescan());
   document.getElementById("btn-del")?.addEventListener("click", () => void deleteAndRedownload());
+  void bindNetOff();
   void syncWindowShape();
   void appWindow.onResized(() => void syncWindowShape());
 

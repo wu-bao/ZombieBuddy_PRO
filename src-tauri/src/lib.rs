@@ -206,6 +206,19 @@ fn steam_running() -> bool {
     steam::steam_running()
 }
 
+/// Test switch: fake "no network" for this app only, without touching the
+/// machine's real connectivity.
+#[tauri::command]
+fn set_net_off(off: bool) -> bool {
+    zb::set_net_off(off);
+    zb::net_off()
+}
+
+#[tauri::command]
+fn net_off() -> bool {
+    zb::net_off()
+}
+
 #[tauri::command]
 async fn detect() -> DetectResult {
     tauri::async_runtime::spawn_blocking(detect_inner)
@@ -371,7 +384,9 @@ pub fn run() {
             delete_zb,
             set_manual_path,
             clear_manual_path,
-            steam_running
+            steam_running,
+            set_net_off,
+            net_off
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
