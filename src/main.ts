@@ -374,10 +374,8 @@ type ScanPhase = "scanning" | "found" | "notfound";
 
 let scanPhase: ScanPhase = "scanning";
 let scanStuck = false;
-let scanManual = false;
 let scanTimer: number | undefined;
-let downloadPct: number | null = null;
-let downloadSource = "";
+let downloadFailed = false;
 let appShownAt = 0;
 
 function updateManualButton() {
@@ -406,47 +404,47 @@ function setAppVisible(visible: boolean) {
 }
 
 function renderStatusLine() {
+  const area = el("status-area");
   const dot = el("status-dot");
   const text = el("status-text");
   const hint = el("status-hint");
   const barWrap = el("status-bar-wrap");
-  const barFill = el("status-bar-fill");
-  const barText = el("status-bar-text");
-  if (!dot || !text || !hint || !barWrap || !barFill || !barText) return;
+  if (!area || !dot || !text || !hint || !barWrap) return;
 
   dot.className = "status-dot";
+  barWrap.hidden = true;
 
-  if (downloadPct !== null) {
-    dot.classList.add("scanning");
-    text.textContent = "正在下载 ZombieBuddy…";
-    hint.hidden = true;
-    barWrap.hidden = false;
-    const pct = Math.round(downloadPct);
-    barFill.style.width = `${pct}%`;
-    barText.textContent = `${downloadSource} · ${pct}%`;
+  // Healthy path (game found, ZB synced): stay completely invisible.
+  if (scanPhase === "found" && !downloadFailed) {
+    area.hidden = true;
+    updateManualButton();
     return;
   }
 
-  barWrap.hidden = true;
-  barFill.style.width = "0%";
+  area.hidden = false;
 
-  if (scanPhase === "found") {
-    text.textContent = scanManual ? "已手动指定 Project Zomboid" : "已找到 Project Zomboid";
-    hint.hidden = true;
+  if (downloadFailed) {
+    text.textContent = "ZombieBuddy 下载失败";
+    dot.classList.add("err");
+    hint.textContent = "已尝试所有下载源";
+    hint.hidden = false;
+    updateManualButton();
     return;
   }
 
   if (scanPhase === "notfound") {
-    text.textContent = "未找到 Project Zomboid，请手动指定路径";
+    text.textContent = "未找到 Project Zomboid";
     dot.classList.add("err");
     hint.hidden = true;
+    updateManualButton();
     return;
   }
 
   text.textContent = "正在寻找 Project Zomboid…";
+  dot.classList.add("scanning", "spin");
+  hint.textContent = "搜索超过 3 秒，可能卡住了";
   hint.hidden = !scanStuck;
-  dot.classList.add("scanning");
-  if (scanStuck) dot.classList.add("warn");
+  updateManualButton();
 }
 
 function beginScan() {
@@ -469,7 +467,6 @@ function finishScan(result: DetectResultLite) {
   scanStuck = false;
   if (result.pz_path) {
     scanPhase = "found";
-    scanManual = Boolean(result.manual);
   } else {
     scanPhase = "notfound";
   }
@@ -477,19 +474,14 @@ function finishScan(result: DetectResultLite) {
   updateManualButton();
 }
 
-function setDownloading(source: string) {
-  downloadSource = source;
-  downloadPct = 0;
-  renderStatusLine();
+function setDownloading() {
+  // reset per-source so a retry does not mix two files' byte counters
+  progressMap.clear();
 }
 
-function updateDownload(pct: number) {
-  downloadPct = pct;
-  renderStatusLine();
-}
+
 
 function finishDownload() {
-  downloadPct = null;
   renderStatusLine();
 }
 
@@ -529,7 +521,6 @@ async function bindProgress() {
     const pct = all > 0 ? (got / all) * 100 : 0;
     setFill(pct);
     setZb(`下载中 ${Math.round(pct)}%`);
-    updateDownload(pct);
   });
 }
 
@@ -537,7 +528,7 @@ async function syncZb(): Promise<string[]> {
   let lastError: unknown;
   for (const source of MANIFEST_SOURCES) {
     setSource(source.label);
-    setDownloading(source.label);
+    setDownloading();
     try {
       return await invoke<string[]>("sync_update", {
         manifestUrl: source.url,
@@ -573,10 +564,12 @@ function runBackgroundWork() {
     setZb("检查更新…");
     try {
       const lines = await syncZb();
+      downloadFailed = false;
       const version = lines.find((line) => line.startsWith("version: "));
       setFill(100);
       setZb(version ? `就绪 ${version.replace("version: ", "")}` : "就绪");
     } catch {
+      downloadFailed = true;
       setFill(0);
       setZb("获取失败");
     } finally {
@@ -607,10 +600,12 @@ async function deleteAndRedownload() {
     await invoke<string[]>("delete_zb");
     setZb("重新下载…");
     const lines = await syncZb();
+    downloadFailed = false;
     const version = lines.find((line) => line.startsWith("version: "));
     setFill(100);
     setZb(version ? `就绪 ${version.replace("version: ", "")}` : "就绪");
   } catch {
+    downloadFailed = true;
     setZb("重下失败");
   } finally {
     finishDownload();
@@ -651,7 +646,6 @@ function bindManualPanel() {
 
     try {
       const result = await invoke<DetectResultLite>("set_manual_path", { input: selected });
-      scanManual = true;
       finishScan(result);
     } catch (err) {
       const hint = el("status-hint");

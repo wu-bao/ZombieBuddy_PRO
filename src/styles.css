@@ -459,6 +459,10 @@ body.maximized #app {
   pointer-events: auto;
 }
 
+.status-area[hidden] {
+  display: none;
+}
+
 .status-row {
   display: flex;
   align-items: center;
@@ -477,6 +481,22 @@ body.maximized #app {
 
 .status-dot.scanning {
   animation: status-pulse 1.1s ease-in-out infinite;
+}
+
+/* spinner used while the library scan is running */
+.status-dot.spin {
+  width: 12px;
+  height: 12px;
+  background: transparent;
+  border: 2px solid #e4e6e9;
+  border-top-color: var(--green);
+  animation: status-spin 0.75s linear infinite;
+}
+
+@keyframes status-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .status-dot.warn {
