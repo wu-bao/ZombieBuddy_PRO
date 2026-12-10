@@ -1531,33 +1531,21 @@ body.maximized #app {
 }
 
 .source-item {
+  touch-action: none; /* pointermove keeps firing while the finger slides */
   cursor: grab;
   user-select: none;
 }
 
+.source-item:hover {
+  border-color: #d3d7db;
+}
+
 .source-item.dragging {
-  opacity: 0.35;
   cursor: grabbing;
-}
-
-/* insertion line: shows the landing spot while dragging */
-.source-item.drop-before::after,
-.source-item.drop-after::after {
-  content: "";
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  height: 2px;
-  border-radius: 2px;
-  background: #2f8f3c;
-}
-
-.source-item.drop-before::after {
-  top: -4px;
-}
-
-.source-item.drop-after::after {
-  bottom: -4px;
+  background: #fff;
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  z-index: 2;
 }
 
 .local-row {

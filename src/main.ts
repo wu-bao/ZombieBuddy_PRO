@@ -1322,6 +1322,7 @@ function renderSourceList() {
   prefs.forEach((pref, index) => {
     const item = document.createElement("li");
     item.className = pref.enabled ? "source-item" : "source-item off";
+    item.dataset.label = pref.label;
 
     const check = document.createElement("input");
     check.type = "checkbox";
@@ -1353,66 +1354,73 @@ function renderSourceList() {
       item.appendChild(badge);
     }
 
-    // drag to reorder: the row itself is the handle, the green line shows
-    // exactly where it will land before the drop
-    item.draggable = true;
-    item.addEventListener("dragstart", (event) => {
-      dragLabel = pref.label;
-      item.classList.add("dragging");
-      event.dataTransfer?.setData("text/plain", pref.label);
-      if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-    });
-    item.addEventListener("dragend", () => {
-      dragLabel = null;
-      item.classList.remove("dragging");
-      clearDropMarks();
-    });
-    item.addEventListener("dragover", (event) => {
-      if (!dragLabel || dragLabel === pref.label) return;
-      event.preventDefault();
-      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-      clearDropMarks();
-      item.classList.add(dropSide(event, item));
-    });
-    item.addEventListener("dragleave", () => {
-      item.classList.remove("drop-before", "drop-after");
-    });
-    item.addEventListener("drop", (event) => {
-      event.preventDefault();
-      const source = dragLabel;
-      dragLabel = null;
-      const side = dropSide(event, item);
-      clearDropMarks();
-      if (!source || source === pref.label) return;
-
-      const next = sourcePrefs();
-      const from = next.findIndex((entry) => entry.label === source);
-      if (from < 0) return;
-      const [moved] = next.splice(from, 1);
-      const at = next.findIndex((entry) => entry.label === pref.label);
-      if (at < 0) next.push(moved);
-      else next.splice(side === "drop-after" ? at + 1 : at, 0, moved);
-
-      saveSourcePrefs(next);
-      renderSourceList();
+    // drag to reorder. HTML5 drag events never fire inside the WebView2
+    // window (Tauri swallows them), and pointer capture dies the moment the
+    // row is re-inserted — so the move/up listeners live on the document.
+    item.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      if ((event.target as HTMLElement).closest("input")) return; // let the checkbox work
+      dragRow = { item, list, startY: event.clientY, active: false };
     });
 
     list.appendChild(item);
   });
 }
 
-let dragLabel: string | null = null;
-
-/** Which half of the row the pointer is over: that is where it will land. */
-function dropSide(event: DragEvent, item: HTMLElement): "drop-before" | "drop-after" {
-  const rect = item.getBoundingClientRect();
-  return event.clientY > rect.top + rect.height / 2 ? "drop-after" : "drop-before";
+interface DragRow {
+  item: HTMLElement;
+  list: HTMLElement;
+  startY: number;
+  active: boolean;
 }
 
-function clearDropMarks() {
-  for (const row of document.querySelectorAll(".source-item")) {
-    row.classList.remove("drop-before", "drop-after");
+let dragRow: DragRow | null = null;
+
+/** Live re-order while the button is still down. */
+function onDragMove(event: PointerEvent) {
+  if (!dragRow) return;
+  const { item, list } = dragRow;
+
+  if (!dragRow.active) {
+    if (Math.abs(event.clientY - dragRow.startY) < 4) return;
+    dragRow.active = true;
+    item.classList.add("dragging");
   }
+
+  // slot from the pointer position, measured against the list box alone:
+  // comparing neighbours instead makes the row flip back and forth
+  const rows = Array.from(list.querySelectorAll<HTMLElement>(".source-item"));
+  const others = rows.filter((row) => row !== item);
+  const box = list.getBoundingClientRect();
+  const step =
+    rows.length > 1 ? rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().top : 50;
+  const slot = Math.max(0, Math.min(others.length, Math.floor((event.clientY - box.top) / step)));
+
+  const before = others[slot] ?? null;
+  if (before) {
+    if (item.nextElementSibling !== before) list.insertBefore(item, before);
+  } else if (item !== list.lastElementChild) {
+    list.appendChild(item);
+  }
+}
+
+function onDragEnd() {
+  if (!dragRow) return;
+  const { item, list, active } = dragRow;
+  dragRow = null;
+  item.classList.remove("dragging");
+  if (!active) return;
+
+  // commit whatever order the list ended up in
+  const order = Array.from(list.querySelectorAll<HTMLElement>(".source-item"))
+    .map((row) => row.dataset.label)
+    .filter((label): label is string => Boolean(label));
+  const prefsNow = sourcePrefs();
+  const ranked = order
+    .map((label) => prefsNow.find((entry) => entry.label === label))
+    .filter((entry): entry is SourcePref => Boolean(entry));
+  if (ranked.length === prefsNow.length) saveSourcePrefs(ranked);
+  renderSourceList();
 }
 
 let pickedDll: string | null = null;
@@ -1443,6 +1451,10 @@ function bindSettings() {
       sheet.hidden = true;
     }, 280);
   };
+
+  document.addEventListener("pointermove", onDragMove);
+  document.addEventListener("pointerup", onDragEnd);
+  document.addEventListener("pointercancel", onDragEnd);
 
   el("btn-settings")?.addEventListener("click", openSheet);
   el("settings-close")?.addEventListener("click", closeSheet);
