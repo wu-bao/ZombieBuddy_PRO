@@ -44,4 +44,10 @@ jobs:
             echo "GITEE_TOKEN secret is missing; nothing to mirror." >&2
             exit 0
           fi
+          # a manual run has no triggering workflow: mirror the newest build
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(gh run list --workflow=build --status success --limit 1 \
+              --json databaseId --jq '.[0].databaseId // empty')
+            echo "using latest successful build: ${RUN_ID:-none}"
+          fi
           bash scripts/sync-gitee.sh

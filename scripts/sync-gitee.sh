@@ -153,7 +153,7 @@ done <"$WORK/releases.tsv"
 # --------------------------------------------------------------------------
 # 4. newest CI build: overwrite the ci-latest prerelease
 # --------------------------------------------------------------------------
-if [ "${EVENT_NAME:-}" = "workflow_run" ] && [ -n "${RUN_ID:-}" ]; then
+if [ -n "${RUN_ID:-}" ]; then
   say "mirror CI artifact of run $RUN_ID"
   mkdir -p "$WORK/ci"
   if gh run download "$RUN_ID" --repo "$GH_REPO" --dir "$WORK/ci" >/dev/null 2>&1; then
