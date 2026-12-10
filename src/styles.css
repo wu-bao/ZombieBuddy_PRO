@@ -1625,20 +1625,3 @@ body.maximized #app {
   background: rgba(47, 143, 60, 0.12);
   color: #2f8f3c;
 }
-
-/* settings: plain switch row */
-.sheet-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--md-sys-shape-corner-medium);
-  font-family: var(--sans);
-  font-size: 13px;
-  color: var(--ink);
-  cursor: default;
-  user-select: none;
-}

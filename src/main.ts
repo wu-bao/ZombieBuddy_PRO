@@ -48,8 +48,6 @@ var I18N: Record<Lang, Record<string, string>> = {
     src_raw: "github raw",
     settings_sources: "下载源",
     settings_first: "首选",
-    settings_general: "启动",
-    settings_promo: "启动时展示公告",
     settings_local: "本地文件",
     settings_pick: "选择",
     settings_picked: "已选择",
@@ -104,8 +102,6 @@ var I18N: Record<Lang, Record<string, string>> = {
     src_raw: "github raw",
     settings_sources: "下載來源",
     settings_first: "首選",
-    settings_general: "啟動",
-    settings_promo: "啟動時顯示公告",
     settings_local: "本地檔案",
     settings_pick: "選擇",
     settings_picked: "已選擇",
@@ -160,8 +156,6 @@ var I18N: Record<Lang, Record<string, string>> = {
     src_raw: "github raw",
     settings_sources: "Download sources",
     settings_first: "First",
-    settings_general: "Startup",
-    settings_promo: "Show announcement on launch",
     settings_local: "Local files",
     settings_pick: "Choose",
     settings_picked: "Selected",
@@ -1631,6 +1625,7 @@ function updateApplyState() {
 const PROMO_ON_KEY = "zb.promo.on";
 const PROMO_LAST_KEY = "zb.promo.last";
 
+/** No UI switch on purpose; `zb.promo.on = 0` still turns it off. */
 function promoEnabled() {
   return localStorage.getItem(PROMO_ON_KEY) !== "0";
 }
@@ -1664,15 +1659,6 @@ async function maybeShowPromo() {
   } catch {
     // the announcement is never allowed to break startup
   }
-}
-
-function bindPromo() {
-  const box = document.getElementById("promo-toggle") as HTMLInputElement | null;
-  if (!box) return;
-  box.checked = promoEnabled();
-  box.addEventListener("change", () => {
-    localStorage.setItem(PROMO_ON_KEY, box.checked ? "1" : "0");
-  });
 }
 
 /**
@@ -1790,7 +1776,6 @@ window.addEventListener("DOMContentLoaded", () => {
   bindWizard();
   bindDebugToggle();
   bindSettings();
-  bindPromo();
   applyLang(currentLang);
   startSteamWatcher();
   document.getElementById("btn-replay")?.addEventListener("click", () => void replaySplash());
