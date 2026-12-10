@@ -874,7 +874,6 @@ body.maximized #app {
   justify-content: center;
   gap: 22px;
   height: 100%;
-  animation: page-in 0.22s cubic-bezier(0.05, 0.7, 0.1, 1);
 }
 
 .wizard-page[hidden] {

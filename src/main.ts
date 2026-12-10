@@ -914,25 +914,14 @@ function bindWizard() {
     });
   }
 
-  el("btn-oss-back")?.addEventListener("click", () => {
-    const langPage = el("wizard-lang");
-    const ossPage = el("wizard-oss");
-    if (ossPage) ossPage.hidden = true;
-    if (langPage) langPage.hidden = false;
-  });
+  el("btn-oss-back")?.addEventListener("click", () => switchPage("wizard-oss", "wizard-lang"));
 
-  el("btn-install-back")?.addEventListener("click", () => {
-    const ossPage = el("wizard-oss");
-    const installPage = el("wizard-install");
-    if (installPage) installPage.hidden = true;
-    if (ossPage) ossPage.hidden = false;
-  });
+  el("btn-install-back")?.addEventListener("click", () =>
+    switchPage("wizard-install", "wizard-oss"),
+  );
 
   el("btn-oss-next")?.addEventListener("click", () => {
-    const ossPage = el("wizard-oss");
-    const installPage = el("wizard-install");
-    if (ossPage) ossPage.hidden = true;
-    if (installPage) installPage.hidden = false;
+    switchPage("wizard-oss", "wizard-install");
     renderInstallPage();
   });
 
@@ -961,6 +950,35 @@ function bindWizard() {
   });
 }
 
+let pageToken = 0;
+
+/** Cross-fade between two wizard pages. */
+function switchPage(fromId: string, toId: string) {
+  const from = el(fromId);
+  const to = el(toId);
+  if (!from || !to) return;
+  const token = ++pageToken;
+
+  // outgoing page fades out fast, incoming rises in slightly later
+  from
+    .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: "ease-in" })
+    .finished.catch(() => {})
+    .then(() => {
+      if (token !== pageToken) return;
+      from.hidden = true;
+      from.style.opacity = "";
+    });
+
+  to.hidden = false;
+  to.animate(
+    [
+      { opacity: 0, transform: "translateY(8px)" },
+      { opacity: 1, transform: "translateY(0)" },
+    ],
+    { duration: 240, delay: 60, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)" },
+  );
+}
+
 function isInstalled(): boolean {
   if (!lastDetect || lastDetect.files_installed.length !== 2) return false;
   return lastDetect.json_patched || lastDetect.bat_patched || lastDetect.steam_patched;
@@ -974,7 +992,16 @@ function renderInstallPage() {
   const inputs = Array.from(document.querySelectorAll<HTMLInputElement>(".target-card input"));
 
   if (installed && lastDetect) {
-    if (badge) badge.hidden = false;
+    if (badge && badge.hidden) {
+      badge.hidden = false;
+      badge.animate(
+        [
+          { opacity: 0, transform: "scale(0.92)" },
+          { opacity: 1, transform: "scale(1)" },
+        ],
+        { duration: 220, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
+      );
+    }
     for (const input of inputs) {
       input.disabled = true;
       const key = input.dataset.target;
