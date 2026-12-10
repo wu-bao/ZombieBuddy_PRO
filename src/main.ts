@@ -26,6 +26,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     install_start: "开始安装",
     restore: "还原",
     installing: "安装中…",
+    restoring: "还原中…",
     back: "上一步",
     steam_missing: "未检测到 Steam",
     steam_running_hint: "Steam 正在运行，退出后才能写入",
@@ -65,6 +66,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     install_start: "開始安裝",
     restore: "還原",
     installing: "安裝中…",
+    restoring: "還原中…",
     back: "上一步",
     steam_missing: "未偵測到 Steam",
     steam_running_hint: "Steam 正在執行，結束後才能寫入",
@@ -104,6 +106,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     install_start: "Install",
     restore: "Restore",
     installing: "Installing…",
+    restoring: "Restoring…",
     back: "Back",
     steam_missing: "Steam not detected",
     steam_running_hint: "Steam is running — close it before patching",
@@ -981,20 +984,23 @@ function bindWizard() {
     const button = el<HTMLButtonElement>("btn-install");
     if (!button || button.disabled) return;
 
+    const pending = pendingTargets();
+    const isRestore = pending.length === 0 && isInstalled();
+
     // M3 loading state in place of the button label
     button.disabled = true;
+    button.classList.remove("is-danger");
     button.classList.add("loading");
     button.replaceChildren();
     const spinner = document.createElement("span");
     spinner.className = "btn-spinner";
     const label = document.createElement("span");
-    label.textContent = t("installing");
+    label.textContent = t(isRestore ? "restoring" : "installing");
     button.append(spinner, label);
 
     const started = performance.now();
     let failed = false;
     try {
-      const pending = pendingTargets();
       if (pending.length > 0) {
         await invoke<{ log: string[] }>("install", { targets: pending });
       } else if (isInstalled()) {

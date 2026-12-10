@@ -1247,10 +1247,10 @@ body.maximized #app {
 }
 
 .btn-spinner {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   flex: 0 0 auto;
-  border: 2px solid rgba(255, 255, 255, 0.35);
+  border: 2.5px solid rgba(255, 255, 255, 0.3);
   border-top-color: #fff;
   border-radius: 50%;
   animation: btn-spin 0.7s linear infinite;
@@ -1268,12 +1268,4 @@ body.maximized #app {
   cursor: default;
 }
 
-.continue-btn.is-danger.loading {
-  background: rgba(179, 38, 30, 0.08);
-  border-color: rgba(179, 38, 30, 0.35);
-}
 
-.continue-btn.is-danger.loading .btn-spinner {
-  border-color: rgba(179, 38, 30, 0.25);
-  border-top-color: var(--err);
-}
