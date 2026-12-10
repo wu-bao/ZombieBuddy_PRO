@@ -869,11 +869,12 @@ body.maximized #app {
    -------------------------------------------------------------------------- */
 
 .wizard-page {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 22px;
-  height: 100%;
 }
 
 .wizard-page[hidden] {
