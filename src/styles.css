@@ -96,6 +96,10 @@ body {
   outline-offset: 2px;
 }
 
+.replay-fab[hidden] {
+  display: none;
+}
+
 /* --------------------------------------------------------------------------
    boot splash (transparent window)
    -------------------------------------------------------------------------- */
@@ -368,6 +372,10 @@ body.maximized #app {
   background: rgba(255, 255, 255, 0.88);
   font-size: 11px;
   color: var(--ink-dim);
+}
+
+.debug-panel[hidden] {
+  display: none;
 }
 
 .dbg-row {

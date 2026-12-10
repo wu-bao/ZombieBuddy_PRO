@@ -11,7 +11,7 @@
 
   <body>
     <!-- debug replay: always clickable, on top of both splash and main view -->
-    <button id="btn-replay" class="replay-fab" type="button" title="重播启动动画" aria-label="重播启动动画">
+    <button id="btn-replay" class="replay-fab" type="button" title="重播启动动画" aria-label="重播启动动画" hidden>
       ↻
     </button>
 
@@ -83,7 +83,7 @@
     </div>
 
     <!-- debug panel: outside #app so it is visible during the splash too -->
-    <aside class="debug-panel" id="debug-panel">
+    <aside class="debug-panel" id="debug-panel" hidden>
       <div class="dbg-row">
         <span class="dbg-key">源</span>
         <span class="dbg-val" id="dbg-source">—</span>

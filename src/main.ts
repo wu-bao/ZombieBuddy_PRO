@@ -510,7 +510,13 @@ function setFill(pct: number) {
 async function bindProgress() {
   await listen<ZbProgress>("zb-progress", (event) => {
     const { file, received, total } = event.payload;
-    progressMap.set(file, { received, total: total ?? 0 });
+    // Range chunks download on several threads and their events can arrive out
+    // of order; keep the monotonic max so the bar never jumps backwards.
+    const previous = progressMap.get(file);
+    progressMap.set(file, {
+      received: Math.max(previous?.received ?? 0, received),
+      total: Math.max(previous?.total ?? 0, total ?? 0),
+    });
 
     let got = 0;
     let all = 0;
@@ -661,6 +667,30 @@ function bindManualPanel() {
 }
 
 // ---------------------------------------------------------------------------
+// debug panel toggle (`/` or `` ` ``)
+// ---------------------------------------------------------------------------
+
+/**
+ * Debug mode: `/` or `` ` `` toggles the panel and the replay button together.
+ * Both stay hidden during normal use.
+ */
+function bindDebugToggle() {
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== "/" && event.key !== "`") return;
+    const target = event.target as HTMLElement | null;
+    if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+
+    const panel = el("debug-panel");
+    const replay = el("btn-replay");
+    if (!panel) return;
+    const show = panel.hidden;
+    panel.hidden = !show;
+    if (replay) replay.hidden = !show;
+    event.preventDefault();
+  });
+}
+
+// ---------------------------------------------------------------------------
 // window chrome
 // ---------------------------------------------------------------------------
 
@@ -724,6 +754,7 @@ window.addEventListener("DOMContentLoaded", () => {
   bindBrandSpin();
   bindAuthorLinks();
   bindManualPanel();
+  bindDebugToggle();
   document.getElementById("btn-replay")?.addEventListener("click", () => void replaySplash());
   document.getElementById("btn-rescan")?.addEventListener("click", () => void rescan());
   document.getElementById("btn-del")?.addEventListener("click", () => void deleteAndRedownload());
