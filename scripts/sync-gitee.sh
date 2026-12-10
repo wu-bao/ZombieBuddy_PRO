@@ -156,7 +156,19 @@ done <"$WORK/releases.tsv"
 if [ -n "${RUN_ID:-}" ]; then
   say "mirror CI artifact of run $RUN_ID"
   mkdir -p "$WORK/ci"
+  got_ci=0
   if gh run download "$RUN_ID" --repo "$GH_REPO" --dir "$WORK/ci" >/dev/null 2>&1; then
+    got_ci=1
+  else
+    warn "run $RUN_ID has no artifacts; trying the newest successful build"
+    LATEST=$(gh run list --workflow=build --status success --limit 1 \
+      --json databaseId --jq '.[0].databaseId // empty' 2>/dev/null || true)
+    if [ -n "$LATEST" ] && gh run download "$LATEST" --repo "$GH_REPO" --dir "$WORK/ci" >/dev/null 2>&1; then
+      echo "  using build $LATEST"
+      got_ci=1
+    fi
+  fi
+  if [ "$got_ci" = "1" ]; then
     CI_TAG="ci-latest"
     existing=$(gitee_release_by_tag "$CI_TAG")
     if [ -z "$existing" ]; then
