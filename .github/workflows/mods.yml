@@ -1,13 +1,12 @@
 name: mods
 
-# Refreshes the ZombieBuddy ecosystem index (mods.json). Runs weekly and on
-# demand. The scrape is deliberately slow — Steam throttles anonymous browse
-# requests — so the job caches the page cache between runs and only pays for
-# what changed.
+# Fast refresh of the ZombieBuddy ecosystem index: direct dependents plus one
+# level of framework expansion. Runs every six hours; the slow full-workshop
+# sweep lives in mods-full.yml so this one stays short.
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 3 * * 1" # Mondays 03:00 UTC
+    - cron: "0 */6 * * *"
 
 concurrency:
   group: mods

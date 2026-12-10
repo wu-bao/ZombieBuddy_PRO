@@ -156,6 +156,7 @@ def main() -> int:
     ap.add_argument("--max-pages", type=int, default=0)
     ap.add_argument("--use-page", action="store_true")
     ap.add_argument("--start-page", type=int, default=1)
+    ap.add_argument("--max-minutes", type=float, default=0)
     ap.add_argument("--proxy", default="")
     ap.add_argument("--no-proxy", action="store_true")
     args = ap.parse_args()
@@ -197,7 +198,14 @@ def main() -> int:
     page = args.start_page - 1
     total = 0
     empty = 0
+    deadline = time.time() + args.max_minutes * 60 if args.max_minutes else 0
     while True:
+        if deadline and time.time() >= deadline:
+            print(
+                f"time budget reached at page {page}, stopping cleanly",
+                flush=True,
+            )
+            break
         page += 1
         data = call(
             op,

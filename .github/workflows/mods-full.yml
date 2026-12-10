@@ -1,0 +1,104 @@
+name: mods-full
+
+# Slow full-workshop sweep: walks all ~77k PZ items through the cursor API,
+# which Steam throttles hard. A single run only gets so far, so every run saves
+# its cursor and rows to the cache and the next run continues where it stopped.
+# This is the layer that catches cold, low-subscription mods that the fast
+# dependents sweep never reaches.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 18 * * 0" # Sundays 18:00 UTC
+
+concurrency:
+  group: mods-full
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # cursor + rows survive between weekly runs
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .cache
+            all-mods.json.jsonl
+          key: mods-full-${{ github.run_number }}
+          restore-keys: |
+            mods-full-
+
+      - name: sweep workshop metadata
+        env:
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+        run: |
+          if [ -z "$STEAM_API_KEY" ]; then
+            echo "STEAM_API_KEY secret is missing" >&2
+            exit 1
+          fi
+          # stop before the job timeout so the cache is saved normally
+          python -I scripts/fetch-all-meta.py --no-proxy --delay 0.4 \
+            --out all-mods.json --checkpoint .cache/allmeta.cursor \
+            --max-minutes 300
+
+      - name: report progress
+        run: |
+          python -I - <<'PY'
+          import json, os
+          rows = 0
+          for line in open("all-mods.json.jsonl", encoding="utf-8"):
+              if line.strip():
+                  rows += 1
+          cursor = {}
+          if os.path.exists(".cache/allmeta.cursor"):
+              cursor = json.load(open(".cache/allmeta.cursor", encoding="utf-8"))
+          print(f"rows so far: {rows}")
+          print(f"cursor: {cursor.get('cursor', '')[:24] or '(none)'}")
+          print(f"pages done: {cursor.get('page', 0)}")
+          PY
+
+      - name: text candidates not in the dependency index
+        run: |
+          python -I - <<'PY'
+          import json, re, urllib.request
+          pat = re.compile(
+              r"zombie\s*buddy|\bzb\b|viewpoint|\bvp\b|first[\s-]*person|"
+              r"shader|光影|渲染|第一人称", re.I)
+          try:
+              live = json.loads(urllib.request.urlopen(
+                  "https://zb.xjtx.cc/mods.json", timeout=30).read())
+              known = {m["id"] for m in live.get("mods", [])}
+          except Exception as exc:
+              print(f"could not read live index: {exc}")
+              known = set()
+          rows = {}
+          for line in open("all-mods.json.jsonl", encoding="utf-8"):
+              if not line.strip():
+                  continue
+              try:
+                  m = json.loads(line)
+              except json.JSONDecodeError:
+                  continue
+              if m["id"] in known:
+                  continue
+              if pat.search(m.get("title", "") + " " + (m.get("description") or "")):
+                  rows[m["id"]] = m
+          json.dump({"mods": list(rows.values())}, open("candidates.json", "w", encoding="utf-8"),
+                    ensure_ascii=False)
+          print(f"new candidates: {len(rows)}")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mods-full-${{ github.run_number }}
+          path: |
+            all-mods.json
+            candidates.json
+          retention-days: 30
