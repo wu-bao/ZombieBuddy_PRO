@@ -677,13 +677,13 @@ body.maximized #app {
   left: 54%;
   right: 44px;
   top: 50%;
-  transform: translateY(-50%) translateX(14px);
+  transform: translateY(-50%) translateX(16px);
   opacity: 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
   pointer-events: auto;
-  transition: opacity 0.45s ease, transform 0.5s cubic-bezier(0.05, 0.7, 0.1, 1);
+  transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.05, 0.7, 0.1, 1);
 }
 
 .wizard.show {
@@ -692,11 +692,12 @@ body.maximized #app {
 }
 
 .wizard-head h1 {
-  margin: 0 0 6px;
+  margin: 0 0 5px;
   font-family: var(--sans);
-  font-size: 23px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
   color: var(--ink);
 }
 
@@ -709,42 +710,87 @@ body.maximized #app {
 .lang-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .lang-option {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
-  padding: 11px 14px;
+  height: 56px;
+  padding: 0 16px;
   border: 1px solid var(--line);
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: #fff;
+  border-radius: 18px;
+  background: transparent;
   color: var(--ink);
   font-family: var(--sans);
   font-size: 14px;
   cursor: pointer;
   text-align: left;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  overflow: hidden;
+  transition: background-color 0.22s ease, border-color 0.22s ease;
 }
 
-.lang-option:hover {
-  background: #f7f8f9;
+/* M3 state layer */
+.lang-option::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.lang-option:hover::before {
+  opacity: 0.035;
+}
+
+.lang-option:active::before {
+  opacity: 0.07;
 }
 
 .lang-option.selected {
-  border-color: var(--green);
-  background: rgba(47, 143, 60, 0.07);
+  border-color: transparent;
+  background: rgba(47, 143, 60, 0.1);
+}
+
+.wizard.show .lang-option {
+  animation: lang-in 0.5s cubic-bezier(0.05, 0.7, 0.1, 1) backwards;
+}
+
+.wizard.show .lang-option:nth-child(1) {
+  animation-delay: 0.06s;
+}
+
+.wizard.show .lang-option:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.wizard.show .lang-option:nth-child(3) {
+  animation-delay: 0.18s;
+}
+
+@keyframes lang-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .flag {
-  width: 30px;
-  height: 20px;
+  width: 32px;
+  height: 22px;
   flex: 0 0 auto;
-  border-radius: 3px;
+  border-radius: 4px;
   overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.07);
 }
 
 .flag svg {
@@ -757,49 +803,59 @@ body.maximized #app {
   flex: 1 1 auto;
 }
 
+/* M3 radio: outer ring, inner dot springs in */
 .lang-check {
   position: relative;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   flex: 0 0 auto;
   border-radius: 50%;
-  border: 1.5px solid var(--line);
+  border: 2px solid #c9cdd3;
+  transition: border-color 0.2s ease;
+}
+
+.lang-check::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--green);
+  transform: scale(0);
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .lang-option.selected .lang-check {
   border-color: var(--green);
-  background: var(--green);
 }
 
 .lang-option.selected .lang-check::after {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 2px;
-  width: 5px;
-  height: 9px;
-  border: solid #fff;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
+  transform: scale(1);
 }
 
 .continue-btn {
   align-self: flex-start;
-  height: 40px;
-  padding: 0 28px;
+  height: 44px;
+  padding: 0 30px;
   border: none;
-  border-radius: 999px;
+  border-radius: 22px;
   background: var(--green);
   color: #fff;
   font-family: var(--sans);
   font-size: 14px;
   font-weight: 600;
+  letter-spacing: 0.01em;
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.12s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  transition: background-color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease;
+}
+
+.wizard.show .continue-btn {
+  animation: lang-in 0.5s cubic-bezier(0.05, 0.7, 0.1, 1) 0.24s backwards;
 }
 
 .continue-btn:hover {
   background: #287a33;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
 }
 
 .continue-btn:active {
