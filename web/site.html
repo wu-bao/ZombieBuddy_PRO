@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ZombieBuddy_PRO - Project Zomboid 的 ZombieBuddy 启动器</title>
+    <meta
+      name="description"
+      content="自动定位游戏目录，下载 ZombieBuddy 加载器，写好三处启动参数。点一次就能进游戏。"
+    />
+    <link rel="icon" href="logo.png" />
+    <style>
+      :root {
+        color-scheme: light dark;
+
+        --ink: #1d1d1f;
+        --ink-soft: #6e6e73;
+        --hairline: #e4e4e7;
+        --paper: #ffffff;
+        --parchment: #f5f5f7;
+        --accent: #2f8f3c;
+        --accent-ink: #ffffff;
+        --link: var(--accent);
+
+        --radius: 18px;
+        --radius-pill: 999px;
+
+        --sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI",
+          "Microsoft YaHei", system-ui, sans-serif;
+
+        --measure: 66ch;
+        --shell: 1080px;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #f5f5f7;
+          --ink-soft: #a1a1a6;
+          --hairline: #2c2c2e;
+          --paper: #000000;
+          --parchment: #1c1c1e;
+          --accent: #3aa44a;
+          --link: var(--accent);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 17px;
+        line-height: 1.47;
+        letter-spacing: -0.01em;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: var(--link);
+        text-decoration: none;
+      }
+
+      a:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .shell {
+        width: min(var(--shell), calc(100% - 48px));
+        margin: 0 auto;
+      }
+
+      /* nav */
+
+      .nav {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        height: 52px;
+        display: flex;
+        align-items: center;
+        background: color-mix(in srgb, var(--paper) 82%, transparent);
+        backdrop-filter: saturate(180%) blur(20px);
+        -webkit-backdrop-filter: saturate(180%) blur(20px);
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .nav-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .nav-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .nav-brand img {
+        width: 20px;
+        height: 20px;
+        border-radius: 5px;
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        font-size: 13px;
+        color: var(--ink-soft);
+      }
+
+      .nav-links a {
+        color: inherit;
+      }
+
+      .nav-links a:hover {
+        color: var(--ink);
+        text-decoration: none;
+      }
+
+      /* hero */
+
+      .hero {
+        padding: 104px 0 112px;
+      }
+
+      .hero-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 48px;
+        align-items: center;
+      }
+
+      @media (min-width: 900px) {
+        .hero-grid {
+          grid-template-columns: 0.82fr 1.18fr;
+          gap: 64px;
+        }
+      }
+
+      .hero h1 {
+        margin: 0 0 18px;
+        font-size: clamp(32px, 4.6vw, 54px);
+        line-height: 1.06;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+      }
+
+      .hero p {
+        margin: 0 0 28px;
+        max-width: 34ch;
+        font-size: 19px;
+        line-height: 1.5;
+        color: var(--ink-soft);
+      }
+
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 46px;
+        padding: 0 26px;
+        border-radius: var(--radius-pill);
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-size: 15px;
+        font-weight: 600;
+        transition: background-color 0.18s ease, transform 0.12s ease;
+      }
+
+      .btn:hover {
+        text-decoration: none;
+        filter: brightness(1.06);
+      }
+
+      .btn:active {
+        transform: scale(0.985);
+      }
+
+      .btn-quiet {
+        background: transparent;
+        color: var(--link);
+        padding: 0;
+        min-height: 0;
+        font-weight: 500;
+      }
+
+      .hero-figure {
+        margin: 0;
+      }
+
+      .hero-figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: var(--radius);
+        box-shadow:
+          0 1px 2px rgba(0, 0, 0, 0.06),
+          0 18px 48px rgba(0, 0, 0, 0.12),
+          0 2px 80px rgba(0, 0, 0, 0.06);
+      }
+
+      /* sections */
+
+      section {
+        padding: 112px 0;
+      }
+
+      .band {
+        background: var(--parchment);
+      }
+
+      .band-dark {
+        background: #101012;
+        color: #f5f5f7;
+      }
+
+      .band-dark .lede {
+        color: #f5f5f7;
+      }
+
+      .band-dark .body {
+        color: #9a9aa0;
+      }
+
+      .band-dark .strip h3 {
+        color: #f5f5f7;
+      }
+
+      .band-dark .strip p {
+        color: #9a9aa0;
+      }
+
+      .lede {
+        margin: 0 0 12px;
+        font-size: clamp(26px, 3.2vw, 36px);
+        line-height: 1.15;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+        max-width: 22ch;
+      }
+
+      .body {
+        margin: 0;
+        max-width: var(--measure);
+        color: var(--ink-soft);
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 36px;
+      }
+
+      @media (min-width: 900px) {
+        .row {
+          grid-template-columns: 1fr 1fr;
+          gap: 64px;
+          align-items: center;
+        }
+
+        .row.flip .row-copy {
+          order: 2;
+        }
+      }
+
+      .points {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 14px;
+      }
+
+      .points li {
+        display: grid;
+        grid-template-columns: 22px 1fr;
+        gap: 12px;
+        color: var(--ink-soft);
+      }
+
+      .points strong {
+        display: block;
+        color: var(--ink);
+        font-weight: 600;
+        margin-bottom: 2px;
+      }
+
+      .glyph {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+        color: var(--accent);
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      /* full-width strip, breaks the image/text alternation */
+
+      .strip {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+
+      @media (min-width: 900px) {
+        .strip {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 40px;
+        }
+      }
+
+      .strip h3 {
+        margin: 0 0 8px;
+        font-size: 17px;
+        font-weight: 600;
+      }
+
+      .strip p {
+        margin: 0;
+        font-size: 15px;
+        line-height: 1.65;
+        color: var(--ink-soft);
+      }
+
+      /* download */
+
+      .download {
+        text-align: center;
+      }
+
+      .download-card {
+        max-width: 620px;
+        margin: 0 auto;
+        padding: 52px 40px 44px;
+        border: 1px solid var(--hairline);
+        border-radius: 28px;
+        background: var(--paper);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .download-card {
+          background: var(--parchment);
+        }
+      }
+
+      .download .lede {
+        max-width: none;
+        margin-bottom: 10px;
+      }
+
+      .download .btn {
+        min-height: 52px;
+        padding: 0 34px;
+        font-size: 16px;
+      }
+
+      .meta {
+        margin: 16px 0 0;
+        font-size: 13px;
+        color: var(--ink-soft);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .notice {
+        margin: 22px auto 0;
+        max-width: 44ch;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: color-mix(in srgb, #d19b4a 12%, transparent);
+        color: #8a5a12;
+        font-size: 13px;
+        line-height: 1.6;
+        text-align: left;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .notice {
+          color: #e8b96f;
+        }
+      }
+
+      .notice[hidden] {
+        display: none;
+      }
+
+      .changelog {
+        margin: 34px auto 0;
+        max-width: 46ch;
+        text-align: left;
+        font-size: 14px;
+        line-height: 1.7;
+        color: var(--ink-soft);
+        white-space: pre-wrap;
+      }
+
+      .changelog:empty {
+        display: none;
+      }
+
+      /* footer */
+
+      .foot {
+        padding: 40px 0 56px;
+        border-top: 1px solid var(--hairline);
+        font-size: 12.5px;
+        color: var(--ink-soft);
+        line-height: 1.8;
+      }
+
+      .foot-inner {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 28px;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .foot-links {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+
+      .foot a {
+        color: var(--ink-soft);
+      }
+
+      .foot a:hover {
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="nav">
+      <div class="shell nav-inner">
+        <a class="nav-brand" href="/">
+          <img src="logo.png" alt="" />
+          ZombieBuddy_PRO
+        </a>
+        <nav class="nav-links">
+          <a href="#how">功能</a>
+          <a href="#download">下载</a>
+          <a href="https://github.com/wu-bao/ZombieBuddy_PRO" target="_blank" rel="noreferrer">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="shell hero-grid">
+          <div>
+            <h1>装好加载器，<br />只需点一次。</h1>
+            <p>自动找到游戏目录，处理下载与启动参数，装完就能进游戏。</p>
+            <div class="actions">
+              <a class="btn" id="download" href="ZombieBuddy_PRO.exe" download>下载 Windows 版</a>
+              <a class="btn btn-quiet" href="https://github.com/wu-bao/ZombieBuddy_PRO" target="_blank" rel="noreferrer">查看源码</a>
+            </div>
+          </div>
+          <figure class="hero-figure">
+            <img src="shot.png" alt="ZombieBuddy_PRO 的注入位置界面" />
+          </figure>
+        </div>
+      </section>
+
+      <section class="band" id="how">
+        <div class="shell">
+          <div class="row">
+            <div class="row-copy">
+              <h2 class="lede">它知道游戏装在哪。</h2>
+              <p class="body">
+                从注册表读到 Steam 路径，再遍历所有库目录，连换过盘的游戏也能找到。找不到时，可以手动指定一次。
+              </p>
+            </div>
+            <ul class="points">
+              <li>
+                <span class="glyph">1</span>
+                <span><strong>自动定位</strong>读写注册表与 libraryfolders，覆盖多盘安装</span>
+              </li>
+              <li>
+                <span class="glyph">2</span>
+                <span><strong>路径可覆盖</strong>手动指向游戏目录后优先使用</span>
+              </li>
+              <li>
+                <span class="glyph">3</span>
+                <span><strong>三处入口</strong>json、bat、Steam 启动项，勾选哪处写哪处</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="shell">
+          <div class="row flip">
+            <div class="row-copy">
+              <h2 class="lede">下载卡住会自己换条路。</h2>
+              <p class="body">
+                五个下载源可以排序，前一个不动了就换下一个。断掉的进度会存下来，换源接着传，不用从零开始。
+              </p>
+            </div>
+            <ul class="points">
+              <li>
+                <span class="glyph">1</span>
+                <span><strong>多源兜底</strong>阿里云、镜像、自建服务器依次尝试</span>
+              </li>
+              <li>
+                <span class="glyph">2</span>
+                <span><strong>断点续传</strong>分块缓存，重试不重下</span>
+              </li>
+              <li>
+                <span class="glyph">3</span>
+                <span><strong>落盘校验</strong>先核对哈希，再原子替换，不会留下半个文件</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="band-dark">
+        <div class="shell">
+          <h2 class="lede">装错了，也能退回来。</h2>
+          <p class="body" style="margin-bottom: 36px">
+            它认得自己写进去的每一行。点还原，文件和启动参数一起恢复原样，不留手尾。
+          </p>
+          <div class="strip">
+            <div>
+              <h3>识别版本</h3>
+              <p>读游戏日志里的构建号，显示在首页。B41 会提示该分支已停止提供。</p>
+            </div>
+            <div>
+              <h3>自动更新</h3>
+              <p>启动时检查新版本，在后台下好，下次启动直接换上。</p>
+            </div>
+            <div>
+              <h3>不需要安装</h3>
+              <p>单个 exe，放哪都能跑。配置写在用户目录，不动游戏文件以外的位置。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="download" id="download">
+        <div class="shell">
+          <div class="download-card">
+            <h2 class="lede">现在下载</h2>
+            <p class="meta" id="meta">Windows 10 / 11 · 单文件，免安装 · 约 14 MB</p>
+            <p style="margin: 26px 0 0">
+              <a class="btn" id="download-main" href="ZombieBuddy_PRO.exe" download>下载 Windows 版</a>
+            </p>
+            <div class="notice" id="wechat" hidden>
+              当前在微信内打开，无法直接下载 exe。点右上角「···」选择「在浏览器打开」，再从本页下载。
+            </div>
+            <div class="changelog" id="changelog"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="shell foot-inner">
+        <span>
+          非官方工具。ZombieBuddy 由 zed-0xff 开发维护，本项目只负责安装与启动。
+        </span>
+        <div class="foot-links">
+          <a href="https://github.com/wu-bao/ZombieBuddy_PRO" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://gitee.com/shinato/ZombieBuddy_PRO" target="_blank" rel="noreferrer">Gitee</a>
+          <a href="https://github.com/zed-0xff/ZombieBuddy" target="_blank" rel="noreferrer">上游项目</a>
+          <a href="https://v.douyin.com/oKb0rtNViJc/" target="_blank" rel="noreferrer">抖音</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      var ua = navigator.userAgent.toLowerCase();
+      if (ua.indexOf("micromessenger") >= 0 || ua.indexOf("qq/") >= 0) {
+        document.getElementById("wechat").hidden = false;
+      }
+
+      fetch("launcher.json", { cache: "no-store" })
+        .then(function (r) {
+          return r.ok ? r.json() : null;
+        })
+        .then(function (data) {
+          if (!data) return;
+          if (data.version) {
+            document.getElementById("meta").textContent =
+              "版本 " + data.version + " · Windows 10 / 11 · 单文件";
+          }
+          if (data.notes) {
+            document.getElementById("changelog").textContent = data.notes;
+          }
+        })
+        .catch(function () {});
+
+    </script>
+  </body>
+</html>
