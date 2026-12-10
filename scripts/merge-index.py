@@ -23,6 +23,11 @@ def load(path: Path) -> dict[str, dict]:
     return {m["id"]: m for m in data.get("mods", [])}
 
 
+# The loader itself never appears in its own dependents list, so the dependency
+# sweep can never produce it. Keep whatever the live index has.
+PROTECTED = {"3619862853"}
+
+
 def is_text(mod: dict) -> bool:
     return mod.get("source") == "text"
 
@@ -46,9 +51,16 @@ def main() -> int:
     kept = {i: m for i, m in old.items() if not mine(m)}
     merged = dict(kept)
     merged.update(fresh)
+    for pid in PROTECTED:
+        if pid in old and pid not in merged:
+            merged[pid] = old[pid]
 
     added = [fresh[i] for i in fresh if i not in old]
-    removed = [old[i] for i in old if mine(old[i]) and i not in fresh]
+    removed = [
+        old[i]
+        for i in old
+        if mine(old[i]) and i not in fresh and i not in PROTECTED
+    ]
     changed = []
     for i, new in fresh.items():
         prev = old.get(i)
