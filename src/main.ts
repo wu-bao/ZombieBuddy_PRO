@@ -65,6 +65,11 @@ var I18N: Record<Lang, Record<string, string>> = {
     loc_desktop: "放置到桌面",
     loc_copied: "已放到桌面：",
     loc_desktop_failed: "放到桌面失败：",
+    settings_viewpoint: "3D 模式",
+    settings_shader: "打开光影文件夹",
+    settings_shader_note: "把光影包 zip 直接放进去，不要解压，游戏里按 Delete 选择",
+    settings_approval: "重置模组授权弹窗",
+    settings_approval_done: "已删除 {n} 个授权记录，下次启动会重新询问",
     zb_not_ready: "ZB 文件未就绪，请检查网络后重试",
     install_failed: "安装失败，请重试",
     dbg_netoff: "模拟断网",
@@ -146,6 +151,11 @@ var I18N: Record<Lang, Record<string, string>> = {
     loc_desktop: "放置到桌面",
     loc_copied: "已放到桌面：",
     loc_desktop_failed: "放到桌面失敗：",
+    settings_viewpoint: "3D 模式",
+    settings_shader: "開啟光影資料夾",
+    settings_shader_note: "把光影包 zip 直接放進去，不要解壓，遊戲裡按 Delete 選擇",
+    settings_approval: "重設模組授權彈窗",
+    settings_approval_done: "已刪除 {n} 個授權記錄，下次啟動會重新詢問",
     zb_not_ready: "ZB 檔案未就緒，請檢查網路後重試",
     install_failed: "安裝失敗，請重試",
     dbg_netoff: "模擬斷網",
@@ -227,6 +237,11 @@ var I18N: Record<Lang, Record<string, string>> = {
     loc_desktop: "Place on desktop",
     loc_copied: "Copied to desktop: ",
     loc_desktop_failed: "Could not copy to desktop: ",
+    settings_viewpoint: "3D mode",
+    settings_shader: "Open shaderpack folder",
+    settings_shader_note: "Drop shaderpack zips in directly — do not unzip; pick one in game with Delete",
+    settings_approval: "Reset mod approval",
+    settings_approval_done: "Cleared {n} approval record(s); the dialog will ask again next launch",
     zb_not_ready: "ZB files are not ready. Check your connection and retry.",
     install_failed: "Install failed. Please retry.",
     dbg_netoff: "Fake offline",
@@ -2159,6 +2174,34 @@ let pickedDll: string | null = null;
 let pickedJar: string | null = null;
 
 function bindSettings() {
+  document.getElementById("open-shader")?.addEventListener("click", async () => {
+    try {
+      await invoke<string>("open_shader_dir");
+    } catch (error) {
+      const note = document.getElementById("local-note");
+      if (note) {
+        note.hidden = false;
+        note.textContent = String(error);
+      }
+    }
+  });
+
+  document.getElementById("reset-approval")?.addEventListener("click", async () => {
+    const note = document.getElementById("approval-note");
+    try {
+      const removed = await invoke<number>("reset_mod_approval");
+      if (note) {
+        note.hidden = false;
+        note.textContent = t("settings_approval_done").replace("{n}", String(removed));
+      }
+    } catch (error) {
+      if (note) {
+        note.hidden = false;
+        note.textContent = String(error);
+      }
+    }
+  });
+
   const scrim = el("settings-scrim");
   const sheet = el("settings-sheet");
   if (!scrim || !sheet) return;

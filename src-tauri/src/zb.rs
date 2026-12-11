@@ -17,7 +17,7 @@ use crate::vdf;
 pub const STABLE_MOD_ID: &str = "3619862853";
 pub const BETA_MOD_ID: &str = "3812624292";
 pub const ZB_FILES: [&str; 2] = ["zbNative.dll", "ZombieBuddy.jar"];
-pub const LAUNCH_OPTIONS: &str = "-agentlib:zbNative --";
+pub const LAUNCH_OPTIONS: &str = "-agentlib:zbNative=policy=allow-all --";
 const MAX_DOWNLOAD_BYTES: u64 = 64 * 1024 * 1024;
 /// A mirror that stops sending bytes for this long is abandoned so the next
 /// one can be tried instead of waiting out the 180s exchange budget.
@@ -151,6 +151,32 @@ pub fn bat_path(pz_path: &Path) -> PathBuf {
     pz_path.join("ProjectZomboid64.bat")
 }
 
+fn backup_once(path: &Path) {
+    if !path.is_file() {
+        return;
+    }
+    let name = format!(
+        "{}.zb.bak",
+        path.file_name().unwrap_or_default().to_string_lossy()
+    );
+    let backup = path.with_file_name(name);
+    if !backup.exists() {
+        let _ = std::fs::copy(path, &backup);
+    }
+}
+
+/// `%USERPROFILE%\Zomboid\Viewpoint shaderpacks` — where the 3D renderer looks
+/// for Minecraft shaderpack zips. Creating it up front saves the tutorial step.
+pub fn shaderpack_dir() -> Option<PathBuf> {
+    dirs::home_dir().map(|home| home.join("Zomboid").join("Viewpoint shaderpacks"))
+}
+
+pub fn ensure_shaderpacks() {
+    if let Some(dir) = shaderpack_dir() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+}
+
 pub fn installed_files(pz_path: &Path) -> Vec<&'static str> {
     ZB_FILES
         .into_iter()
@@ -263,6 +289,17 @@ pub fn install(pz_path: &Path, steam_path: &Path, targets: &[String]) -> Result<
     }
 
     let want = |name: &str| targets.iter().any(|t| t == name);
+
+    // Keep the shipped launchers intact: the first install leaves a .zb.bak so
+    // the user (or a support call) can always diff what we changed.
+    if want("json") {
+        backup_once(&json_path(pz_path));
+    }
+    if want("bat") {
+        backup_once(&bat_path(pz_path));
+    }
+
+    ensure_shaderpacks();
 
     if want("json") {
         let path = json_path(pz_path);

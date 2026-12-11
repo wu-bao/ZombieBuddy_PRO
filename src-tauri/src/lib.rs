@@ -1221,6 +1221,49 @@ fn open_folder(path: String) {
     let _ = command.spawn();
 }
 
+/// Open (and create) the shaderpack folder the 3D renderer reads.
+#[tauri::command]
+fn open_shader_dir() -> Result<String, String> {
+    zb::ensure_shaderpacks();
+    let dir = zb::shaderpack_dir().ok_or("找不到用户目录")?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("创建光影目录失败：{e}"))?;
+    let _ = std::process::Command::new("explorer.exe").arg(&dir).spawn();
+    Ok(dir.to_string_lossy().to_string())
+}
+
+/// Forget the "allow this jar" answers so the approval dialog shows again.
+/// The state lives in `%USERPROFILE%\Zomboid\<zombiebuddy>\*.json`.
+#[tauri::command]
+fn reset_mod_approval() -> Result<usize, String> {
+    let home = dirs::home_dir().ok_or("找不到用户目录")?;
+    let zomboid = home.join("Zomboid");
+    let mut removed = 0;
+    let Ok(entries) = std::fs::read_dir(&zomboid) else {
+        return Ok(0);
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_dir() {
+            continue;
+        }
+        let name = path.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
+        if !name.contains("zombie") {
+            continue;
+        }
+        if let Ok(files) = std::fs::read_dir(&path) {
+            for file in files.flatten() {
+                let target = file.path();
+                if target.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
+                    && std::fs::remove_file(&target).is_ok()
+                {
+                    removed += 1;
+                }
+            }
+        }
+    }
+    Ok(removed)
+}
+
 /// Copy a file to the desktop and return the new path.
 #[tauri::command]
 fn place_on_desktop(path: String) -> Result<String, String> {
@@ -1269,6 +1312,8 @@ pub fn run() {
             restart_app,
             runtime_info,
             open_folder,
+            open_shader_dir,
+            reset_mod_approval,
             place_on_desktop,
             set_net_off,
             net_off,

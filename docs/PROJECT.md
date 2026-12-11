@@ -49,6 +49,10 @@ web/                 官网、下载页、商城页
 docs/                文档与截图
 ```
 
+## 2.1 与 ViewPoint 教程对齐的默认值
+
+安装器写入的启动参数是 `-agentlib:zbNative=policy=allow-all --`（不弹授权窗，弹窗有卡死案例），`-Xmx` 按物理内存一半设置并夹在 4G–8G，覆盖前把 `ProjectZomboid64.json/.bat` 备份成 `.zb.bak`。安装时还会创建 `%USERPROFILE%\Zomboid\Viewpoint shaderpacks`；设置页有「打开光影文件夹」和「重置模组授权」（删 `Zomboid\zombiebuddy\*.json`）。
+
 ## 3. 目录发现与注入
 
 `detect()` 依次尝试：手动路径 → Steam 库（`libraryfolders.vdf`）→ 常见安装目录。结果里包含游戏版本，版本号读的是 `%USERPROFILE%\Zomboid\console.txt` 中带 `integrity=` 或 `demo=` 的行。
