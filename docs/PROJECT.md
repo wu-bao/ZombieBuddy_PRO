@@ -120,6 +120,7 @@ Gitee 放在最后是有意的：如果它的发布滞后，排前面会让客�
 | `fetch-all-meta.py` | 全量元数据（77k），cursor/page 双模式，jsonl 断点 |
 | `ai-review.py` | 批量判定文本候选，支持并发 |
 | `merge-index.py` | 按层合并索引，输出新增/移除/变化报告 |
+| `compact-index.py` | 生成发布版索引（裁字段、截描述，< 1 MB） |
 | `build-market.py` | 三层合并（早期版本） |
 | `scrape.sh` | 一键刷新 |
 
@@ -145,7 +146,12 @@ Steam 接口的几个硬限制（实测）：
 - 索引每轮变化都会写进 commit message：`mods: +N -M ~K (deps layer)`
 - `mods-full` 用 `--max-minutes 300` 主动收尾，cursor 和已抓数据存 `actions/cache`，下次续跑
 
-商城页在 `web/market.html`，部署到 `/market/`，前端直接读 `/mods.json`。
+仓库里的 `mods.json` 是**完整索引**（含 `direct` / `via` / `depth` / `ai_reason` 等合并所需字段）。发布前跑 `compact-index.py` 生成 `publish/mods.json`：只保留市场渲染用到的字段，描述截到 160 字，体积从 1.5 MB 降到 850 KB 左右（目标 < 1 MB），VPS 上 scp 的是这份。
+
+商城页在 `web/market.html`，部署到 `/market/`，前端用 XHR 读 `/mods.json`：
+- 进度条是原生 `<progress>`，值来自 `xhr.onprogress` 的 `loaded / total`，不是定时器假动画
+- 没有 `Content-Length`（chunked）时切成不确定态，原生元素自己滚动
+- 收完先切到「正在解析索引…」，留一帧再 `JSON.parse`，避免大 JSON 解析期间界面卡住看起来像死机
 
 ## 8. 构建与发布
 

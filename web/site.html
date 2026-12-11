@@ -483,7 +483,7 @@
             <h1>装好加载器，<br />只需点一次。</h1>
             <p>自动找到游戏目录，处理下载与启动参数，装完就能进游戏。</p>
             <div class="actions">
-              <a class="btn" id="download" href="ZombieBuddy_PRO.exe" download>下载 Windows 版</a>
+              <a class="btn" id="download" href="https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_PRO.exe" download>下载 Windows 版</a>
               <a class="btn btn-quiet" href="https://github.com/wu-bao/ZombieBuddy_PRO" target="_blank" rel="noreferrer">查看源码</a>
             </div>
           </div>
@@ -576,7 +576,7 @@
             <h2 class="lede">现在下载</h2>
             <p class="meta" id="meta">Windows 10 / 11 · 单文件，免安装 · 约 14 MB</p>
             <p style="margin: 26px 0 0">
-              <a class="btn" id="download-main" href="ZombieBuddy_PRO.exe" download>下载 Windows 版</a>
+              <a class="btn" id="download-main" href="https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_PRO.exe" download>下载 Windows 版</a>
             </p>
             <div class="notice" id="wechat" hidden>
               当前在微信内打开，无法直接下载 exe。点右上角「···」选择「在浏览器打开」，再从本页下载。
@@ -607,7 +607,7 @@
         document.getElementById("wechat").hidden = false;
       }
 
-      fetch("launcher.json", { cache: "no-store" })
+      fetch("https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/launcher.json", { cache: "no-store" })
         .then(function (r) {
           return r.ok ? r.json() : null;
         })

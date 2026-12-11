@@ -199,7 +199,7 @@
       <h1>ZombieBuddy_PRO</h1>
       <p class="sub">Project Zomboid 的 ZombieBuddy 启动器</p>
 
-      <a class="btn" href="/ZombieBuddy_PRO.exe" download>
+      <a class="btn" href="https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_PRO.exe" download>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 3v10.6l3.3-3.3 1.4 1.4-5.7 5.7-5.7-5.7 1.4-1.4 3.3 3.3V3h2zM5 19h14v2H5v-2z" />
         </svg>
@@ -221,7 +221,7 @@
           rel="noreferrer"
           >从 Gitee 下载</a
         >
-        · 想要更小的入口？<a href="/ZombieBuddy_Setup.exe" download>安装程序 229 KB</a>
+        · 想要更小的入口？<a href="https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_Setup.exe" download>安装程序 229 KB</a>
       </p>
     </main>
 
@@ -231,7 +231,7 @@
         document.getElementById("wechat").hidden = false;
       }
 
-      fetch("/launcher.json", { cache: "no-store" })
+      fetch("https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/launcher.json", { cache: "no-store" })
         .then(function (r) {
           return r.ok ? r.json() : null;
         })

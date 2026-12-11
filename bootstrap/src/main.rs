@@ -12,10 +12,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-const MANIFESTS: [&str; 3] = [
-    "https://zb.xjtx.cc/launcher.json",
+// OSS first; the GitHub release copy is only a mirror for users who cannot
+// reach Aliyun. The VPS is not a download source (uplink too small).
+const MANIFESTS: [&str; 2] = [
     "https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/launcher.json",
-    "http://38.95.75.2:8082/launcher.json",
+    "https://github.com/wu-bao/ZombieBuddy_PRO/releases/download/zb-latest/launcher.json",
 ];
 
 #[cfg(windows)]

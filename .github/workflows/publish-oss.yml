@@ -1,0 +1,121 @@
+name: publish-oss
+
+# Everything the public downloads lives in the Aliyun OSS bucket: the portable
+# exe, the small installer, launcher.json and the mod index. The VPS keeps only
+# the HTML shell, because its uplink cannot carry 14 MB per visitor.
+#
+# Manual on purpose: a build landing in the artifact section must not become the
+# version every user updates to. Dispatch this when a build is actually released.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version written into launcher.json, e.g. 0.1.1"
+        default: "0.1.1"
+      notes:
+        description: "Release notes shown in the launcher"
+        default: ""
+      build_run:
+        description: "build workflow run id (empty = latest successful)"
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: resolve build artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RUN_ID="${{ inputs.build_run }}"
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(gh run list --workflow=build --status success --limit 1 \
+              --json databaseId --jq '.[0].databaseId')
+          fi
+          echo "build run: $RUN_ID"
+          ART=$(gh api "repos/${{ github.repository }}/actions/runs/$RUN_ID/artifacts" \
+            --jq '.artifacts[0].name')
+          gh run download "$RUN_ID" -n "$ART" -D artifact
+          find artifact -type f | sort
+
+      - name: assemble release files
+        env:
+          VERSION: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          EXE=$(find artifact -name zombiebuddy-pro.exe | head -1)
+          SETUP=$(find artifact -name ZombieBuddy_Setup.exe | head -1)
+          test -n "$EXE"
+          test -n "$SETUP"
+          cp "$EXE" ZombieBuddy_PRO.exe
+          cp "$SETUP" ZombieBuddy_Setup.exe
+          SHA=$(sha256sum ZombieBuddy_PRO.exe | cut -d' ' -f1)
+          export SHA
+          python3 - <<'PY'
+import json, os
+manifest = {
+    "version": os.environ["VERSION"],
+    "url": "https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_PRO.exe",
+    "sha256": os.environ["SHA"],
+    "notes": os.environ.get("NOTES", ""),
+}
+with open("launcher.json", "w", encoding="utf-8") as fh:
+    json.dump(manifest, fh, ensure_ascii=False, indent=2)
+    fh.write("\n")
+PY
+          cat launcher.json
+          python3 -I scripts/compact-index.py --in mods.json --out publish/mods.json
+
+      - name: upload to OSS
+        env:
+          OSS_AK_ID: ${{ secrets.OSS_AK_ID }}
+          OSS_AK_SECRET: ${{ secrets.OSS_AK_SECRET }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install -q oss2
+          python3 - <<'PY'
+import os
+import oss2
+from oss2.models import BucketCors, CorsRule
+
+auth = oss2.Auth(os.environ["OSS_AK_ID"], os.environ["OSS_AK_SECRET"])
+bucket = oss2.Bucket(auth, "https://oss-cn-beijing.aliyuncs.com", "zbbin-launcher")
+
+# launcher.json / mods.json are read by fetch() from zb.xjtx.cc, so the bucket
+# needs a CORS rule before the market page and the download page can use them.
+rule = CorsRule(
+    allowed_origins=["*"],
+    allowed_methods=["GET", "HEAD"],
+    allowed_headers=["*"],
+    expose_headers=["ETag", "Content-Length"],
+    max_age_seconds=86400,
+)
+bucket.put_bucket_cors(BucketCors([rule]))
+
+for key, path in [
+    ("ZombieBuddy_PRO.exe", "ZombieBuddy_PRO.exe"),
+    ("ZombieBuddy_Setup.exe", "ZombieBuddy_Setup.exe"),
+    ("launcher.json", "launcher.json"),
+    ("mods.json", "publish/mods.json"),
+]:
+    bucket.put_object_from_file(key, path)
+    print("uploaded", key, os.path.getsize(path))
+PY
+
+      # The installer falls back to this copy when Aliyun is unreachable.
+      - name: mirror manifest on the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload zb-latest launcher.json --clobber

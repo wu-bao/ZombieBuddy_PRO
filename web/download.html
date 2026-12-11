@@ -108,7 +108,7 @@
       <h1>ZombieBuddy_PRO</h1>
       <p class="sub">Project Zomboid 的 ZombieBuddy 启动器 · Windows 10/11</p>
 
-      <a class="btn" id="download" href="ZombieBuddy_PRO.exe" download>下载</a>
+      <a class="btn" id="download" href="https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_PRO.exe" download>下载</a>
       <p class="meta" id="meta">最新版本</p>
       <p class="stats" id="stats" hidden></p>
 
@@ -133,7 +133,7 @@
       }
 
       // version + changelog come from the same manifest the launcher updates from
-      fetch("launcher.json", { cache: "no-store" })
+      fetch("https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/launcher.json", { cache: "no-store" })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (data) {
           if (!data) return;

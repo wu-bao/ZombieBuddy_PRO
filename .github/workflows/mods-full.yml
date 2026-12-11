@@ -177,6 +177,24 @@ jobs:
             mods-diff.json
           retention-days: 30
 
+      - name: build published index
+        run: python -I scripts/compact-index.py --in mods.json --out publish/mods.json
+
+      - name: upload index to OSS
+        env:
+          OSS_AK_ID: ${{ secrets.OSS_AK_ID }}
+          OSS_AK_SECRET: ${{ secrets.OSS_AK_SECRET }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install -q oss2
+          python3 - <<'PY'
+          import os, oss2
+          auth = oss2.Auth(os.environ['OSS_AK_ID'], os.environ['OSS_AK_SECRET'])
+          bucket = oss2.Bucket(auth, 'https://oss-cn-beijing.aliyuncs.com', 'zbbin-launcher')
+          bucket.put_object_from_file('mods.json', 'publish/mods.json')
+          print('uploaded mods.json', os.path.getsize('publish/mods.json'))
+          PY
+
       - name: publish to zb.xjtx.cc
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -191,5 +209,5 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
-          scp -i ~/.ssh/id_ed25519 mods.json \
+          scp -i ~/.ssh/id_ed25519 publish/mods.json \
             "$VPS_USER@$VPS_HOST:/var/www/zb/mods.json"

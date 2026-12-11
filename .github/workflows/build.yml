@@ -40,6 +40,11 @@ jobs:
       - name: build portable exe
         run: npm run tauri build
 
+      # The small installer downloads the portable exe, so it ships alongside it
+      # and publish-oss.yml can push both without a second Windows runner.
+      - name: build setup installer
+        run: cargo build --release --manifest-path bootstrap/Cargo.toml
+
       - name: checksum
         shell: bash
         run: |
@@ -52,4 +57,5 @@ jobs:
           path: |
             src-tauri/target/release/zombiebuddy-pro.exe
             src-tauri/target/release/exe.sha256
+            bootstrap/target/release/ZombieBuddy_Setup.exe
           retention-days: 30

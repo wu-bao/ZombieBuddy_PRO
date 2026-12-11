@@ -53,6 +53,8 @@ var I18N: Record<Lang, Record<string, string>> = {
     free_and: "和",
     free_after: "开源（点击跳转）。如果你是付费得到此软件，请立刻退款并给差评。",
     change_lang: "语言",
+    link_douyin: "抖音",
+    link_rainyun: "雨云",
     zb_not_ready: "ZB 文件未就绪，请检查网络后重试",
     install_failed: "安装失败，请重试",
     dbg_netoff: "模拟断网",
@@ -122,6 +124,8 @@ var I18N: Record<Lang, Record<string, string>> = {
     free_and: "和",
     free_after: "開源（點擊跳轉）。如果你是付費得到此軟體，請立刻退款並給差評。",
     change_lang: "語言",
+    link_douyin: "抖音",
+    link_rainyun: "雨雲",
     zb_not_ready: "ZB 檔案未就緒，請檢查網路後重試",
     install_failed: "安裝失敗，請重試",
     dbg_netoff: "模擬斷網",
@@ -191,6 +195,8 @@ var I18N: Record<Lang, Record<string, string>> = {
     free_and: "and",
     free_after: "(click to open). If you paid for it, get a refund and leave a bad review.",
     change_lang: "Language",
+    link_douyin: "CN TK",
+    link_rainyun: "rainyun",
     zb_not_ready: "ZB files are not ready. Check your connection and retry.",
     install_failed: "Install failed. Please retry.",
     dbg_netoff: "Fake offline",
@@ -673,15 +679,13 @@ const GH_RELEASE_MANIFEST =
 /** Primary source: public-read OSS bucket (oss-cn-beijing). */
 const OSS_MANIFEST = "https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/update-oss.json";
 
-/** Stable fallback mirror on the user's own VPS (slow but always reachable). */
-const VPS_MANIFEST = "http://38.95.75.2:8082/update-server.json";
-
 /** Tried in order; first working manifest wins. `id` is the stable key that
- *  user preferences are stored against; the shown name follows the language. */
+ *  user preferences are stored against; the shown name follows the language.
+ *  The VPS mirror was dropped on purpose: its uplink is too small for mod
+ *  binaries, so every download goes through OSS or a GitHub mirror. */
 const MANIFEST_SOURCES: { id: string; name: string; url: string; proxy: string | null }[] = [
   { id: "oss", name: "src_oss", url: OSS_MANIFEST, proxy: null },
   { id: "ghfast", name: "src_ghfast", url: GH_RELEASE_MANIFEST, proxy: "https://ghfast.top" },
-  { id: "vps", name: "src_vps", url: VPS_MANIFEST, proxy: null },
   { id: "ghproxy", name: "src_ghproxy", url: GH_RELEASE_MANIFEST, proxy: "https://gh-proxy.com" },
   {
     id: "raw",
@@ -1303,13 +1307,13 @@ function bindManualPanel() {
 // ---------------------------------------------------------------------------
 
 /**
- * `launcher.json` mirrors first (they are the authoritative version), then the
- * Gitee release API as a fallback for users who cannot reach the VPS or OSS.
- * The backend understands both manifest shapes.
+ * `launcher.json` on OSS is authoritative, with the Gitee release API as the
+ * fallback for users who cannot reach Aliyun. The backend understands both
+ * manifest shapes. Nothing here points at the VPS any more: its bandwidth is
+ * reserved for the website shell, not for 14 MB binaries.
  */
 const SELF_UPDATE_MANIFESTS = [
   "https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/launcher.json",
-  "http://38.95.75.2:8082/launcher.json",
   "https://gitee.com/api/v5/repos/shinato/ZombieBuddy_PRO/releases/latest",
 ];
 
@@ -2154,10 +2158,9 @@ function todayStamp() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** `promo.json` mirrors, same hosts as the binaries. */
+/** `promo.json` lives on OSS only, next to the binaries. */
 const PROMO_MANIFESTS = [
   "https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/promo.json",
-  "http://38.95.75.2:8082/promo.json",
 ];
 
 interface PromoItem {

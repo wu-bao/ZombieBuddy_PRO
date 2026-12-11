@@ -316,6 +316,62 @@
         font-size: 14px;
       }
 
+      /* Loading state: a real <progress> element driven by the response size,
+         so the bar tracks bytes on the wire instead of faking motion. */
+      .loadwrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 72px 0 40px;
+        transition: opacity 0.25s ease;
+      }
+
+      .loadwrap.done {
+        opacity: 0;
+      }
+
+      .loadlabel {
+        color: var(--on-surface);
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .loadbar {
+        appearance: none;
+        -webkit-appearance: none;
+        width: min(420px, 76vw);
+        height: 8px;
+        border: none;
+        border-radius: var(--shape-full);
+        background: var(--surface-high);
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14);
+        overflow: hidden;
+      }
+
+      .loadbar::-webkit-progress-bar {
+        background: var(--surface-high);
+        border-radius: var(--shape-full);
+      }
+
+      .loadbar::-webkit-progress-value {
+        background: linear-gradient(90deg, var(--primary), #6fd47f);
+        border-radius: var(--shape-full);
+        transition: width 0.18s ease-out;
+      }
+
+      .loadbar::-moz-progress-bar {
+        background: linear-gradient(90deg, var(--primary), #6fd47f);
+        border-radius: var(--shape-full);
+      }
+
+      .loadmeta {
+        color: var(--on-variant);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        min-height: 1em;
+      }
+
       .more {
         display: block;
         margin: 28px auto 0;
@@ -393,7 +449,12 @@
     </div>
 
     <main>
-      <div class="status" id="status">加载中…</div>
+      <div class="loadwrap" id="loadwrap">
+        <div class="loadlabel" id="loadlabel">正在获取模组索引</div>
+        <progress class="loadbar" id="loadbar" max="100" value="0"></progress>
+        <div class="loadmeta" id="loadmeta">0%</div>
+      </div>
+      <div class="status" id="status" hidden>加载中…</div>
       <div class="grid" id="grid"></div>
       <button class="more" id="more" hidden>加载更多</button>
     </main>
@@ -406,12 +467,34 @@
       const countEl = document.getElementById("count");
       const qEl = document.getElementById("q");
       const sortEl = document.getElementById("sort");
+      const loadWrap = document.getElementById("loadwrap");
+      const loadBar = document.getElementById("loadbar");
+      const loadLabel = document.getElementById("loadlabel");
+      const loadMeta = document.getElementById("loadmeta");
       let all = [];
       let view = [];
       let shown = 0;
       let source = "all";
 
       const srcLabel = { direct: "直接依赖", deps: "依赖框架", text: "描述提及" };
+
+      function fmtBytes(n) {
+        if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
+        if (n >= 1024) return Math.round(n / 1024) + " KB";
+        return n + " B";
+      }
+
+      function hideLoad() {
+        loadWrap.classList.add("done");
+        setTimeout(() => loadWrap.remove(), 260);
+      }
+
+      function failLoad(msg) {
+        loadWrap.hidden = true;
+        statusEl.hidden = false;
+        statusEl.style.display = "block";
+        statusEl.textContent = "数据加载失败：" + msg;
+      }
 
       function fmt(n) {
         if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
@@ -452,6 +535,7 @@
         shown = end;
         moreBtn.hidden = shown >= view.length;
         countEl.textContent = view.length + " 个模组";
+        statusEl.hidden = false;
         statusEl.style.display = view.length ? "none" : "block";
         statusEl.textContent = view.length ? "" : "没有匹配的模组";
       }
@@ -493,17 +577,73 @@
         });
       });
 
-      fetch("/mods.json", { cache: "no-cache" })
-        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-        .then((data) => {
-          all = data.mods || [];
-          const c = data.counts || {};
-          document.title = "ZB 模组市场 - " + all.length + " 个模组";
-          apply();
-        })
-        .catch((err) => {
-          statusEl.textContent = "数据加载失败：" + err;
-        });
+      // XHR instead of fetch: only XHR exposes byte progress, so the bar is tied
+      // to the actual response body rather than a timer.
+      //
+      // Aliyun OSS carries the index now; the origin copy is a fallback for the
+      // rare case where the bucket is unreachable (or CORS breaks).
+      const MODS_OSS = "https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/mods.json";
+
+      function loadIndex(url, fallback) {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", url + (url.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now(), true);
+        xhr.setRequestHeader("Cache-Control", "no-cache");
+
+        xhr.onprogress = (e) => {
+          if (e.lengthComputable && e.total) {
+            const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
+            loadBar.value = pct;
+            loadMeta.textContent = pct + "% · " + fmtBytes(e.loaded) + " / " + fmtBytes(e.total);
+          } else {
+            // No Content-Length (chunked): let the native element animate instead
+            // of showing a bar stuck at 0%.
+            loadBar.removeAttribute("value");
+            loadMeta.textContent = fmtBytes(e.loaded);
+          }
+        };
+
+        xhr.onload = () => {
+          if (xhr.status < 200 || xhr.status >= 300) {
+            if (fallback) {
+              loadIndex(fallback, null);
+              return;
+            }
+            failLoad(xhr.status);
+            return;
+          }
+          loadBar.removeAttribute("value");
+          loadLabel.textContent = "正在解析索引…";
+          loadMeta.textContent = fmtBytes(xhr.responseText.length);
+          // Give the browser one frame to paint the indeterminate bar before the
+          // synchronous JSON.parse blocks the main thread.
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              let data;
+              try {
+                data = JSON.parse(xhr.responseText);
+              } catch (err) {
+                failLoad("JSON 解析失败");
+                return;
+              }
+              all = data.mods || [];
+              document.title = "ZB 模组市场 - " + all.length + " 个模组";
+              apply();
+              hideLoad();
+            }, 16);
+          });
+        };
+
+        xhr.onerror = () => {
+          if (fallback) {
+            loadIndex(fallback, null);
+            return;
+          }
+          failLoad("网络错误");
+        };
+        xhr.send();
+      }
+
+      loadIndex(MODS_OSS, "/mods.json");
     </script>
   </body>
 </html>

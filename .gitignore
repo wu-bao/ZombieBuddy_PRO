@@ -38,3 +38,6 @@ zb-origin.crt
 __pycache__/
 *.pyc
 bootstrap/target/
+
+# generated published index
+publish/
