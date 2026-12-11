@@ -13,8 +13,8 @@
 | 入口 | 地址 |
 |---|---|
 | 官网 | https://zb.xjtx.cc |
-| 直接下载 | https://zb.xjtx.cc/ZombieBuddy_PRO.exe |
-| 小安装器（229 KB） | https://zb.xjtx.cc/ZombieBuddy_Setup.exe |
+| 直接下载 | https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_PRO.exe |
+| 小安装器（229 KB） | https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_Setup.exe |
 | Gitee 镜像 | https://gitee.com/shinato/ZombieBuddy_PRO/releases |
 
 ## 功能
