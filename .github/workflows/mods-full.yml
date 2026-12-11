@@ -52,13 +52,16 @@ jobs:
             echo "STEAM_API_KEY secret is missing" >&2
             exit 1
           fi
+          # Keep a local copy of everything the sweep prints, so the run leaves
+          # a downloadable log even when the Actions log viewer is awkward.
+          set -o pipefail
           python -I scripts/fetch-all-meta.py --no-proxy --delay 0.4 \
             --out all-mods.json --checkpoint .cache/allmeta.cursor \
-            --max-minutes 300
+            --max-minutes 300 2>&1 | tee sweep.log
 
       - name: report progress
         run: |
-          python -I - <<'PY'
+          python -I - <<'PY' | tee -a sweep.log
           import json, os
           rows = sum(1 for line in open("all-mods.json.jsonl", encoding="utf-8") if line.strip())
           cursor = {}
@@ -67,6 +70,43 @@ jobs:
           print(f"rows so far: {rows}")
           print(f"pages done: {cursor.get('page', 0)}")
           PY
+
+      - name: job summary
+        if: always()
+        run: |
+          {
+            echo "## mods-full sweep"
+            echo
+            echo '| item | value |'
+            echo '|---|---|'
+            if [ -f all-mods.json ]; then
+              echo "| rows in all-mods.json | $(python -I -c 'import json;print(json.load(open("all-mods.json"))["total"])' 2>/dev/null || echo '?') |"
+            fi
+            if [ -f .cache/allmeta.cursor ]; then
+              echo "| pages done | $(python -I -c 'import json;print(json.load(open(".cache/allmeta.cursor")).get("page",0))' 2>/dev/null || echo '?') |"
+            fi
+            if [ -f all-mods.json.jsonl ]; then
+              echo "| jsonl rows | $(wc -l < all-mods.json.jsonl) |"
+            fi
+            echo "| failed page requests | $(grep -c 'FAILED\\|page failed' sweep.log 2>/dev/null || echo 0) |"
+            echo
+            if [ -f all-mods.json.jsonl ]; then
+              echo '### last progress lines'
+              echo '```'
+              grep '\[progress\]' sweep.log 2>/dev/null | tail -5 || tail -5 sweep.log 2>/dev/null || echo 'no log'
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          head -c 4000 sweep.log 2>/dev/null >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: upload sweep log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sweep-log
+          path: sweep.log
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: text candidates not in the live index
         run: |

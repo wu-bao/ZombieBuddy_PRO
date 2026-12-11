@@ -9,7 +9,10 @@ on:
   push:
     branches: [main]
   workflow_run:
-    workflows: ["build", "Sync ZombieBuddy", "mods"]
+    # "Sync ZombieBuddy" is deliberately absent: the VPS dispatches it every
+    # 10 minutes, and each run would drag a full Gitee mirror along with it.
+    # Upstream ZB releases are mirrored by the schedule below instead.
+    workflows: ["build", "mods"]
     types: [completed]
   schedule:
     - cron: "17 3 */12 * *"

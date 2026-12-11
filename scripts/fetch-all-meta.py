@@ -31,6 +31,10 @@ APPID = 108600
 API = "https://api.steampowered.com/IPublishedFileService/QueryFiles/v1/"
 UA = "zombiebuddy-pro/0.1 (mods indexer)"
 
+# Steam ignores or rejects `page` past this value, so page mode can never see
+# more than PAGE_LIMIT * per_page items. The rest has to be walked with a cursor.
+PAGE_LIMIT = 500
+
 # EPublishedFileQueryType
 QUERY_TYPES = {
     "vote": 1,
@@ -212,7 +216,16 @@ def main() -> int:
         )
         body = probe.get("response", {})
         total = int(body.get("total") or 0)
-        last_page = max(1, -(-total // args.per_page))
+        wanted = max(1, -(-total // args.per_page))
+        last_page = min(PAGE_LIMIT, wanted)
+        if wanted > PAGE_LIMIT:
+            print(
+                f"page mode stops at {PAGE_LIMIT} pages "
+                f"({PAGE_LIMIT * args.per_page} of {total} items); "
+                f"the tail needs a cursor pass",
+                file=sys.stderr,
+                flush=True,
+            )
         first_rows = body.get("publishedfiledetails") or []
 
         def ingest(rows: list[dict]) -> int:
@@ -242,19 +255,30 @@ def main() -> int:
             )
 
         completed = 0
+        failed = 0
+        started = time.time()
         with cf.ThreadPoolExecutor(max_workers=args.concurrency) as pool:
             futures = [
                 pool.submit(work, p)
                 for p in range(args.start_page + 1, last_page + 1)
             ]
             for fut in cf.as_completed(futures):
-                p, data = fut.result()
+                try:
+                    p, data = fut.result()
+                except Exception as exc:  # noqa: BLE001 - keep the pool going
+                    failed += 1
+                    print(f"  page failed: {exc}", file=sys.stderr, flush=True)
+                    continue
                 rows = data.get("response", {}).get("publishedfiledetails") or []
                 ingest(rows)
                 completed += 1
                 if completed % 50 == 0:
+                    elapsed = time.time() - started
+                    rate = completed / elapsed if elapsed else 0.0
                     print(
-                        f"{completed} pages done, {len(items)} items",
+                        f"[progress] {completed}/{last_page - args.start_page} pages "
+                        f"items={len(items)} ok={completed - failed} fails={failed} "
+                        f"{rate:.1f} pages/s",
                         flush=True,
                     )
         checkpoint.parent.mkdir(parents=True, exist_ok=True)
@@ -262,6 +286,9 @@ def main() -> int:
                               encoding="utf-8")
         total = total or len(items)
     else:
+      fails = 0
+      streak = 0
+      started = time.time()
       while True:
         if deadline and time.time() >= deadline:
             print(
@@ -270,14 +297,30 @@ def main() -> int:
             )
             break
         page += 1
-        data = call(
-            op,
-            args.key,
-            qtype,
-            cursor,
-            args.per_page,
-            page_num=page if args.use_page else 0,
-        )
+        try:
+            data = call(
+                op,
+                args.key,
+                qtype,
+                cursor,
+                args.per_page,
+                page_num=page if args.use_page else 0,
+            )
+        except Exception as exc:  # noqa: BLE001 - one bad page must not end the sweep
+            fails += 1
+            streak += 1
+            print(f"page {page}: FAILED ({exc})", file=sys.stderr, flush=True)
+            page -= 1
+            if streak >= 5:
+                print(
+                    f"5 failures in a row at page {page + 1}; stopping",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                break
+            time.sleep(min(30, 2 * streak))
+            continue
+        streak = 0
         body = data.get("response", {})
         rows = body.get("publishedfiledetails") or []
         total = int(body.get("total") or total or 0)
@@ -288,10 +331,28 @@ def main() -> int:
                 items[mod["id"]] = mod
                 fresh.append(mod)
         next_cursor = body.get("next_cursor") or ""
+        expected_pages = (
+            min(PAGE_LIMIT, max(1, -(-total // args.per_page))) if total else 0
+        )
+        # One line per page, plus a roll-up every 25 so a long sweep still shows
+        # where it is, how fast, and how many pages failed.
         print(
-            f"page {page}: +{len(rows)} total {len(items)}/{total or '?'}",
+            f"page {page}: +{len(rows)} total {len(items)}/{total or '?'} "
+            f"fails={fails}",
             flush=True,
         )
+        if page % 25 == 0:
+            elapsed = time.time() - started
+            rate = page / elapsed if elapsed else 0.0
+            left = max(0, (expected_pages or page) - page)
+            eta = left / rate / 60 if rate else 0.0
+            print(
+                f"[progress] {page}/{expected_pages or '?'} pages "
+                f"({page * 100 // expected_pages if expected_pages else 0}%) "
+                f"items={len(items)} fails={fails} "
+                f"{rate:.2f} pages/s eta={eta:.1f}m elapsed={elapsed / 60:.1f}m",
+                flush=True,
+            )
         if fresh:
             with jsonl.open("a", encoding="utf-8") as fh:
                 for mod in fresh:
@@ -303,7 +364,8 @@ def main() -> int:
         if not rows:
             # page mode occasionally returns an empty body for a valid page;
             # retry the same page a couple of times before giving up
-            if args.use_page and total and page < max(1, -(-total // args.per_page)):
+            expected = min(PAGE_LIMIT, max(1, -(-total // args.per_page))) if total else 0
+            if args.use_page and expected and page < expected:
                 empty += 1
                 if empty <= 3:
                     print(f"  empty page {page}, retrying", file=sys.stderr, flush=True)
@@ -313,7 +375,7 @@ def main() -> int:
             break
         empty = 0
         if args.use_page:
-            last_page = max(1, -(-total // args.per_page))
+            last_page = min(PAGE_LIMIT, max(1, -(-total // args.per_page)))
             if page >= last_page:
                 break
         else:

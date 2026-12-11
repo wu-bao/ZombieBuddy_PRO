@@ -31,7 +31,7 @@ ZombieBuddy_PRO 是 ZombieBuddy（ZB）的第三方启动器。ZB 是 zed-0xff �
 
 ## 2. 技术栈与目录
 
-- 前端：TypeScript + Vite，单页 `src/main.ts`（约 2400 行），无框架
+- 前端：TypeScript + Vite，单页 `src/main.ts`（约 2900 行），无框架
 - 后端：Rust + Tauri 2，命令在 `src-tauri/src/`
 - 打包：便携 exe（`bundle.active = false`），另有 229 KB 的 bootstrap 安装器
 
@@ -52,6 +52,45 @@ docs/                文档与截图
 ## 2.1 与 ViewPoint 教程对齐的默认值
 
 安装器写入的启动参数是 `-agentlib:zbNative=policy=allow-all --`（不弹授权窗，弹窗有卡死案例），`-Xmx` 按物理内存一半设置并夹在 4G–8G，覆盖前把 `ProjectZomboid64.json/.bat` 备份成 `.zb.bak`。安装时还会创建 `%USERPROFILE%\Zomboid\Viewpoint shaderpacks`；设置页有「打开光影文件夹」和「重置模组授权」（删 `Zomboid\zombiebuddy\*.json`）。
+
+## 2.2 启动参数速查（ZB 与游戏原生）
+
+来源：上游 `doc/CommandLine.md`、`doc/Installation.md`，2026-12 核对。
+
+### ZombieBuddy（agent 参数）
+
+写法：`-agentlib:zbNative=key=value,key2=value2 --`，逗号分隔，`--` 必需；Mac/Linux 用 `-javaagent:ZombieBuddy.jar=... --`。
+
+| 参数 | 取值 / 默认 | 说明 |
+|---|---|---|
+| `policy` | prompt（默认）/ deny-new / allow-all | 未批准或内容变化的 jar 如何处理；策略在 agent 启动时锁定 |
+| `allow_unsigned_mods` | true（默认） | false 时没有 `.zbs` 签名的 mod 会被拦下 |
+| `experimental` | 关 | 实验性补丁，部分 mod 依赖 |
+| `verbosity` | 0（-2…2） | 日志详细度，环境变量 `ZB_VERBOSITY` 优先 |
+| `frontend` | auto | 授权弹窗后端：auto/swing/tinyfd/console |
+| `http_client_timeout` | 5 秒 | Steam/GitHub 请求超时 |
+| `http_cache_ttl` | 3600 秒 | 0 关闭缓存 |
+| `config_dir` | `~/.zombie_buddy` | 配置目录 |
+| `prop_prefix` | 未设 | 用 `-Dzb.policy=...` 这类系统属性传参 |
+| `patches_jar` / `expose_classes` / `exit_after_game_init` | 未设 | 开发与 CI 用 |
+
+批准记录：`%USERPROFILE%\.zombie_buddy\mod_approvals.json`（和 `Zomboid` 同级的那个文件夹），删掉后重新弹窗。
+
+### 游戏原生（PZ）
+
+| 参数 | 说明 |
+|---|---|
+| `-Xmx<N>m` | JVM 堆。游戏默认 3072m，3D 模式会因内存不足弹回上帝视角；本启动器按物理内存一半设置，夹在 4–8G |
+| `-debug` | 游戏调试模式。属于**游戏参数**，必须放在 `--` 之后，写进 vmArgs 或 `_JAVA_OPTIONS` 会让 JVM 报错 |
+| `--add-exports`、`-Dzomboid.steam`、`-Djava.library.path`、`-XX` GC 参数 | 游戏自带，本启动器只追加不改写 |
+
+其他文件：`%USERPROFILE%\Zomboid\Viewpoint shaderpacks`（光影包 zip，不解压）、`%USERPROFILE%\Zomboidiewpoint-framecap.properties`（`gameFps` / `gameUncapped`）。
+
+### 本启动器的映射
+
+- 配置页第 1 页（ZB）：默认 `policy=prompt`、允许所有 `policy=allow-all`、拒绝所有 `policy=deny-new`；高级里有 `allow_unsigned_mods=false` 和 `experimental`
+- 配置页第 2 页（原版）：`-Xmx` 自动或手选；高级里是 `-debug`
+- 安装时先删旧的 agent 参数再写入，换策略不需要手动清理
 
 ## 3. 目录发现与注入
 

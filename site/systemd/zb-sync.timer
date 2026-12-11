@@ -2,7 +2,10 @@
 Description=ZB mirror refresh timer
 
 [Timer]
-OnCalendar=*:0/10
+# Upstream ZB releases land every few weeks, so an hourly probe costs nothing in
+# freshness and keeps the Actions bill down: at 10 minutes this timer triggered
+# a full Gitee mirror 144 times a day.
+OnCalendar=*:0/60
 Persistent=true
 
 [Install]

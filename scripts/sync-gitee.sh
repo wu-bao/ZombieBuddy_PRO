@@ -73,15 +73,97 @@ fi
 # Gitee answers 200 with a literal `null` for a tag that has no release, so a
 # successful HTTP call is not enough: validate the payload.
 gitee_release_by_tag() {
-  curl -fsS "${GITEE_API}/releases/tags/$1?access_token=${GITEE_TOKEN}" 2>/dev/null \
-    | python3 -c '
+  local tag=$1 attempt payload parsed
+  for attempt in 1 2 3; do
+    payload=$(curl -sS "${GITEE_API}/releases/tags/${tag}?access_token=${GITEE_TOKEN}" 2>/dev/null || true)
+    parsed=$(printf '%s' "$payload" | python3 -c '
 import sys, json
 try:
     d = json.load(sys.stdin)
 except Exception:
     sys.exit(0)
 if isinstance(d, dict) and d.get("id"):
-    print(json.dumps(d))' 2>/dev/null || true
+    print(json.dumps(d))' 2>/dev/null || true)
+    if [ -n "$parsed" ]; then
+      printf '%s\n' "$parsed"
+      return 0
+    fi
+    # `null` is Gitee's authoritative "no release here" answer: stop retrying.
+    case "$payload" in
+      null|""|"[]") return 0 ;;
+    esac
+    sleep "$attempt"
+  done
+  return 0
+}
+
+# Fallback for the times /releases/tags/{tag} answers with something unusable
+# (Gitee 5xx, throttling). One list call covers every tag we care about.
+gitee_find_release() {
+  curl -sS "${GITEE_API}/releases?page=1&per_page=100&access_token=${GITEE_TOKEN}" 2>/dev/null \
+    | python3 -c '
+import sys, json
+tag = sys.argv[1]
+try:
+    rows = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+if not isinstance(rows, list):
+    sys.exit(0)
+for row in rows:
+    if isinstance(row, dict) and row.get("tag_name") == tag and row.get("id"):
+        print(json.dumps(row))
+        break' "$1" 2>/dev/null || true
+}
+
+# POST a release and keep Gitee's error body: `curl -f` reports a bare 400 and
+# throws away the reason. Echoes the new release id on success.
+gitee_create_release() {
+  local tag=$1 name=$2 body=$3 prerelease=$4 resp code payload
+  resp=$(curl -sS -X POST "${GITEE_API}/releases?access_token=${GITEE_TOKEN}" \
+    --data-urlencode "tag_name=${tag}" \
+    --data-urlencode "name=${name}" \
+    --data-urlencode "body=${body}" \
+    --data-urlencode "prerelease=${prerelease}" \
+    --data-urlencode "target_commitish=${BRANCH}" \
+    -w $'\n__HTTP__%{http_code}' 2>/dev/null || true)
+  code=$(printf '%s' "$resp" | tail -n1 | sed 's/^__HTTP__//')
+  payload=$(printf '%s' "$resp" | sed '$d')
+  case "$code" in
+    200|201)
+      printf '%s' "$payload" | python3 -c '
+import sys, json
+try:
+    print(json.load(sys.stdin).get("id", ""))
+except Exception:
+    pass' 2>/dev/null || true
+      return 0
+      ;;
+  esac
+  warn "create ${tag} -> HTTP ${code:-none}: $(printf '%s' "$payload" | tr '\n' ' ' | head -c 300)"
+  return 0
+}
+
+# Drop every attachment on the rolling ci-latest release. The next upload puts
+# back exactly one copy of each file, keeping the release at a few assets.
+prune_ci_assets() {
+  local id=$1 attach
+  curl -sS "${GITEE_API}/releases/${id}?access_token=${GITEE_TOKEN}" 2>/dev/null \
+    | python3 -c '
+import sys, json
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+for a in d.get("assets") or []:
+    if isinstance(a, dict) and a.get("id"):
+        print(a["id"])' 2>/dev/null \
+    | while read -r attach; do
+        [ -n "$attach" ] || continue
+        curl -sS -X DELETE \
+          "${GITEE_API}/releases/${id}/attach_files/${attach}?access_token=${GITEE_TOKEN}" \
+          >/dev/null 2>&1 || warn "could not delete asset $attach"
+      done
 }
 
 sync_release() {
@@ -91,14 +173,18 @@ sync_release() {
   body=$(gh release view "$tag" --repo "$GH_REPO" --json body --jq '.body // ""' 2>/dev/null || true)
   existing=$(gitee_release_by_tag "$tag")
   if [ -z "$existing" ]; then
+    existing=$(gitee_find_release "$tag")
+  fi
+  if [ -z "$existing" ]; then
     say "create gitee release $tag"
-    id=$(curl -fsS -X POST "${GITEE_API}/releases?access_token=${GITEE_TOKEN}" \
-      --data-urlencode "tag_name=${tag}" \
-      --data-urlencode "name=${name}" \
-      --data-urlencode "body=${body}" \
-      --data-urlencode "prerelease=${prerelease}" \
-      --data-urlencode "target_commitish=${BRANCH}" \
-      | python3 -c 'import sys,json; print(json.load(sys.stdin).get("id",""))')
+    id=$(gitee_create_release "$tag" "$name" "$body" "$prerelease")
+    if [ -z "$id" ]; then
+      # the POST may have lost a race with a release that appeared meanwhile
+      existing=$(gitee_find_release "$tag")
+      if [ -n "$existing" ]; then
+        id=$(printf '%s' "$existing" | python3 -c 'import sys,json; print(json.load(sys.stdin).get("id",""))')
+      fi
+    fi
   else
     id=$(printf '%s' "$existing" | python3 -c 'import sys,json; print(json.load(sys.stdin).get("id",""))')
     echo "release $tag already exists (id=$id)"
@@ -180,14 +266,14 @@ if [ -n "${RUN_ID:-}" ]; then
     CI_TAG="ci-latest"
     existing=$(gitee_release_by_tag "$CI_TAG")
     if [ -z "$existing" ]; then
-      curl -fsS -X POST "${GITEE_API}/releases?access_token=${GITEE_TOKEN}" \
-        --data-urlencode "tag_name=${CI_TAG}" \
-        --data-urlencode "name=CI build" \
-        --data-urlencode "body=Latest successful build, not a release." \
-        --data-urlencode "prerelease=true" \
-        --data-urlencode "target_commitish=${BRANCH}" >/dev/null || warn "creating $CI_TAG failed"
+      existing=$(gitee_find_release "$CI_TAG")
     fi
-    CI_ID=$(gitee_release_by_tag "$CI_TAG" | python3 -c '
+    if [ -z "$existing" ]; then
+      gitee_create_release "$CI_TAG" "CI build" \
+        "Latest successful build, not a release." true >/dev/null
+      existing=$(gitee_find_release "$CI_TAG")
+    fi
+    CI_ID=$(printf '%s' "$existing" | python3 -c '
 import sys, json
 try:
     d = json.load(sys.stdin)
@@ -195,6 +281,10 @@ except Exception:
     d = {}
 print(d.get("id", "") if isinstance(d, dict) else "")' 2>/dev/null || true)
     if [ -n "$CI_ID" ]; then
+      # Gitee does not replace same-named attachments, it appends. Without this
+      # prune ci-latest grew to 189 assets (73 copies of the exe), and every
+      # lookup had to pull that whole payload.
+      prune_ci_assets "$CI_ID"
       find "$WORK/ci" -type f | while read -r file; do
         base=$(basename "$file")
         echo "  upload $base"
