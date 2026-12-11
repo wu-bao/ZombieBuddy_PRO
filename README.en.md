@@ -14,7 +14,7 @@ Scans for the game and injects the ZombieBuddy loader (Tauri 2 + Rust + TypeScri
 |---|---|
 | Website | https://zb.xjtx.cc |
 | Direct download | https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_PRO.exe |
-| Tiny installer (229 KB) | https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_Setup.exe |
+| Tiny installer (250 KB, native Win32) | https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_Setup.exe |
 | Gitee mirror | https://gitee.com/shinato/ZombieBuddy_PRO/releases |
 
 ## Features
