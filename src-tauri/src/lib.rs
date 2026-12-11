@@ -291,6 +291,37 @@ async fn open_promo(app: tauri::AppHandle, url: Option<String>) -> Result<(), St
     Ok(())
 }
 
+/// Debug console. A separate window on purpose: it stays usable while the main
+/// window is busy installing, and every control in it is a real mouse target.
+const DEBUG_LABEL: &str = "debug";
+
+#[tauri::command]
+async fn open_debug_window(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(existing) = app.get_webview_window(DEBUG_LABEL) {
+        let _ = existing.show();
+        let _ = existing.set_focus();
+        return Ok(());
+    }
+
+    tauri::WebviewWindowBuilder::new(
+        &app,
+        DEBUG_LABEL,
+        tauri::WebviewUrl::App("debug.html".into()),
+    )
+    .title("ZombieBuddy 调试台")
+    .inner_size(760.0, 600.0)
+    .min_inner_size(560.0, 440.0)
+    .center()
+    .build()
+    .map_err(|e| format!("opening debug window: {e}"))?;
+    Ok(())
+}
+
+#[tauri::command]
+fn restart_app(app: tauri::AppHandle) {
+    app.restart();
+}
+
 #[tauri::command]
 async fn detect() -> DetectResult {
     tauri::async_runtime::spawn_blocking(detect_inner)
@@ -469,6 +500,13 @@ async fn delete_zb() -> Result<Vec<String>, String> {
 // self update
 // ---------------------------------------------------------------------------
 
+#[derive(Debug, serde::Deserialize, Clone)]
+struct HistoryEntry {
+    version: String,
+    #[serde(default)]
+    notes: Option<String>,
+}
+
 #[derive(Debug, serde::Deserialize)]
 struct LauncherManifest {
     version: String,
@@ -477,6 +515,9 @@ struct LauncherManifest {
     sha256: Option<String>,
     #[serde(default)]
     notes: Option<String>,
+    /// Newest first. Lets one update show every release the user skipped.
+    #[serde(default)]
+    history: Vec<HistoryEntry>,
 }
 
 /// Gitee's public release API (`/repos/{owner}/{repo}/releases/latest`). It needs
@@ -532,6 +573,7 @@ fn manifest_from_gitee(
         url: exe.browser_download_url.clone(),
         sha256,
         notes: release.body.clone(),
+        history: Vec::new(),
     })
 }
 
@@ -584,6 +626,58 @@ fn read_pending() -> Option<(PendingUpdate, PathBuf)> {
     Some((pending, file))
 }
 
+/// Build the changelog shown for one update. Release notes are terse and this
+/// project ships often, so a single-version jump reads as one line and a larger
+/// jump lists every release in between instead of only the newest one.
+fn update_summary(manifest: &LauncherManifest, current: &str) -> String {
+    let mut between: Vec<&HistoryEntry> = manifest
+        .history
+        .iter()
+        .filter(|entry| is_newer(&entry.version, current))
+        .filter(|entry| !is_newer(&entry.version, &manifest.version))
+        .collect();
+    between.sort_by(|a, b| {
+        let left = version_parts(&a.version);
+        let right = version_parts(&b.version);
+        left.cmp(&right)
+    });
+    between.dedup_by(|a, b| a.version == b.version);
+
+    let fallback = || manifest.notes.clone().unwrap_or_default();
+
+    if between.is_empty() {
+        let notes = fallback();
+        if notes.trim().is_empty() {
+            return format!("从 {current} 升级到 {}", manifest.version);
+        }
+        return format!("从 {current} 升级到 {}
+
+{notes}", manifest.version);
+    }
+
+    if between.len() == 1 {
+        let entry = between[0];
+        let notes = entry.notes.clone().unwrap_or_else(fallback);
+        return format!("从 {current} 升级到 {}
+
+{notes}", entry.version);
+    }
+
+    let mut out = format!(
+        "从 {current} 跨越 {} 个版本更新到 {}",
+        between.len(),
+        manifest.version
+    );
+    for entry in between {
+        let notes = entry.notes.clone().unwrap_or_default();
+        out.push_str(&format!("
+
+{}
+{}", entry.version, notes.trim()));
+    }
+    out
+}
+
 /// Fetch `launcher.json` and, when it advertises a newer build, download it into
 /// the update folder and write `pending.json`. Nothing is swapped while the app
 /// runs: the next launch applies it, so a failed download can never leave a
@@ -628,12 +722,14 @@ async fn self_update(
         let dir = update_dir().ok_or("no config directory")?;
         std::fs::create_dir_all(&dir).map_err(|e| format!("creating {}: {e}", dir.display()))?;
 
+        let summary = update_summary(&manifest, &current);
+
         let _ = app.emit(
             "launcher-update",
             serde_json::json!({
                 "phase": "found",
                 "version": manifest.version,
-                "notes": manifest.notes.clone().unwrap_or_default(),
+                "notes": summary,
             }),
         );
 
@@ -701,7 +797,7 @@ async fn self_update(
             serde_json::json!({
                 "phase": "done",
                 "version": manifest.version,
-                "notes": manifest.notes.unwrap_or_default(),
+                "notes": update_summary(&manifest, &current),
             }),
         );
 
@@ -811,6 +907,8 @@ pub fn run() {
             clear_manual_path,
             steam_running,
             open_promo,
+            open_debug_window,
+            restart_app,
             set_net_off,
             net_off,
             self_update,

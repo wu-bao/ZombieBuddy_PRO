@@ -64,16 +64,41 @@ jobs:
           SHA=$(sha256sum ZombieBuddy_PRO.exe | cut -d' ' -f1)
           export SHA
           python3 - <<'PY'
-          import json, os
+          import json, os, urllib.request
+
+          version = os.environ["VERSION"]
+          notes = os.environ.get("NOTES", "")
+
+          # Keep a short release history so one update can show every version a
+          # user skipped. The previous manifest is the only state we need.
+          history = []
+          try:
+              url = "https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/launcher.json"
+              with urllib.request.urlopen(url, timeout=10) as response:
+                  old = json.load(response)
+              history = [
+                  entry
+                  for entry in old.get("history", [])
+                  if isinstance(entry, dict) and entry.get("version")
+              ]
+          except Exception as exc:  # first publish, or bucket unreachable
+              print("no existing history:", exc)
+
+          history = [entry for entry in history if entry["version"] != version]
+          history.insert(0, {"version": version, "notes": notes})
+          history = history[:40]
+
           manifest = {
-              "version": os.environ["VERSION"],
+              "version": version,
               "url": "https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_PRO.exe",
               "sha256": os.environ["SHA"],
-              "notes": os.environ.get("NOTES", ""),
+              "notes": notes,
+              "history": history,
           }
           with open("launcher.json", "w", encoding="utf-8") as fh:
               json.dump(manifest, fh, ensure_ascii=False, indent=2)
               fh.write("\n")
+          print("history entries:", len(history))
           PY
           cat launcher.json
           python3 -I scripts/compact-index.py --in mods.json --out publish/mods.json

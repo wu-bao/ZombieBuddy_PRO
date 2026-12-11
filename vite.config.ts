@@ -13,6 +13,17 @@ export default defineConfig(() => ({
   // 2. tauri expects a fixed port, fail if that port is not available.
   //    5173 avoids the Windows excluded ranges (1329-2028) that Hyper-V /
   //    winnat reserve, which makes 1420 fail with EACCES after some reboots.
+  //
+  // Two entry points: the launcher UI and the debug console, which Tauri opens
+  // as its own window.
+  build: {
+    rollupOptions: {
+      input: {
+        main: "index.html",
+        debug: "debug.html",
+      },
+    },
+  },
   server: {
     port: 5173,
     strictPort: true,

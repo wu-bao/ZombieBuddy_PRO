@@ -42,6 +42,11 @@ static HWND_BUTTON: AtomicIsize = AtomicIsize::new(0);
 
 static CANCEL: AtomicU32 = AtomicU32::new(0);
 
+/// UI scale in 1/1000 units. The design below is laid out for 96 dpi at 2x;
+/// higher system DPI multiplies it again and the window is clamped to the work
+/// area so it always fits a laptop screen.
+static SCALE_MILLI: AtomicU32 = AtomicU32::new(2000);
+
 /// Everything the worker thread wants the UI thread to show.
 struct Phase {
     status: String,
@@ -114,7 +119,6 @@ const BS_PUSHBUTTON: u32 = 0;
 const PBS_SMOOTH: u32 = 0x0000_0001;
 const SS_LEFT: u32 = 0x0000_0000;
 const SW_SHOW: i32 = 5;
-const SW_HIDE: i32 = 0;
 const WM_CREATE: u32 = 0x0001;
 const WM_DESTROY: u32 = 0x0002;
 const WM_CLOSE: u32 = 0x0010;
@@ -130,8 +134,16 @@ const FW_NORMAL: i32 = 400;
 const FW_SEMIBOLD: i32 = 600;
 const MB_OK: u32 = 0x0000_0000;
 const MB_ICONERROR: u32 = 0x0000_0010;
-const MB_ICONINFORMATION: u32 = 0x0000_0040;
 const ICC_PROGRESS_CLASS: u32 = 0x0000_0020;
+const SPI_GETWORKAREA: u32 = 0x0030;
+
+#[repr(C)]
+struct Rect {
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
+}
 
 #[link(name = "user32")]
 extern "system" {
@@ -165,6 +177,8 @@ extern "system" {
     fn MessageBoxW(hwnd: Hwnd, text: *const u16, caption: *const u16, kind: u32) -> i32;
     fn LoadCursorW(instance: Hinstance, name: *const u16) -> isize;
     fn SetProcessDPIAware() -> i32;
+    fn GetDpiForSystem() -> u32;
+    fn SystemParametersInfoW(action: u32, param: u32, data: *mut c_void, win_ini: u32) -> i32;
 }
 
 #[link(name = "gdi32")]
@@ -289,7 +303,37 @@ fn main() {
     }
 }
 
+/// 960x540 at 96 dpi is the design size: twice the old dialog, still readable
+/// on a 1366x768 laptop. Higher DPI scales it up, and a work-area clamp keeps
+/// the bottom controls on screen.
+unsafe fn design_scale() -> f64 {
+    let dpi = GetDpiForSystem();
+    let dpi = if dpi == 0 { 96 } else { dpi } as f64;
+    // Follow the system DPI, but never balloon past 1.6x: a 300% desktop must
+    // still get a dialog, not a wall.
+    let mut scale = (dpi / 96.0).clamp(1.0, 1.6);
+
+    let mut work: Rect = std::mem::zeroed();
+    if SystemParametersInfoW(
+        SPI_GETWORKAREA,
+        0,
+        &mut work as *mut Rect as *mut c_void,
+        0,
+    ) != 0
+    {
+        let width = (work.right - work.left) as f64;
+        let height = (work.bottom - work.top) as f64;
+        let fit = (width * 0.85 / 760.0).min(height * 0.85 / 460.0);
+        if fit > 0.0 && scale > fit {
+            scale = fit;
+        }
+    }
+    scale.max(0.55)
+}
+
 unsafe fn create_window() -> Result<(), String> {
+    let scale = design_scale();
+    SCALE_MILLI.store((scale * 1000.0) as u32, Ordering::SeqCst);
     let instance = GetModuleHandleW(std::ptr::null());
     let class_name = wide("ZombieBuddySetupWnd");
     let class = WndClassW {
@@ -315,8 +359,8 @@ unsafe fn create_window() -> Result<(), String> {
         WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
         0x8000_0000u32 as i32, // CW_USEDEFAULT
         0x8000_0000u32 as i32,
-        520,
-        300,
+        (760.0 * scale) as i32,
+        (460.0 * scale) as i32,
         0,
         0,
         instance,
@@ -379,29 +423,40 @@ unsafe extern "system" fn wnd_proc(hwnd: Hwnd, msg: u32, w_param: usize, l_param
 
 unsafe fn build_controls(hwnd: Hwnd) {
     let instance = GetModuleHandleW(std::ptr::null());
-    let body = CreateFontW(
-        -14, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0,
-        wide("Segoe UI").as_ptr(),
-    );
-    let title_font = CreateFontW(
-        -26, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0,
-        wide("Segoe UI").as_ptr(),
-    );
-    let small = CreateFontW(
-        -12, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0,
-        wide("Segoe UI").as_ptr(),
-    );
+    let scale = SCALE_MILLI.load(Ordering::SeqCst) as f64 / 1000.0;
+    let sc = |v: i32| (v as f64 * scale).round() as i32;
+    let font = |px: i32, weight: i32| {
+        CreateFontW(
+            -sc(px),
+            0,
+            0,
+            0,
+            weight,
+            0,
+            0,
+            0,
+            DEFAULT_CHARSET,
+            0,
+            0,
+            CLEARTYPE_QUALITY,
+            0,
+            wide("Segoe UI").as_ptr(),
+        )
+    };
+    let body = font(16, FW_NORMAL);
+    let title_font = font(30, FW_SEMIBOLD);
+    let small = font(13, FW_NORMAL);
 
-    let mut child = |class: &str, text: &str, style: u32, x: i32, y: i32, w: i32, h: i32| {
+    let child = |class: &str, text: &str, style: u32, x: i32, y: i32, w: i32, h: i32| {
         CreateWindowExW(
             0,
             wide(class).as_ptr(),
             wide(text).as_ptr(),
             WS_CHILD | WS_VISIBLE | style,
-            x,
-            y,
-            w,
-            h,
+            sc(x),
+            sc(y),
+            sc(w),
+            sc(h),
             hwnd,
             0,
             instance,
@@ -409,34 +464,45 @@ unsafe fn build_controls(hwnd: Hwnd) {
         )
     };
 
-    let title = child("STATIC", "ZombieBuddy_PRO", SS_LEFT, 28, 18, 460, 36);
+    let title = child("STATIC", "ZombieBuddy_PRO", SS_LEFT, 40, 26, 680, 46);
     SendMessageW(title, WM_SETFONT, title_font as usize, 1);
 
-    let status = child("STATIC", "准备中…", SS_LEFT, 28, 60, 460, 22);
+    let status = child("STATIC", "准备中…", SS_LEFT, 40, 78, 680, 26);
     SendMessageW(status, WM_SETFONT, body as usize, 1);
     HWND_STATUS.store(status, Ordering::SeqCst);
 
-    let bar = child("msctls_progress32", "", PBS_SMOOTH, 28, 96, 460, 14);
+    let bar = child("msctls_progress32", "", PBS_SMOOTH, 40, 116, 680, 16);
     SendMessageW(bar, PBM_SETRANGE32, 0, 1000);
     HWND_BAR.store(bar, Ordering::SeqCst);
 
-    let detail = child("STATIC", "", SS_LEFT, 28, 116, 460, 18);
+    let detail = child("STATIC", "", SS_LEFT, 40, 140, 680, 22);
     SendMessageW(detail, WM_SETFONT, small as usize, 1);
     HWND_DETAIL.store(detail, Ordering::SeqCst);
 
-    let notes = child("STATIC", "", SS_LEFT, 28, 144, 460, 60);
-    SendMessageW(notes, WM_SETFONT, small as usize, 1);
-    HWND_NOTES.store(notes, Ordering::SeqCst);
+    // Fixed pitch instead of the release notes: this window is the first thing
+    // a new user sees, and a changelog means nothing before the first install.
+    let pitch = child(
+        "STATIC",
+        "ZombieBuddy_PRO 是为小白而生的 ZombieBuddy 一键安装器。
+快速 · 方便 · 简单",
+        SS_LEFT,
+        40,
+        178,
+        680,
+        52,
+    );
+    SendMessageW(pitch, WM_SETFONT, small as usize, 1);
+    HWND_NOTES.store(pitch, Ordering::SeqCst);
 
     let button = CreateWindowExW(
         0,
         wide("BUTTON").as_ptr(),
         wide("取消").as_ptr(),
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
-        400,
-        212,
-        88,
-        30,
+        sc(600),
+        sc(372),
+        sc(96),
+        sc(34),
         hwnd,
         ID_BUTTON as isize,
         instance,
@@ -479,9 +545,7 @@ unsafe fn refresh_ui(hwnd: Hwnd) {
     if h_detail != 0 {
         SetWindowTextW(h_detail, wide(&detail).as_ptr());
     }
-    if h_notes != 0 {
-        SetWindowTextW(h_notes, wide(&notes).as_ptr());
-    }
+    let _ = (h_notes, notes); // the slogan is fixed; release notes stay in the app
     if h_bar != 0 {
         SendMessageW(h_bar, PBM_SETPOS, pct as usize, 0);
     }
@@ -594,12 +658,6 @@ fn install() -> Result<(), String> {
         return launch(&exe);
     }
 
-    if !manifest.notes.is_empty() {
-        if let Ok(mut phase) = PHASE.lock() {
-            phase.notes = manifest.notes.clone();
-        }
-    }
-
     let headline = if local.is_empty() {
         format!("正在安装 {}", manifest.version)
     } else {
@@ -692,12 +750,21 @@ struct Manifest {
     version: String,
     url: String,
     sha256: Option<String>,
-    notes: String,
+}
+
+/// `ZB_SETUP_MANIFEST` pins a single manifest, which is what the UI preview
+/// uses to point the dialog at a throttled local server.
+fn manifest_urls() -> Vec<String> {
+    match std::env::var("ZB_SETUP_MANIFEST") {
+        Ok(url) if !url.trim().is_empty() => vec![url],
+        _ => MANIFESTS.iter().map(|url| url.to_string()).collect(),
+    }
 }
 
 fn fetch_manifest() -> Result<Manifest, String> {
     let mut last = String::from("所有镜像都无法访问");
-    for url in MANIFESTS {
+    for url in manifest_urls() {
+        let url = url.as_str();
         let mut body = Vec::new();
         let result = http_get(url, |chunk, _, _| {
             body.extend_from_slice(chunk);
@@ -1063,7 +1130,6 @@ fn parse_manifest(text: &str) -> Result<Manifest, String> {
         version,
         url,
         sha256: field(text, "sha256"),
-        notes: field(text, "notes").unwrap_or_default(),
     })
 }
 

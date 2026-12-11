@@ -653,13 +653,22 @@ function playCredits() {
 
 let brandSpin = 0;
 
+/** One full turn of the zombie head. Cheap enough to run on every click. */
+function spinBrand() {
+  const icon = document.querySelector<HTMLImageElement>(".brand-icon");
+  if (!icon) return;
+  brandSpin += 360;
+  icon.style.transform = `rotate(${brandSpin}deg)`;
+}
+
 function bindBrandSpin() {
   const brand = document.getElementById("brand-lockup");
-  const icon = document.querySelector<HTMLImageElement>(".brand-icon");
-  if (!brand || !icon) return;
-  brand.addEventListener("click", () => {
-    brandSpin += 360;
-    icon.style.transform = `rotate(${brandSpin}deg)`;
+  if (brand) brand.addEventListener("click", spinBrand);
+  // Every button press turns the head: next/back/about/language/install and
+  // the rest, so the UI answers with one consistent motion.
+  document.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("button")) spinBrand();
   });
 }
 
@@ -2286,13 +2295,60 @@ function bindDebugToggle() {
     const target = event.target as HTMLElement | null;
     if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
 
-    const panel = el("debug-panel");
-    const replay = el("btn-replay");
-    if (!panel) return;
-    const show = panel.hidden;
-    panel.hidden = !show;
-    if (replay) replay.hidden = !show;
     event.preventDefault();
+    // The panel became a real window: it survives the main window being busy,
+    // and every control in it is clickable instead of a keyboard-only aside.
+    void invoke("open_debug_window");
+  });
+}
+
+/**
+ * The debug window drives the main one through app-wide events, so the fake
+ * update run never touches the network or the filesystem.
+ */
+async function bindDebugBridge() {
+  await listen<{ version: string; notes: string }>("debug-simulate-update", (event) => {
+    const { version, notes } = event.payload;
+    const pill = el("tb-update");
+    const label = el("tb-update-label");
+    const ver = el("tb-update-ver");
+    const state = el("tb-update-state");
+    const fill = el("tb-update-fill");
+    const notesEl = el("tb-update-notes");
+    if (!pill || !label || !ver || !state || !fill || !notesEl) return;
+
+    pill.hidden = false;
+    pill.classList.remove("is-done");
+    label.textContent = t("update_downloading");
+    ver.textContent = `v${version}`;
+    state.textContent = "0%";
+    notesEl.textContent = notes;
+    fill.style.width = "0%";
+
+    let pct = 0;
+    const timer = window.setInterval(() => {
+      pct = Math.min(100, pct + 4);
+      fill.style.width = `${pct}%`;
+      state.textContent = `${pct}%`;
+      if (pct < 100) return;
+      window.clearInterval(timer);
+      pill.classList.add("is-done");
+      label.textContent = t("update_done");
+      state.textContent = t("update_ready");
+    }, 60);
+  });
+
+  await listen("debug-clear-update", () => {
+    const pill = el("tb-update");
+    if (pill) pill.hidden = true;
+  });
+
+  await listen("debug-rescan", () => {
+    document.getElementById("btn-rescan")?.click();
+  });
+
+  await listen("debug-delete", () => {
+    document.getElementById("btn-del")?.click();
   });
 }
 
@@ -2362,6 +2418,7 @@ window.addEventListener("DOMContentLoaded", () => {
   bindManualPanel();
   bindWizard();
   bindDebugToggle();
+  void bindDebugBridge();
   bindSettings();
   applyLang(currentLang);
   startSteamWatcher();
