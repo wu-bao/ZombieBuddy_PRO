@@ -1711,22 +1711,9 @@ function bindWizard() {
     button.disabled = true;
     button.classList.remove("is-danger");
 
-    // Restoring is a file delete: a spinner there would only fake a wait.
-    if (!isRestore) {
-      button.classList.add("loading");
-      button.setAttribute("aria-label", t("installing"));
-      // inline SVG ring: renders reliably in WebView2, no text
-      button.innerHTML =
-        '<svg class="btn-spinner" viewBox="0 0 24 24" aria-hidden="true">' +
-        '<circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="3"/>' +
-        '<path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
-        "</svg>";
-      const spinnerLabel = document.createElement("span");
-      spinnerLabel.textContent = t("installing");
-      button.append(spinnerLabel);
-    }
-
-    const started = performance.now();
+    // No "installing" state: the copy is nearly instant, and a spinner that
+    // blinks for one frame reads as a glitch. The status bar already covers the
+    // only slow case (first-time download).
     let failed = false;
     let selfHealed = false;
     try {
@@ -1771,15 +1758,6 @@ function bindWizard() {
         console.error(err);
       }
 
-      // keep the spinner up for at least half a second
-      if (!isRestore) {
-        const elapsed = performance.now() - started;
-        if (elapsed < 500) {
-          await new Promise((resolve) => window.setTimeout(resolve, 500 - elapsed));
-        }
-      }
-
-      // the spinner is cosmetic: whatever happened above, the button comes back
       button.classList.remove("loading");
       button.disabled = false;
       renderInstallPage();
