@@ -439,12 +439,179 @@
           </div>
 
           <div class="wizard-actions">
-            <button class="continue-btn" id="btn-install" type="button" data-i18n="install_start">
+            <button class="continue-btn is-ghost" id="btn-install-config" type="button" data-i18n="configure" hidden>
+              配置
+            </button>
+            <button class="continue-btn" id="btn-install" type="button" data-i18n="next_step">
+              下一步
+            </button>
+          </div>
+        </div>
+
+        <div class="wizard-page" id="wizard-config" hidden>
+          <header class="wizard-head">
+            <h1 data-i18n="cfg_title">启动参数</h1>
+            <p data-i18n="cfg_policy">模组授权</p>
+          </header>
+
+          <div class="policy-list">
+            <label class="policy-card">
+              <input type="radio" name="zb-policy" value="default" checked />
+              <span class="policy-body">
+                <span class="policy-name" data-i18n="cfg_default">默认</span>
+                <span class="policy-desc" data-i18n="cfg_default_desc"
+                  >每个 mod 都需要手动同意后才能加载</span
+                >
+              </span>
+            </label>
+
+            <label class="policy-card">
+              <input type="radio" name="zb-policy" value="allow" />
+              <span class="policy-body">
+                <span class="policy-name" data-i18n="cfg_allow">允许所有（建议）</span>
+                <span class="policy-desc" data-i18n="cfg_allow_desc"
+                  >不询问，加载所有 mod（当默认配置弹窗遇到问题如无法点击等请切换到此配置）</span
+                >
+              </span>
+            </label>
+
+            <label class="policy-card">
+              <input type="radio" name="zb-policy" value="deny" />
+              <span class="policy-body">
+                <span class="policy-name" data-i18n="cfg_deny">拒绝所有</span>
+                <span class="policy-desc" data-i18n="cfg_deny_desc"
+                  >不会加载任何 mod，相当于 ZB 白装了，不推荐</span
+                >
+              </span>
+            </label>
+          </div>
+
+          <div class="wizard-actions">
+            <button class="continue-btn is-ghost" id="btn-config-back" type="button" data-i18n="back">
+              上一步
+            </button>
+            <button class="continue-btn" id="btn-config-next" type="button" data-i18n="next_step">
+              下一步
+            </button>
+          </div>
+        </div>
+
+        <div class="wizard-page" id="wizard-summary" hidden>
+          <header class="wizard-head">
+            <h1 data-i18n="summary_title">确认配置</h1>
+            <p data-i18n="summary_sub">将按以下配置安装</p>
+          </header>
+
+          <dl class="summary-list" id="summary-list"></dl>
+
+          <div class="wizard-actions">
+            <button class="continue-btn is-ghost" id="btn-summary-back" type="button" data-i18n="back">
+              上一步
+            </button>
+            <button class="continue-btn" id="btn-summary-start" type="button" data-i18n="install_start">
               开始安装
             </button>
           </div>
         </div>
+
+        <div class="wizard-page" id="wizard-zb-advanced" hidden>
+          <header class="wizard-head">
+            <h1 data-i18n="adv_title">高级配置</h1>
+            <p data-i18n="adv_sub">一般保持默认即可</p>
+          </header>
+
+          <label class="policy-card policy-switch">
+            <span class="policy-body">
+              <span class="policy-name" data-i18n="adv_unsigned">允许加载未签名 mod</span>
+              <span class="policy-desc" data-i18n="adv_unsigned_desc"
+                >允许加载没有 zbs 签名的第三方 mod</span
+              >
+            </span>
+            <input class="cfg-switch" type="checkbox" id="zb-unsigned" role="switch" checked
+              aria-label="允许加载未签名 mod" />
+          </label>
+
+          <label class="policy-card policy-switch">
+            <span class="policy-body">
+              <span class="policy-name" data-i18n="adv_experimental">实验性补丁</span>
+              <span class="policy-desc" data-i18n="adv_experimental_desc"
+                >部分 mod 依赖此开关打开</span
+              >
+            </span>
+            <input class="cfg-switch" type="checkbox" id="zb-experimental" role="switch"
+              aria-label="实验性补丁" />
+          </label>
+
+          <div class="wizard-actions">
+            <button class="continue-btn is-ghost" id="btn-zbadv-back" type="button" data-i18n="back">
+              上一步
+            </button>
+            <button class="continue-btn" id="btn-zbadv-next" type="button" data-i18n="next_step">
+              下一步
+            </button>
+          </div>
+        </div>
+
+        <div class="wizard-page" id="wizard-vanilla" hidden>
+          <header class="wizard-head">
+            <h1 data-i18n="vanilla_title">原版设置</h1>
+            <p data-i18n="vanilla_sub">游戏本身的内存与调试开关</p>
+          </header>
+
+          <div class="policy-card policy-memory">
+            <span class="policy-body">
+              <span class="mem-head">
+                <span class="policy-name" data-i18n="memory_label">内存（-Xms / -Xmx）</span>
+                <button class="mem-help" id="mem-help" type="button" data-i18n="memory_help_btn">作者建议</button>
+              </span>
+              <span class="policy-desc" data-i18n="memory_desc">3D 模式吃内存</span>
+            </span>
+            <div class="mem-control">
+              <div class="mem-values">
+                <span><i data-i18n="memory_min">最小</i> <b id="mem-min-label">3 GB</b></span>
+                <span><i data-i18n="memory_max">最大</i> <b id="mem-max-label">8 GB</b></span>
+              </div>
+              <div class="mem-track">
+                <div class="mem-fill" id="mem-fill"></div>
+                <input class="mem-range" id="mem-min" type="range" min="3" max="10" step="1" value="3" aria-label="最小内存" />
+                <input class="mem-range" id="mem-max" type="range" min="3" max="10" step="1" value="8" aria-label="最大内存" />
+              </div>
+            </div>
+          </div>
+
+          <details class="adv">
+            <summary data-i18n="adv_title">高级配置</summary>
+
+            <label class="policy-card policy-switch">
+              <span class="policy-body">
+                <span class="policy-name" data-i18n="cfg_debug">调试模式</span>
+                <span class="policy-desc" data-i18n="cfg_debug_desc">正常不要开启</span>
+              </span>
+              <input class="cfg-switch" type="checkbox" id="zb-debug" role="switch" aria-label="调试模式" />
+            </label>
+          </details>
+
+          <div class="wizard-actions">
+            <button class="continue-btn is-ghost" id="btn-vanilla-back" type="button" data-i18n="back">
+              上一步
+            </button>
+            <button class="continue-btn" id="btn-vanilla-next" type="button" data-i18n="next_step">
+              下一步
+            </button>
+          </div>
+        </div>
       </section>
+    <!-- memory hint: centred modal, lives inside #app so the rounded sheet
+         clips the scrim (a fixed full-window layer paints the transparent
+         gutter gray on WebView2) -->
+    <div class="modal" id="mem-modal" hidden>
+      <div class="modal-scrim" data-close="mem-modal"></div>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mem-modal-title">
+        <h2 id="mem-modal-title" data-i18n="memory_help_title">内存怎么填</h2>
+        <p id="mem-modal-body" data-i18n="memory_help_body">内容待补充。</p>
+        <button class="continue-btn" type="button" data-close="mem-modal" data-i18n="memory_help_ok">知道了</button>
+      </div>
+    </div>
     </div>
 
     <!-- debug panel: outside #app so it is visible during the splash too -->

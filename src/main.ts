@@ -70,6 +70,48 @@ var I18N: Record<Lang, Record<string, string>> = {
     settings_shader_note: "把光影包 zip 直接放进去，不要解压，游戏里按 Delete 选择",
     settings_approval: "重置模组授权弹窗",
     settings_approval_done: "已删除 {n} 个授权记录，下次启动会重新询问",
+    configure: "配置",
+    reinstall: "重新安装",
+    adv_title: "高级配置",
+    adv_sub: "一般保持默认即可",
+    summary_title: "确认配置",
+    summary_sub: "将按以下配置安装",
+    summary_policy: "模组授权",
+    summary_unsigned: "未签名 mod",
+    summary_experimental: "实验性补丁",
+    summary_memory: "内存",
+    summary_debug: "调试模式",
+    on: "开",
+    off: "关",
+    policy_prompt: "默认（逐个确认）",
+    policy_allow: "允许所有",
+    policy_deny: "拒绝所有",
+    adv_unsigned: "允许加载未签名 mod",
+    adv_unsigned_desc: "允许加载没有 zbs 签名的第三方 mod",
+    adv_experimental: "实验性补丁",
+    adv_experimental_desc: "部分 mod 依赖此开关打开",
+    vanilla_title: "原版设置",
+    vanilla_sub: "游戏本身的内存与调试开关",
+    memory_label: "内存（-Xmx）",
+    memory_help_btn: "作者建议",
+    memory_help_title: "内存怎么填",
+    memory_help_body: "内容待补充。",
+    memory_help_ok: "知道了",
+    memory_min: "最小",
+    memory_max: "最大",
+    memory_desc: "3D 模式吃内存",
+    memory_auto: "自动",
+    cfg_title: "启动参数",
+    cfg_policy: "模组授权",
+    cfg_default: "默认",
+    cfg_default_desc: "每个 mod 都需要手动同意后才能加载",
+    cfg_allow: "允许所有（建议）",
+    cfg_allow_desc: "不询问，加载所有 mod（当默认配置弹窗遇到问题如无法点击等请切换到此配置）",
+    cfg_deny: "拒绝所有",
+    cfg_deny_desc: "不会加载任何 mod，相当于 ZB 白装了，不推荐",
+    cfg_debug: "调试模式",
+    cfg_debug_desc: "正常不要开启",
+    next_step: "下一步",
     zb_not_ready: "ZB 文件未就绪，请检查网络后重试",
     install_failed: "安装失败，请重试",
     dbg_netoff: "模拟断网",
@@ -156,6 +198,48 @@ var I18N: Record<Lang, Record<string, string>> = {
     settings_shader_note: "把光影包 zip 直接放進去，不要解壓，遊戲裡按 Delete 選擇",
     settings_approval: "重設模組授權彈窗",
     settings_approval_done: "已刪除 {n} 個授權記錄，下次啟動會重新詢問",
+    configure: "設定",
+    reinstall: "重新安裝",
+    adv_title: "進階設定",
+    adv_sub: "一般保持預設即可",
+    summary_title: "確認設定",
+    summary_sub: "將按以下設定安裝",
+    summary_policy: "模組授權",
+    summary_unsigned: "未簽名 mod",
+    summary_experimental: "實驗性補丁",
+    summary_memory: "記憶體",
+    summary_debug: "除錯模式",
+    on: "開",
+    off: "關",
+    policy_prompt: "預設（逐個確認）",
+    policy_allow: "允許全部",
+    policy_deny: "拒絕全部",
+    adv_unsigned: "允許載入未簽名 mod",
+    adv_unsigned_desc: "允許載入沒有 zbs 簽名的第三方 mod",
+    adv_experimental: "實驗性補丁",
+    adv_experimental_desc: "部分 mod 依賴此開關開啟",
+    vanilla_title: "原版設定",
+    vanilla_sub: "遊戲本身的記憶體與除錯開關",
+    memory_label: "記憶體（-Xmx）",
+    memory_help_btn: "作者建議",
+    memory_help_title: "記憶體怎麼填",
+    memory_help_body: "內容待補充。",
+    memory_help_ok: "知道了",
+    memory_min: "最小",
+    memory_max: "最大",
+    memory_desc: "3D 模式吃記憶體",
+    memory_auto: "自動",
+    cfg_title: "啟動參數",
+    cfg_policy: "模組授權",
+    cfg_default: "預設",
+    cfg_default_desc: "每個 mod 都需要手動同意後才能載入",
+    cfg_allow: "允許全部（建議）",
+    cfg_allow_desc: "不詢問，載入所有 mod（當預設設定彈窗遇到問題如無法點擊等請切換到此設定）",
+    cfg_deny: "拒絕全部",
+    cfg_deny_desc: "不會載入任何 mod，相當於 ZB 白裝了，不推薦",
+    cfg_debug: "除錯模式",
+    cfg_debug_desc: "正常不要開啟",
+    next_step: "下一步",
     zb_not_ready: "ZB 檔案未就緒，請檢查網路後重試",
     install_failed: "安裝失敗，請重試",
     dbg_netoff: "模擬斷網",
@@ -239,9 +323,51 @@ var I18N: Record<Lang, Record<string, string>> = {
     loc_desktop_failed: "Could not copy to desktop: ",
     settings_viewpoint: "3D mode",
     settings_shader: "Open shaderpack folder",
-    settings_shader_note: "Drop shaderpack zips in directly — do not unzip; pick one in game with Delete",
+    settings_shader_note: "Drop shaderpack zips in directly, without unzipping. Pick one in game with Delete",
     settings_approval: "Reset mod approval",
     settings_approval_done: "Cleared {n} approval record(s); the dialog will ask again next launch",
+    configure: "Configure",
+    reinstall: "Reinstall",
+    adv_title: "Advanced",
+    adv_sub: "Leave these at their defaults unless told otherwise",
+    summary_title: "Review",
+    summary_sub: "Install with these settings",
+    summary_policy: "Mod approval",
+    summary_unsigned: "Unsigned mods",
+    summary_experimental: "Experimental patches",
+    summary_memory: "Memory",
+    summary_debug: "Debug mode",
+    on: "On",
+    off: "Off",
+    policy_prompt: "Default (approve each)",
+    policy_allow: "Allow all",
+    policy_deny: "Deny all",
+    adv_unsigned: "Allow unsigned mods",
+    adv_unsigned_desc: "Load third-party mods without a zbs signature",
+    adv_experimental: "Experimental patches",
+    adv_experimental_desc: "Some mods need this switch",
+    vanilla_title: "Game settings",
+    vanilla_sub: "Memory and debug switch for the game itself",
+    memory_label: "Memory (-Xmx)",
+    memory_help_btn: "Author's advice",
+    memory_help_title: "How to pick a size",
+    memory_help_body: "Text to be added.",
+    memory_help_ok: "Got it",
+    memory_min: "Min",
+    memory_max: "Max",
+    memory_desc: "3D mode is memory hungry",
+    memory_auto: "Auto",
+    cfg_title: "Launch options",
+    cfg_policy: "Mod approval",
+    cfg_default: "Default",
+    cfg_default_desc: "Every mod must be approved by hand before it loads",
+    cfg_allow: "Allow all (recommended)",
+    cfg_allow_desc: "No prompts, load every mod (switch to this if the default dialog cannot be clicked)",
+    cfg_deny: "Deny all",
+    cfg_deny_desc: "Loads nothing — ZombieBuddy would be pointless; not recommended",
+    cfg_debug: "Debug mode",
+    cfg_debug_desc: "Leave off for normal play",
+    next_step: "Next",
     zb_not_ready: "ZB files are not ready. Check your connection and retry.",
     install_failed: "Install failed. Please retry.",
     dbg_netoff: "Fake offline",
@@ -1481,6 +1607,10 @@ const WIZARD_PAGES = [
   "wizard-raccoon",
   "wizard-oss",
   "wizard-install",
+  "wizard-config",
+  "wizard-zb-advanced",
+  "wizard-vanilla",
+  "wizard-summary",
 ] as const;
 
 interface RuntimeInfo {
@@ -1493,6 +1623,7 @@ interface RuntimeInfo {
   on_desktop: boolean;
   in_downloads: boolean;
   debug: boolean;
+  ram_gb: number;
 }
 
 let runtimeTarget: { folder: string; file: string } | null = null;
@@ -1705,12 +1836,235 @@ function bindWizard() {
     }
   });
 
-  el("btn-install")?.addEventListener("click", async () => {
+  function openConfigPage() {
+    switchPage("wizard-install", "wizard-config", "forward");
+  }
+
+  el("btn-install")?.addEventListener("click", () => {
     const button = el<HTMLButtonElement>("btn-install");
     if (!button || button.disabled) return;
+    // With targets selected the click only opens the policy page; the actual
+    // install runs from there. Restoring still runs immediately.
+    if (pendingTargets().length > 0) {
+      openConfigPage();
+      return;
+    }
+    void runInstall({
+      policy: "default",
+      debug: false,
+      allowUnsigned: true,
+      experimental: false,
+      force: false,
+    });
+  });
+
+  el("btn-install-config")?.addEventListener("click", openConfigPage);
+
+  el("btn-config-back")?.addEventListener("click", () =>
+    switchPage("wizard-config", "wizard-install", "back"),
+  );
+
+  el("btn-config-next")?.addEventListener("click", () =>
+    switchPage("wizard-config", "wizard-zb-advanced", "forward"),
+  );
+
+  el("btn-zbadv-back")?.addEventListener("click", () =>
+    switchPage("wizard-zb-advanced", "wizard-config", "back"),
+  );
+
+  el("btn-zbadv-next")?.addEventListener("click", () => {
+    const start = el("btn-vanilla-start");
+    if (start) start.textContent = t(isInstalled() ? "reinstall" : "install_start");
+    switchPage("wizard-zb-advanced", "wizard-vanilla", "forward");
+  });
+
+  el("btn-vanilla-back")?.addEventListener("click", () =>
+    switchPage("wizard-vanilla", "wizard-zb-advanced", "back"),
+  );
+
+  el("btn-vanilla-next")?.addEventListener("blur", () => {});
+
+  const memEl = (id: string) => document.getElementById(id) as HTMLInputElement | null;
+
+  // Range follows the machine: max = physical RAM, default max = half of it.
+  void loadRuntimeInfo()
+    .then((info) => {
+      const min = memEl("mem-min");
+      const max = memEl("mem-max");
+      if (!min || !max) return;
+      const total = Math.max(4, Math.min(info.ram_gb, 64));
+      for (const el of [min, max]) {
+        el.min = "3";
+        el.max = String(total);
+      }
+      max.value = String(Math.max(4, Math.round(total / 2)));
+      min.value = "3";
+      paintMemory();
+    })
+    .catch(() => {});
+
+  el("mem-help")?.addEventListener("click", () => {
+    const modal = document.getElementById("mem-modal");
+    if (modal) showModal(modal);
+  });
+
+  for (const closer of document.querySelectorAll<HTMLElement>("[data-close]")) {
+    closer.addEventListener("click", () => {
+      const modal = document.getElementById(closer.dataset.close ?? "");
+      if (modal) hideModal(modal);
+    });
+  }
+
+  /** Pop the dialog in. Dropping .closing restarts the enter animation. */
+  function showModal(modal: HTMLElement) {
+    modal.classList.remove("closing");
+    modal.hidden = false;
+  }
+
+  /**
+   * Play the exit animation first, then hide. The timeout is a fallback for
+   * reduced-motion, where the animation may never fire its end event.
+   */
+  function hideModal(modal: HTMLElement) {
+    if (modal.hidden || modal.classList.contains("closing")) return;
+    modal.classList.add("closing");
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      modal.classList.remove("closing");
+      modal.hidden = true;
+    };
+    const card = modal.querySelector(".modal-card");
+    card?.addEventListener(
+      "animationend",
+      (event) => {
+        // ignore the enter animation finishing while we are closing
+        if ((event as AnimationEvent).animationName === "dialog-out") finish();
+      },
+      { once: true },
+    );
+    window.setTimeout(finish, 220);
+  }
+
+  function paintMemory() {
+    const min = memEl("mem-min");
+    const max = memEl("mem-max");
+    const fill = document.getElementById("mem-fill");
+    const minLabel = document.getElementById("mem-min-label");
+    const maxLabel = document.getElementById("mem-max-label");
+    if (!min || !max) return;
+
+    const low = Number(min.value);
+    const high = Number(max.value);
+    const floor = Number(min.min || 3);
+    const span = Math.max(1, Number(max.max || 10) - floor);
+    if (fill) {
+      fill.style.left = `${((low - floor) / span) * 100}%`;
+      fill.style.right = `${100 - ((high - floor) / span) * 100}%`;
+    }
+    if (minLabel) minLabel.textContent = `${low} GB`;
+    if (maxLabel) maxLabel.textContent = `${high} GB`;
+  }
+
+  el("mem-min")?.addEventListener("input", paintMemory);
+  el("mem-max")?.addEventListener("input", paintMemory);
+  paintMemory();
+
+  const selection = () => {
+    const picked = document.querySelector<HTMLInputElement>(
+      'input[name="zb-policy"]:checked',
+    );
+    const box = (id: string) => document.getElementById(id) as HTMLInputElement | null;
+    const low = Number(memEl("mem-min")?.value ?? 3);
+    const high = Number(memEl("mem-max")?.value ?? 8);
+    return {
+      policy: picked?.value ?? "default",
+      debug: box("zb-debug")?.checked === true,
+      allowUnsigned: box("zb-unsigned")?.checked !== false,
+      experimental: box("zb-experimental")?.checked === true,
+      memoryMb: high * 1024,
+      memoryMinMb: low * 1024,
+    };
+  };
+
+  function paintSummary() {
+    const list = el("summary-list");
+    const start = el("btn-summary-start");
+    if (start) start.textContent = t(isInstalled() ? "reinstall" : "install_start");
+    if (!list) return;
+
+    const picked = selection();
+    const policyLabel =
+      picked.policy === "allow"
+        ? t("policy_allow")
+        : picked.policy === "deny"
+          ? t("policy_deny")
+          : t("policy_prompt");
+    const rows: [string, string][] = [
+      [t("summary_policy"), policyLabel],
+      [t("summary_unsigned"), picked.allowUnsigned ? t("on") : t("off")],
+      [t("summary_experimental"), picked.experimental ? t("on") : t("off")],
+      [t("summary_memory"), `${picked.memoryMinMb / 1024} – ${picked.memoryMb / 1024} GB`],
+      [t("summary_debug"), picked.debug ? t("on") : t("off")],
+    ];
+
+    list.innerHTML = "";
+    for (const [key, value] of rows) {
+      const row = document.createElement("div");
+      row.className = "summary-row";
+      const dt = document.createElement("dt");
+      dt.textContent = key;
+      const dd = document.createElement("dd");
+      dd.textContent = value;
+      row.append(dt, dd);
+      list.append(row);
+    }
+  }
+
+  el("btn-vanilla-next")?.addEventListener("click", () => {
+    switchPage("wizard-vanilla", "wizard-summary", "forward");
+    paintSummary();
+  });
+
+  el("btn-summary-back")?.addEventListener("click", () =>
+    switchPage("wizard-summary", "wizard-vanilla", "back"),
+  );
+
+  el("btn-summary-start")?.addEventListener("click", () => {
+    const picked = selection();
+    // Back to the install page so the progress bar and result are visible.
+    switchPage("wizard-summary", "wizard-install", "back");
+    void runInstall({ ...picked, force: isInstalled() });
+  });
+
+  async function runInstall(options: {
+    policy: string;
+    debug: boolean;
+    allowUnsigned: boolean;
+    experimental: boolean;
+    memoryMb?: number;
+    memoryMinMb?: number;
+    force?: boolean;
+  }) {
+    const {
+      policy,
+      debug,
+      allowUnsigned,
+      experimental,
+      memoryMb,
+      memoryMinMb,
+      force = false,
+    } = options;
+    const button = el<HTMLButtonElement>("btn-install");
+    if (!button) return;
 
     const pending = pendingTargets();
-    const isRestore = pending.length === 0 && isInstalled();
+    const isRestore = !force && pending.length === 0 && isInstalled();
+    const targets = force && pending.length === 0 ? ["json", "bat", "steam"] : pending;
+    if (!isRestore) {
+      button.disabled = true;
+    }
 
     // The binaries must be on disk before injection means anything: join the
     // background download (the status bar shows its progress) instead of
@@ -1735,7 +2089,7 @@ function bindWizard() {
       if (pending.length > 0) {
         try {
           await withTimeout(
-            invoke<{ log: string[] }>("install", { targets: pending }),
+            invoke<{ log: string[] }>("install", { targets, policy, debug, allowUnsigned, experimental, memoryMb, memoryMinMb }),
             120_000,
             "install",
           );
@@ -1748,7 +2102,7 @@ function bindWizard() {
           await withTimeout(startZbSync(), 300_000, "download").catch(() => {});
           if (!zbReady()) throw first;
           await withTimeout(
-            invoke<{ log: string[] }>("install", { targets: pending }),
+            invoke<{ log: string[] }>("install", { targets, policy, debug, allowUnsigned, experimental, memoryMb, memoryMinMb }),
             120_000,
             "install",
           );
@@ -1788,7 +2142,7 @@ function bindWizard() {
         );
       }
     }
-  });
+  }
 }
 
 /**
@@ -1810,7 +2164,7 @@ function switchPage(fromId: string, toId: string, direction: "forward" | "back" 
       { opacity: 0, transform: `translateX(${26 * sign}px)` },
       { opacity: 1, transform: "translateX(0px)" },
     ],
-    { duration: 320, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)" },
+    { duration: 190, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)" },
   );
 }
 
@@ -1883,9 +2237,11 @@ function pendingTargets(): string[] {
 
 function updateInstallButton() {
   const button = el<HTMLButtonElement>("btn-install");
+  const config = el<HTMLButtonElement>("btn-install-config");
+  if (config) config.hidden = !isInstalled();
   if (!button) return;
   if (pendingTargets().length > 0) {
-    button.textContent = t("install_start");
+    button.textContent = t("next_step");
     button.classList.remove("is-danger");
     return;
   }
