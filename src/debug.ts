@@ -33,8 +33,18 @@ const HISTORY: Record<string, string> = {
 
 const versions = Object.keys(HISTORY).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
+function cmp(a: string, b: string): number {
+  const left = a.split(".").map((part) => Number.parseInt(part, 10) || 0);
+  const right = b.split(".").map((part) => Number.parseInt(part, 10) || 0);
+  for (let i = 0; i < Math.max(left.length, right.length); i += 1) {
+    const diff = (left[i] ?? 0) - (right[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
 function summarize(from: string, to: string): string {
-  const between = versions.filter((v) => v > from && v <= to);
+  const between = versions.filter((v) => cmp(v, from) > 0 && cmp(v, to) <= 0);
   if (between.length === 0) return `从 ${from} 升级到 ${to}\n\n${HISTORY[to] ?? ""}`;
   if (between.length === 1) return `从 ${from} 升级到 ${between[0]}\n\n${HISTORY[between[0]]}`;
   let out = `从 ${from} 跨越 ${between.length} 个版本更新到 ${to}`;
@@ -69,7 +79,7 @@ async function boot() {
 
   document.getElementById("btn-sim")?.addEventListener("click", async () => {
     const target = (document.getElementById("sim-version") as HTMLSelectElement).value;
-    if (target <= version) {
+    if (cmp(target, version) <= 0) {
       log(`目标版本 ${target} 不高于当前 ${version}，换一个再试`, "warn");
       return;
     }
