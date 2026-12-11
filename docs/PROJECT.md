@@ -87,10 +87,11 @@ ZB 文件下载在 `download_zb()` / `sync_update()`：分块（2 MB）并行、
 清单有多个源，顺序即优先级：
 
 ```
-OSS  launcher.json
-VPS  launcher.json
-Gitee releases/latest      ← 兜底
+OSS  launcher.json        ← 主源，所有二进制都在这里
+Gitee releases/latest     ← 兜底
 ```
+
+VPS 只提供 HTML 外壳，不再承载任何 exe 或清单：它的上行带宽撑不住 14 MB 的分发。小安装器（bootstrap）同样只读 OSS，OSS 不可达时退到 GitHub Release 里的 `launcher.json` 镜像。
 
 `self_update` 同时认识两种格式：
 
