@@ -37,6 +37,7 @@ Scans for the game and injects the ZombieBuddy loader (Tauri 2 + Rust + TypeScri
 |---|---|
 | Author | zed-0xff |
 | Source | https://github.com/zed-0xff/ZombieBuddy |
+| Website & mirror services | `web/` (pages), `site/` (Caddyfile, server scripts, systemd) |
 | Workshop (stable) | https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853 |
 | Workshop (beta) | https://steamcommunity.com/sharedfiles/filedetails/?id=3812624292 |
 

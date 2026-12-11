@@ -37,6 +37,7 @@
 |---|---|
 | 作者 | zed-0xff |
 | 源码 | https://github.com/zed-0xff/ZombieBuddy |
+| 网站与镜像服务 | `web/`（页面）、`site/`（Caddyfile、服务端脚本、systemd） |
 | Workshop（stable） | https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853 |
 | Workshop（beta） | https://steamcommunity.com/sharedfiles/filedetails/?id=3812624292 |
 
