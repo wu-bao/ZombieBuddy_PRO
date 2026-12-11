@@ -73,12 +73,17 @@ jobs:
 
   # Only on a manual dispatch with `publish` checked. Reads the version from
   # tauri.conf.json, so the exe and the manifest can never disagree.
+  # The permissions block has to cover what publish-oss declares, otherwise the
+  # whole run dies with startup_failure before any job starts.
   publish:
     needs: windows
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
+    permissions:
+      contents: write
+      actions: read
     uses: ./.github/workflows/publish-oss.yml
     with:
       version: ""
       notes: ${{ inputs.notes }}
-      build_run: ${{ github.run_id }}
+      build_run: ${{ format('{0}', github.run_id) }}
     secrets: inherit
