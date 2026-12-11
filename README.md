@@ -14,7 +14,7 @@
 |---|---|
 | 官网 | https://zb.xjtx.cc |
 | 直接下载 | https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_PRO.exe |
-| 小安装器（250 KB，原生 Win32 界面） | https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_Setup.exe |
+| 小安装器（原生 Win32 界面） | https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_Setup.exe |
 | Gitee 镜像 | https://gitee.com/shinato/ZombieBuddy_PRO/releases |
 
 ## 功能
