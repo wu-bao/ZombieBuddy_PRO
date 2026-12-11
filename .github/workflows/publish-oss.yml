@@ -5,20 +5,38 @@ name: publish-oss
 # the HTML shell, because its uplink cannot carry 14 MB per visitor.
 #
 # Manual on purpose: a build landing in the artifact section must not become the
-# version every user updates to. Dispatch this when a build is actually released.
+# version every user updates to. Two ways to release:
+#   - dispatch build.yml with `publish` checked: compiles, then calls this
+#   - dispatch this workflow directly against an existing build
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version written into launcher.json, e.g. 0.1.1"
-        default: "0.1.1"
+        description: "Version written into launcher.json (empty = read tauri.conf.json)"
+        default: ""
       notes:
         description: "Release notes shown in the launcher"
         default: ""
       build_run:
         description: "build workflow run id (empty = latest successful)"
         default: ""
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        default: ""
+      notes:
+        type: string
+        default: ""
+      build_run:
+        type: string
+        default: ""
+    secrets:
+      OSS_AK_ID:
+        required: true
+      OSS_AK_SECRET:
+        required: true
 
 permissions:
   contents: write
@@ -49,9 +67,19 @@ jobs:
           gh run download "$RUN_ID" -n "$ART" -D artifact
           find artifact -type f | sort
 
+      - name: resolve version
+        run: |
+          set -euo pipefail
+          VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ]; then
+            VERSION=$(python3 -c "import json;print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
+            echo "version taken from tauri.conf.json"
+          fi
+          echo "publishing $VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
       - name: assemble release files
         env:
-          VERSION: ${{ inputs.version }}
           NOTES: ${{ inputs.notes }}
         run: |
           set -euo pipefail

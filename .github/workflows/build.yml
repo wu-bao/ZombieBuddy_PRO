@@ -1,7 +1,9 @@
 name: build
 
-# Every push builds, but nothing is published: the exe lands in the run's
-# artifact section and waits there. Publishing stays a manual step.
+# Push builds land in the artifact section and stop there. A manual dispatch
+# with `publish` checked runs the build and then hands it to publish-oss, so one
+# trigger both compiles and ships.
+
 on:
   push:
     branches: [main]
@@ -13,6 +15,14 @@ on:
       - "mods.json"
       - ".github/**"
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "After building, publish to OSS (updates every client)"
+        type: boolean
+        default: false
+      notes:
+        description: "Release notes shown in the launcher (publish only)"
+        default: ""
 
 concurrency:
   group: build-${{ github.ref }}
@@ -60,3 +70,15 @@ jobs:
             src-tauri/target/release/exe.sha256
             bootstrap/target/release/ZombieBuddy_Setup.exe
           retention-days: 30
+
+  # Only on a manual dispatch with `publish` checked. Reads the version from
+  # tauri.conf.json, so the exe and the manifest can never disagree.
+  publish:
+    needs: windows
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
+    uses: ./.github/workflows/publish-oss.yml
+    with:
+      version: ""
+      notes: ${{ inputs.notes }}
+      build_run: ${{ github.run_id }}
+    secrets: inherit
