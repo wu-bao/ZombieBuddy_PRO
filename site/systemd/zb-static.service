@@ -1,0 +1,14 @@
+[Unit]
+Description=ZB mirror: static files + signed OSS manifest
+After=network.target
+
+[Service]
+EnvironmentFile=/opt/zb-oss.env
+ExecStart=/opt/zb-venv/bin/python3 /opt/zb-serve.py /opt/zb 8082
+Restart=always
+RestartSec=2
+User=nobody
+Group=nogroup
+
+[Install]
+WantedBy=multi-user.target

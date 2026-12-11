@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch ZombieBuddy upstream, trigger Actions, refresh mirror
+After=network.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/opt/zb-gh.env
+ExecStart=/usr/bin/python3 /opt/zb-sync.py

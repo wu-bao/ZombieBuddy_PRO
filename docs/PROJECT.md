@@ -181,6 +181,7 @@ Steam 接口的几个硬限制（实测）：
 | 更新清单 | OSS `launcher.json`（主）、Gitee API（兜底）、GitHub Release（安装器兜底） |
 | 市场数据 | OSS `mods.json`（主）、`zb.xjtx.cc/mods.json`（兜底） |
 | 二进制下载 | OSS 桶 `zbbin-launcher`（北京），VPS 不再承载 exe |
+| 网站源码 | `web/`（页面）+ `site/`（Caddy 配置、Caddyfile、`serve.py`、`sync.py`、`stats/collect.py`、systemd unit、`deploy.sh`） |
 
 ## 10. 已知限制
 

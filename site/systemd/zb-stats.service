@@ -1,0 +1,6 @@
+[Unit]
+Description=Collect ZombieBuddy download stats
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/zb-stats/collect.py

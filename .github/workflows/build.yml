@@ -9,6 +9,7 @@ on:
       - "**/*.md"
       - "docs/**"
       - "web/**"
+      - "site/**"
       - "mods.json"
       - ".github/**"
   workflow_dispatch:

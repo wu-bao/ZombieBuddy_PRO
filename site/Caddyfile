@@ -1,0 +1,27 @@
+{
+	# 80 端口被现有服务占用，只做 443；ACM E 走 TLS-ALPN 挑战
+	auto_https disable_redirects
+	email admin@example.com  # replace with yours: ACME contact
+}
+
+api.xjtx.cc {
+	encode gzip
+	reverse_proxy 127.0.0.1:8787
+}
+
+zb.xjtx.cc {
+	tls /etc/caddy/certs/zb.xjtx.cc.pem /etc/caddy/certs/zb.xjtx.cc.key
+	log {
+		output file /var/log/caddy/zb-access.log {
+			roll_size 20MiB
+			roll_keep 5
+		}
+		format json
+	}
+	root * /var/www/zb
+	encode gzip
+	file_server
+	header {
+		Cache-Control "no-cache"
+	}
+}
