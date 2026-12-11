@@ -932,13 +932,25 @@ fn acquire_single_instance() -> bool {
     const TH32CS_SNAPPROCESS: u32 = 0x0000_0002;
     const PROCESS_TERMINATE: u32 = 0x0001;
 
-    let mut own_name: Vec<u16> = std::env::current_exe()
-        .ok()
-        .and_then(|path| path.file_name().map(|name| name.to_string_lossy().to_string()))
-        .unwrap_or_else(|| "ZombieBuddy_PRO.exe".to_string())
-        .encode_utf16()
-        .collect();
-    own_name.truncate(259);
+    // Debug builds are zombiebuddy-pro.exe while release builds are
+    // ZombieBuddy_PRO.exe; comparing the normalised stem lets either one take
+    // over from the other.
+    fn normalise(text: &str) -> Vec<u16> {
+        text.trim_end_matches(".exe")
+            .to_lowercase()
+            .chars()
+            .filter(|ch| ch.is_ascii_alphanumeric())
+            .collect::<String>()
+            .encode_utf16()
+            .collect()
+    }
+
+    let own_name = normalise(
+        &std::env::current_exe()
+            .ok()
+            .and_then(|path| path.file_name().map(|name| name.to_string_lossy().to_string()))
+            .unwrap_or_else(|| "ZombieBuddy_PRO.exe".to_string()),
+    );
 
     unsafe fn kill_others(name: &[u16]) -> usize {
       unsafe {
@@ -959,11 +971,13 @@ fn acquire_single_instance() -> bool {
                 .iter()
                 .position(|&ch| ch == 0)
                 .unwrap_or(entry.sz_exe_file.len());
-            let same = end == name.len()
-                && entry.sz_exe_file[..end]
-                    .iter()
-                    .zip(name)
-                    .all(|(a, b)| (*a as u8).eq_ignore_ascii_case(&(*b as u8)));
+            let candidate: String = entry.sz_exe_file[..end]
+                .iter()
+                .filter(|&&ch| ch != 0)
+                .map(|&ch| char::from_u32(ch as u32).unwrap_or('?'))
+                .collect();
+            let candidate = normalise(&candidate);
+            let same = candidate == name;
 
             if same && entry.th32_process_id != me {
                 let process = OpenProcess(PROCESS_TERMINATE, 0, entry.th32_process_id);
