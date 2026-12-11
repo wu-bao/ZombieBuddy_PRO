@@ -484,6 +484,16 @@ body.maximized #app {
   user-select: none;
 }
 
+.brand-debug {
+  margin-left: 10px;
+  font-family: var(--mono, Consolas, monospace);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-dim);
+  transform: translateY(-6px);
+}
+
 .brand-icon {
   display: block;
   width: 101px;

@@ -948,6 +948,8 @@ struct RuntimeInfo {
     downloads: Option<String>,
     on_desktop: bool,
     in_downloads: bool,
+    /// True for `cargo run` / `tauri dev` builds; the UI marks itself.
+    debug: bool,
 }
 
 #[cfg(windows)]
@@ -1090,6 +1092,7 @@ fn runtime_info() -> RuntimeInfo {
         install_exe,
         desktop,
         downloads,
+        debug: cfg!(debug_assertions),
     }
 }
 

@@ -1477,9 +1477,28 @@ interface RuntimeInfo {
   downloads: string | null;
   on_desktop: boolean;
   in_downloads: boolean;
+  debug: boolean;
 }
 
 let runtimeTarget: { folder: string; file: string } | null = null;
+let runtimeInfoCache: Promise<RuntimeInfo> | null = null;
+
+function loadRuntimeInfo(): Promise<RuntimeInfo> {
+  runtimeInfoCache ??= invoke<RuntimeInfo>("runtime_info");
+  return runtimeInfoCache;
+}
+
+/** Debug builds say so next to the wordmark and skip the location warning. */
+async function markDebugBuild() {
+  try {
+    const info = await loadRuntimeInfo();
+    if (!info.debug) return;
+    const badge = el("brand-debug");
+    if (badge) badge.hidden = false;
+  } catch {
+    // command missing (plain web preview): nothing to mark
+  }
+}
 
 /**
  * First-run guard: a client started from Downloads (or anywhere else that is
@@ -1496,8 +1515,13 @@ async function paintLocationPage() {
 
   let info: RuntimeInfo;
   try {
-    info = await invoke<RuntimeInfo>("runtime_info");
+    info = await loadRuntimeInfo();
   } catch {
+    switchPage("wizard-location", "wizard-raccoon", "forward");
+    return;
+  }
+
+  if (info.debug) {
     switchPage("wizard-location", "wizard-raccoon", "forward");
     return;
   }
@@ -2531,6 +2555,7 @@ window.addEventListener("DOMContentLoaded", () => {
   bindTitlebar();
   splitAuthors();
   bindBrandSpin();
+  void markDebugBuild();
   bindAuthorLinks();
   bindManualPanel();
   bindWizard();
