@@ -1,6 +1,6 @@
 [package]
 name = "zombiebuddy-pro"
-version = "0.1.0"
+version = "0.1.2"
 description = "ZombieBuddy_PRO - Project Zomboid launcher"
 authors = ["wu-bao"]
 edition = "2024"
