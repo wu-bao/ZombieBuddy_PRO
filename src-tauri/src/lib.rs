@@ -886,19 +886,40 @@ fn cleanup_previous_build() {
     }
 }
 
-/// One launcher per session. A second copy would fight the first over the same
-/// config files and both would offer self-updates, so it exits right away and
-/// says why. The mutex is released by the OS when the process dies, which also
-/// covers a crash.
+/// One launcher per session, newest wins.
+///
+/// A second copy would fight the first over the same config files and both
+/// would offer self-updates, so the new process terminates every older copy of
+/// itself and takes over. Only same-named executables are touched.
 #[cfg(windows)]
 fn acquire_single_instance() -> bool {
     use std::ffi::c_void;
 
+    #[repr(C)]
+    struct ProcessEntry32W {
+        dw_size: u32,
+        cnt_usage: u32,
+        th32_process_id: u32,
+        th32_default_heap_id: usize,
+        th32_module_id: u32,
+        cnt_threads: u32,
+        th32_parent_process_id: u32,
+        pc_pri_class_base: i32,
+        dw_flags: u32,
+        sz_exe_file: [u16; 260],
+    }
+
     #[link(name = "kernel32")]
     unsafe extern "system" {
-        fn CreateMutexW(attributes: *const c_void, owner: i32, name: *const u16) -> isize;
+        fn CreateMutexW(attributes: *const c_void, owner: i32, name: *const u16) -> *mut c_void;
         fn GetLastError() -> u32;
-        fn CloseHandle(handle: isize) -> i32;
+        fn CloseHandle(handle: *mut c_void) -> i32;
+        fn CreateToolhelp32Snapshot(flags: u32, process_id: u32) -> *mut c_void;
+        fn Process32FirstW(snapshot: *mut c_void, entry: *mut ProcessEntry32W) -> i32;
+        fn Process32NextW(snapshot: *mut c_void, entry: *mut ProcessEntry32W) -> i32;
+        fn OpenProcess(access: u32, inherit: i32, process_id: u32) -> *mut c_void;
+        fn TerminateProcess(process: *mut c_void, code: u32) -> i32;
+        fn GetCurrentProcessId() -> u32;
     }
     #[link(name = "user32")]
     unsafe extern "system" {
@@ -907,19 +928,96 @@ fn acquire_single_instance() -> bool {
 
     const ERROR_ALREADY_EXISTS: u32 = 183;
     const MB_OK: u32 = 0;
-    const MB_ICONINFORMATION: u32 = 0x40;
+    const MB_ICONWARNING: u32 = 0x30;
+    const TH32CS_SNAPPROCESS: u32 = 0x0000_0002;
+    const PROCESS_TERMINATE: u32 = 0x0001;
 
-    let name: Vec<u16> = "Global\\ZombieBuddy_PRO_SingleInstance\0".encode_utf16().collect();
+    let mut own_name: Vec<u16> = std::env::current_exe()
+        .ok()
+        .and_then(|path| path.file_name().map(|name| name.to_string_lossy().to_string()))
+        .unwrap_or_else(|| "ZombieBuddy_PRO.exe".to_string())
+        .encode_utf16()
+        .collect();
+    own_name.truncate(259);
+
+    unsafe fn kill_others(name: &[u16]) -> usize {
+      unsafe {
+        let me = GetCurrentProcessId();
+        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snapshot.is_null() {
+            return 0;
+        }
+
+        let mut killed = 0;
+        let mut entry: ProcessEntry32W = std::mem::zeroed();
+        entry.dw_size = std::mem::size_of::<ProcessEntry32W>() as u32;
+
+        let mut ok = Process32FirstW(snapshot, &mut entry) != 0;
+        while ok {
+            let end = entry
+                .sz_exe_file
+                .iter()
+                .position(|&ch| ch == 0)
+                .unwrap_or(entry.sz_exe_file.len());
+            let same = end == name.len()
+                && entry.sz_exe_file[..end]
+                    .iter()
+                    .zip(name)
+                    .all(|(a, b)| (*a as u8).eq_ignore_ascii_case(&(*b as u8)));
+
+            if same && entry.th32_process_id != me {
+                let process = OpenProcess(PROCESS_TERMINATE, 0, entry.th32_process_id);
+                if !process.is_null() {
+                    if TerminateProcess(process, 1) != 0 {
+                        killed += 1;
+                    }
+                    CloseHandle(process);
+                }
+            }
+
+            entry.dw_size = std::mem::size_of::<ProcessEntry32W>() as u32;
+            ok = Process32NextW(snapshot, &mut entry) != 0;
+        }
+        CloseHandle(snapshot);
+        killed
+      }
+    }
+
+    let mut name: Vec<u16> = "Global\\ZombieBuddy_PRO_SingleInstance".encode_utf16().collect(); name.push(0);
     unsafe {
-        let handle = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
-        if handle == 0 {
+        let mut handle = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
+        if handle.is_null() {
             return true; // cannot tell; let the app start rather than block it
         }
+
         if GetLastError() == ERROR_ALREADY_EXISTS {
-            let text: Vec<u16> =
-                "ZombieBuddy_PRO 已经在运行了。\0".encode_utf16().collect();
+            CloseHandle(handle);
+
+            let killed = kill_others(&own_name);
+            eprintln!("[zb] single instance: terminated {killed} older copy(ies)");
+
+            // Wait for the old process to let go of the mutex.
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+            loop {
+                handle = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
+                if handle.is_null() {
+                    return true;
+                }
+                if GetLastError() != ERROR_ALREADY_EXISTS {
+                    return true;
+                }
+                CloseHandle(handle);
+                if std::time::Instant::now() >= deadline {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+
+            let text: Vec<u16> = "旧版本无法自动关闭，请手动结束 ZombieBuddy_PRO 后重试。\0"
+                .encode_utf16()
+                .collect();
             let caption: Vec<u16> = "ZombieBuddy_PRO\0".encode_utf16().collect();
-            MessageBoxW(0, text.as_ptr(), caption.as_ptr(), MB_OK | MB_ICONINFORMATION);
+            MessageBoxW(0, text.as_ptr(), caption.as_ptr(), MB_OK | MB_ICONWARNING);
             return false;
         }
     }
