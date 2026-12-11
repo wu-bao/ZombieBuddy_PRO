@@ -1506,25 +1506,12 @@ async function markDebugBuild() {
  * leaves the real client buried in LocalAppData. Both cases get a way to open
  * the folder and one click to put the exe on the desktop.
  */
-async function paintLocationPage() {
+function paintLocation(info: RuntimeInfo) {
   const title = el("loc-title");
   const body = el("loc-body");
   const pathEl = el("loc-path");
   const advice = el("loc-advice");
   if (!title || !body || !pathEl || !advice) return;
-
-  let info: RuntimeInfo;
-  try {
-    info = await loadRuntimeInfo();
-  } catch {
-    switchPage("wizard-location", "wizard-raccoon", "forward");
-    return;
-  }
-
-  if (info.debug) {
-    switchPage("wizard-location", "wizard-raccoon", "forward");
-    return;
-  }
 
   const installer = info.kind === "installer";
   const target = installer ? info.install_exe ?? info.dir : info.exe;
@@ -1551,8 +1538,21 @@ async function paintLocationPage() {
 }
 
 async function enterLocationPage() {
+  let info: RuntimeInfo | null = null;
+  try {
+    info = await loadRuntimeInfo();
+  } catch {
+    // no backend (plain web preview): skip the step entirely
+  }
+
+  // Debug builds never stop here, and nobody sees a flash of the page.
+  if (!info || info.debug) {
+    switchPage("wizard-lang", "wizard-raccoon", "forward");
+    return;
+  }
+
   switchPage("wizard-lang", "wizard-location", "forward");
-  await paintLocationPage();
+  paintLocation(info);
 }
 
 function isOnboarded(): boolean {
