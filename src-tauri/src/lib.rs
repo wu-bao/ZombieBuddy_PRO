@@ -886,8 +886,55 @@ fn cleanup_previous_build() {
     }
 }
 
+/// One launcher per session. A second copy would fight the first over the same
+/// config files and both would offer self-updates, so it exits right away and
+/// says why. The mutex is released by the OS when the process dies, which also
+/// covers a crash.
+#[cfg(windows)]
+fn acquire_single_instance() -> bool {
+    use std::ffi::c_void;
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn CreateMutexW(attributes: *const c_void, owner: i32, name: *const u16) -> isize;
+        fn GetLastError() -> u32;
+    }
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn MessageBoxW(hwnd: isize, text: *const u16, caption: *const u16, kind: u32) -> i32;
+    }
+
+    const ERROR_ALREADY_EXISTS: u32 = 183;
+    const MB_OK: u32 = 0;
+    const MB_ICONINFORMATION: u32 = 0x40;
+
+    let name: Vec<u16> = "Global\\ZombieBuddy_PRO_SingleInstance\0".encode_utf16().collect();
+    unsafe {
+        let handle = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
+        if handle == 0 {
+            return true; // cannot tell; let the app start rather than block it
+        }
+        if GetLastError() == ERROR_ALREADY_EXISTS {
+            let text: Vec<u16> =
+                "ZombieBuddy_PRO 已经在运行了。\0".encode_utf16().collect();
+            let caption: Vec<u16> = "ZombieBuddy_PRO\0".encode_utf16().collect();
+            MessageBoxW(0, text.as_ptr(), caption.as_ptr(), MB_OK | MB_ICONINFORMATION);
+            return false;
+        }
+    }
+    true
+}
+
+#[cfg(not(windows))]
+fn acquire_single_instance() -> bool {
+    true
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if !acquire_single_instance() {
+        return;
+    }
     cleanup_previous_build();
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
