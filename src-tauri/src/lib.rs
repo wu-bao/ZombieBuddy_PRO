@@ -333,7 +333,22 @@ async fn detect() -> DetectResult {
 }
 
 #[tauri::command]
-async fn install(targets: Vec<String>) -> Result<zb::InstallReport, String> {
+async fn install(
+    targets: Vec<String>,
+    policy: Option<String>,
+    debug: Option<bool>,
+    allow_unsigned: Option<bool>,
+    experimental: Option<bool>,
+    memory_mb: Option<u64>,
+    memory_min_mb: Option<u64>,
+) -> Result<zb::InstallReport, String> {
+    let agent = config::agent_arg(
+        policy.as_deref().unwrap_or("default"),
+        allow_unsigned.unwrap_or(true),
+        experimental.unwrap_or(false),
+    );
+    let debug = debug.unwrap_or(false);
+    let heap = memory_mb.map(|max| (memory_min_mb.unwrap_or(3072), max));
     blocking(move || {
         let started = std::time::Instant::now();
         eprintln!("[zb] install start: {targets:?}");
@@ -341,7 +356,7 @@ async fn install(targets: Vec<String>) -> Result<zb::InstallReport, String> {
         eprintln!("[zb] install: steam path in {:?}", started.elapsed());
         let pz_path = steam::find_pz(&steam_path)?;
         eprintln!("[zb] install: pz path in {:?} -> {}", started.elapsed(), pz_path.display());
-        let report = zb::install(&pz_path, &steam_path, &targets);
+        let report = zb::install(&pz_path, &steam_path, &targets, &agent, debug, heap);
         eprintln!("[zb] install done in {:?}", started.elapsed());
         report
     })
@@ -1062,6 +1077,8 @@ struct RuntimeInfo {
     in_downloads: bool,
     /// True for `cargo run` / `tauri dev` builds; the UI marks itself.
     debug: bool,
+    /// Physical memory in GB, for the memory slider range.
+    ram_gb: u64,
 }
 
 #[cfg(windows)]
@@ -1205,6 +1222,7 @@ fn runtime_info() -> RuntimeInfo {
         desktop,
         downloads,
         debug: cfg!(debug_assertions),
+        ram_gb: config::total_ram_mb().map(|mb| mb / 1024).unwrap_or(16).max(4),
     }
 }
 
@@ -1232,35 +1250,66 @@ fn open_shader_dir() -> Result<String, String> {
 }
 
 /// Forget the "allow this jar" answers so the approval dialog shows again.
-/// The state lives in `%USERPROFILE%\Zomboid\<zombiebuddy>\*.json`.
+/// ZombieBuddy stores them in `%USERPROFILE%\.zombie_buddy\mod_approvals.json`,
+/// a sibling of the `Zomboid` folder (the tutorial calls it "the zombie buddy
+/// folder next to Zomboid"). Some builds used a dotless name, and a json under
+/// `Zomboid\zombiebuddy` has been seen in the wild, so all three are swept.
 #[tauri::command]
 fn reset_mod_approval() -> Result<usize, String> {
     let home = dirs::home_dir().ok_or("找不到用户目录")?;
-    let zomboid = home.join("Zomboid");
     let mut removed = 0;
-    let Ok(entries) = std::fs::read_dir(&zomboid) else {
-        return Ok(0);
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if !path.is_dir() {
-            continue;
-        }
-        let name = path.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
-        if !name.contains("zombie") {
-            continue;
-        }
-        if let Ok(files) = std::fs::read_dir(&path) {
-            for file in files.flatten() {
-                let target = file.path();
-                if target.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
-                    && std::fs::remove_file(&target).is_ok()
-                {
-                    removed += 1;
-                }
+
+    fn clear_json(dir: &std::path::Path, removed: &mut usize) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
+                && std::fs::remove_file(&path).is_ok()
+            {
+                *removed += 1;
             }
         }
     }
+
+    // Siblings of `Zomboid`: `.zombie_buddy` (current) and `zombie_buddy` (older).
+    if let Ok(entries) = std::fs::read_dir(&home) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !path.is_dir() {
+                continue;
+            }
+            let name = path
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .to_lowercase();
+            if name.starts_with("zombie") || name.starts_with(".zombie") {
+                clear_json(&path, &mut removed);
+            }
+        }
+    }
+
+    // Legacy: a json inside the game's own `Zomboid` folder.
+    let zomboid = home.join("Zomboid");
+    if let Ok(entries) = std::fs::read_dir(&zomboid) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !path.is_dir() {
+                continue;
+            }
+            let name = path
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .to_lowercase();
+            if name.contains("zombie") {
+                clear_json(&path, &mut removed);
+            }
+        }
+    }
+
     Ok(removed)
 }
 

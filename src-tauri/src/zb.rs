@@ -17,7 +17,7 @@ use crate::vdf;
 pub const STABLE_MOD_ID: &str = "3619862853";
 pub const BETA_MOD_ID: &str = "3812624292";
 pub const ZB_FILES: [&str; 2] = ["zbNative.dll", "ZombieBuddy.jar"];
-pub const LAUNCH_OPTIONS: &str = "-agentlib:zbNative=policy=allow-all --";
+
 const MAX_DOWNLOAD_BYTES: u64 = 64 * 1024 * 1024;
 /// A mirror that stops sending bytes for this long is abandoned so the next
 /// one can be tried instead of waiting out the 180s exchange budget.
@@ -203,23 +203,28 @@ pub fn steam_localconfigs(steam_path: &Path) -> Vec<PathBuf> {
     out
 }
 
-fn add_launch_options(options: &str) -> String {
+fn add_launch_options(options: &str, agent: &str, debug: bool) -> String {
+    let launch = if debug {
+        format!("{agent} -- -debug")
+    } else {
+        format!("{agent} --")
+    };
     let options = options.trim();
     if options.is_empty() {
-        return LAUNCH_OPTIONS.to_string();
+        return launch;
     }
     if let Some(idx) = options.find("%command%") {
         // Only tokens after %command% reach the game.
         let split = idx + "%command%".len();
         let rest = options[split..].trim();
-        let mut out = format!("{} {}", &options[..split], LAUNCH_OPTIONS);
+        let mut out = format!("{} {}", &options[..split], launch);
         if !rest.is_empty() {
             out.push(' ');
             out.push_str(rest);
         }
         return out;
     }
-    format!("{LAUNCH_OPTIONS} {options}")
+    format!("{launch} {options}")
 }
 
 fn strip_launch_options(options: &str) -> (String, bool) {
@@ -257,7 +262,14 @@ pub struct InstallReport {
     pub log: Vec<String>,
 }
 
-pub fn install(pz_path: &Path, steam_path: &Path, targets: &[String]) -> Result<InstallReport, String> {
+pub fn install(
+    pz_path: &Path,
+    steam_path: &Path,
+    targets: &[String],
+    agent: &str,
+    debug: bool,
+    heap_mb: Option<(u64, u64)>,
+) -> Result<InstallReport, String> {
     let mut report = InstallReport::default();
 
     // Prefer the subscribed Workshop copy, but allow installing when the two
@@ -303,7 +315,7 @@ pub fn install(pz_path: &Path, steam_path: &Path, targets: &[String]) -> Result<
 
     if want("json") {
         let path = json_path(pz_path);
-        report.json_changed = config::patch_json(&path, true)?;
+        report.json_changed = config::patch_json(&path, true, agent, heap_mb)?;
         report.log.push(format!(
             "ProjectZomboid64.json: {}",
             if report.json_changed { "patched" } else { "already patched" }
@@ -313,7 +325,7 @@ pub fn install(pz_path: &Path, steam_path: &Path, targets: &[String]) -> Result<
     if want("bat") {
         let path = bat_path(pz_path);
         if path.is_file() {
-            report.bat_changed = config::patch_bat(&path, true)?;
+            report.bat_changed = config::patch_bat(&path, true, agent, heap_mb)?;
             report.log.push(format!(
                 "ProjectZomboid64.bat: {}",
                 if report.bat_changed { "patched" } else { "already patched" }
@@ -347,7 +359,7 @@ pub fn install(pz_path: &Path, steam_path: &Path, targets: &[String]) -> Result<
                 ));
                 continue;
             }
-            let updated = add_launch_options(&current);
+            let updated = add_launch_options(&current, agent, debug);
             if let Some(new_content) = vdf::set_launch_options(&content, steam::PZ_APP_ID, &updated) {
                 // Steam may hold the file open; a failure here must not abort the
                 // whole install (json/bat are the primary entry points).
@@ -387,7 +399,7 @@ pub fn uninstall(pz_path: &Path, steam_path: &Path) -> Result<InstallReport, Str
 
     let json = json_path(pz_path);
     if json.is_file() {
-        report.json_changed = config::patch_json(&json, false)?;
+        report.json_changed = config::patch_json(&json, false, "", None)?;
         report.log.push(format!(
             "ProjectZomboid64.json: {}",
             if report.json_changed { "unpatched" } else { "was not patched" }
@@ -396,7 +408,7 @@ pub fn uninstall(pz_path: &Path, steam_path: &Path) -> Result<InstallReport, Str
 
     let bat = bat_path(pz_path);
     if bat.is_file() {
-        report.bat_changed = config::patch_bat(&bat, false)?;
+        report.bat_changed = config::patch_bat(&bat, false, "", None)?;
         report.log.push(format!(
             "ProjectZomboid64.bat: {}",
             if report.bat_changed { "unpatched" } else { "was not patched" }

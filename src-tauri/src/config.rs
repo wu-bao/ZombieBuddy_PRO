@@ -8,10 +8,37 @@ use serde_json::Value;
 
 pub const LAUNCH_ARG: &str = "-agentlib:zbNative";
 
-/// Same agent with the "trust everything" policy. The approval dialog that the
-/// default policy shows after every mod update is known to freeze (clicks stop
-/// registering), so the installer opts out of it.
-pub const LAUNCH_ARG_TRUST: &str = "-agentlib:zbNative=policy=allow-all";
+/// Build the agent argument from the policy the user picked on the config page.
+/// `default` keeps the stock behaviour (approve every new jar), `allow` trusts
+/// everything, `deny` loads nothing new. `debug` appends the JVM debug flag.
+pub fn agent_arg(policy: &str, allow_unsigned: bool, experimental: bool) -> String {
+    let mut params: Vec<String> = Vec::new();
+    match policy {
+        "allow" => params.push("policy=allow-all".to_string()),
+        "deny" => params.push("policy=deny-new".to_string()),
+        _ => params.push("policy=prompt".to_string()),
+    }
+    if !allow_unsigned {
+        params.push("allow_unsigned_mods=false".to_string());
+    }
+    if experimental {
+        params.push("experimental".to_string());
+    }
+    format!("{LAUNCH_ARG}={}", params.join(","))
+}
+
+/// `None` means "half the installed RAM"; the caller can pin a size instead.
+pub fn heap_args(heap: Option<(u64, u64)>) -> (String, String) {
+    let (min, max) = match heap {
+        Some((min, max)) => (min.min(max), max),
+        None => {
+            let half = heap_mb();
+            (half / 2, half)
+        }
+    };
+    (format!("-Xms{min}m"), format!("-Xmx{max}m"))
+}
+
 
 const BAT_ASSIGNMENT: &str = "SET _JAVA_OPTIONS=";
 
@@ -23,7 +50,7 @@ pub fn heap_mb() -> u64 {
 }
 
 #[cfg(windows)]
-fn total_ram_mb() -> Option<u64> {
+pub fn total_ram_mb() -> Option<u64> {
     #[repr(C)]
     struct MemStatus {
         length: u32,
@@ -58,12 +85,8 @@ fn total_ram_mb() -> Option<u64> {
 }
 
 #[cfg(not(windows))]
-fn total_ram_mb() -> Option<u64> {
+pub fn total_ram_mb() -> Option<u64> {
     None
-}
-
-fn heap_arg() -> String {
-    format!("-Xmx{}m", heap_mb())
 }
 
 fn is_heap_arg(arg: &str) -> bool {
@@ -71,21 +94,15 @@ fn is_heap_arg(arg: &str) -> bool {
 }
 
 /// Replace whatever `-Xmx` the game shipped with; `None` means "add one".
-fn rewrite_heap(args: &mut Vec<serde_json::Value>) {
-    let target = heap_arg();
-    let mut found = false;
-    for arg in args.iter_mut() {
-        if let Some(text) = arg.as_str() {
-            if is_heap_arg(text) {
-                *arg = serde_json::Value::String(target.clone());
-                found = true;
-                break;
-            }
-        }
-    }
-    if !found {
-        args.push(serde_json::Value::String(target));
-    }
+fn rewrite_heap(args: &mut Vec<serde_json::Value>, heap: Option<(u64, u64)>) {
+    let (min_arg, max_arg) = heap_args(heap);
+    args.retain(|arg| {
+        arg.as_str()
+            .map(|text| !is_heap_arg(text) && !text.starts_with("-Xms"))
+            .unwrap_or(true)
+    });
+    args.push(serde_json::Value::String(min_arg));
+    args.push(serde_json::Value::String(max_arg));
 }
 
 fn is_agent_arg(arg: &str) -> bool {
@@ -122,32 +139,39 @@ pub fn json_has_agent(path: &Path) -> bool {
 }
 
 /// Returns `Ok(true)` when the file was changed.
-pub fn patch_json(path: &Path, install: bool) -> Result<bool, String> {
+pub fn patch_json(path: &Path, install: bool, arg: &str, heap: Option<(u64, u64)>) -> Result<bool, String> {
     let mut value = read_json(path)?;
-    let Some(args) = value.get_mut("vmArgs").and_then(Value::as_array_mut) else {
+    if value.get("vmArgs").and_then(Value::as_array).is_none() {
         return Err(format!(
             "{} has no vmArgs array (unexpected launcher format)",
             path.display()
         ));
-    };
-
-    if install {
-        let had_agent = args.iter().any(|a| a.as_str().is_some_and(is_agent_arg));
-        if !had_agent {
-            args.insert(0, Value::String(LAUNCH_ARG_TRUST.to_string()));
-        }
-        rewrite_heap(args);
-        write_json(path, &value)?;
-        Ok(!had_agent)
-    } else {
-        let before = args.len();
-        args.retain(|a| !a.as_str().is_some_and(is_agent_arg));
-        if args.len() == before {
-            return Ok(false);
-        }
-        write_json(path, &value)?;
-        Ok(true)
     }
+    let before = value.get("vmArgs").cloned().unwrap_or(Value::Null);
+
+    {
+        let args = value
+            .get_mut("vmArgs")
+            .and_then(Value::as_array_mut)
+            .expect("checked above");
+
+        if install {
+            // Replace whatever agent argument is there: switching policy (or
+            // the debug flag) has to overwrite the old value instead of keeping
+            // it because "an agent arg already exists".
+            args.retain(|a| !a.as_str().is_some_and(is_agent_arg));
+            args.insert(0, Value::String(arg.to_string()));
+            rewrite_heap(args, heap);
+        } else {
+            args.retain(|a| !a.as_str().is_some_and(is_agent_arg));
+        }
+    }
+
+    let changed = value.get("vmArgs") != Some(&before);
+    if changed {
+        write_json(path, &value)?;
+    }
+    Ok(changed)
 }
 
 // ---------------------------------------------------------------------------
@@ -206,69 +230,82 @@ pub fn bat_has_agent(path: &Path) -> bool {
 }
 
 
-/// The bat drives java.exe directly, so its `-Xmx` needs the same treatment as
-/// the JSON vmArgs.
-fn rewrite_bat_heap(bat: &mut BatContent) -> bool {
-    let target = heap_arg();
+/// The bat drives java.exe directly, so its `-Xms`/`-Xmx` need the same
+/// treatment as the JSON vmArgs.
+fn rewrite_bat_heap(bat: &mut BatContent, heap: Option<(u64, u64)>) -> bool {
+    let (min_arg, max_arg) = heap_args(heap);
     let mut changed = false;
     for line in bat.lines.iter_mut() {
-        let Some(pos) = line.find("-Xmx") else {
-            continue;
-        };
-        let rest = &line[pos + 4..];
-        let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
-        if digits.is_empty() {
-            continue;
+        let mut rebuilt = String::with_capacity(line.len());
+        let mut cursor = 0usize;
+        while let Some(offset) = line[cursor..].find("-Xm") {
+            let start = cursor + offset;
+            let target = match line[start + 3..].chars().next() {
+                Some('s' | 'S') => &min_arg,
+                Some('x' | 'X') => &max_arg,
+                // `-Xm` on anything else is not a heap flag: keep one byte, rescan
+                _ => {
+                    rebuilt.push_str(&line[cursor..=start]);
+                    cursor = start + 1;
+                    continue;
+                }
+            };
+            let body = &line[start + 4..];
+            let digits = body.chars().take_while(|c| c.is_ascii_digit()).count();
+            if digits == 0 || !matches!(body.chars().nth(digits), Some('m' | 'M' | 'g' | 'G')) {
+                rebuilt.push_str(&line[cursor..=start]);
+                cursor = start + 1;
+                continue;
+            }
+            rebuilt.push_str(&line[cursor..start]);
+            rebuilt.push_str(target);
+            cursor = start + 4 + digits + 1;
+            changed = true;
         }
-        let unit = rest.chars().nth(digits.len());
-        if !matches!(unit, Some('m' | 'M' | 'g' | 'G')) {
-            continue;
-        }
-        let end = (pos + 4 + digits.len() + 1).min(line.len());
-        line.replace_range(pos..end, &target);
-        changed = true;
+        rebuilt.push_str(&line[cursor..]);
+        *line = rebuilt;
     }
     changed
 }
 
 /// Returns `Ok(true)` when the file was changed.
-pub fn patch_bat(path: &Path, install: bool) -> Result<bool, String> {
+pub fn patch_bat(path: &Path, install: bool, arg: &str, heap: Option<(u64, u64)>) -> Result<bool, String> {
     let mut bat = read_bat(path)?;
-
+    let before = bat.lines.join(bat.newline);
     let position = bat
         .lines
         .iter()
         .position(|line| assignment_value(line).is_some());
 
     if install {
-        let mut changed = rewrite_bat_heap(&mut bat);
+        rewrite_bat_heap(&mut bat, heap);
         match position {
             Some(idx) => {
                 let current = assignment_value(&bat.lines[idx]).unwrap_or_default();
-                if !current.split_whitespace().any(is_agent_arg) {
-                    let new_value = if current.is_empty() {
-                        LAUNCH_ARG_TRUST.to_string()
-                    } else {
-                        format!("{LAUNCH_ARG_TRUST} {current}")
-                    };
-                    let indent: String = bat.lines[idx]
-                        .chars()
-                        .take_while(|c| *c == ' ' || *c == '\t')
-                        .collect();
-                    bat.lines[idx] = format!("{indent}{BAT_ASSIGNMENT}{new_value}");
-                    changed = true;
+                let kept: Vec<&str> = current
+                    .split_whitespace()
+                    .filter(|token| !is_agent_arg(token))
+                    .collect();
+                let mut value = arg.to_string();
+                if !kept.is_empty() {
+                    value.push(' ');
+                    value.push_str(&kept.join(" "));
                 }
+                let indent: String = bat.lines[idx]
+                    .chars()
+                    .take_while(|c| *c == ' ' || *c == '\t')
+                    .collect();
+                bat.lines[idx] = format!("{indent}{BAT_ASSIGNMENT}{value}");
             }
             None => {
-                bat.lines
-                    .insert(0, format!("{BAT_ASSIGNMENT}{LAUNCH_ARG_TRUST}"));
-                changed = true;
+                bat.lines.insert(0, format!("{BAT_ASSIGNMENT}{arg}"));
             }
         }
-        if changed {
-            write_bat(path, &bat)?;
+        if bat.lines.join(bat.newline) == before {
+            return Ok(false);
         }
-        Ok(changed)
+        write_bat(path, &bat)?;
+        Ok(true)
     } else {
         let Some(idx) = position else {
             return Ok(false);
@@ -278,9 +315,6 @@ pub fn patch_bat(path: &Path, install: bool) -> Result<bool, String> {
             .split_whitespace()
             .filter(|arg| !is_agent_arg(arg))
             .collect();
-        if filtered.len() == current.split_whitespace().count() {
-            return Ok(false);
-        }
         if filtered.is_empty() {
             bat.lines.remove(idx);
         } else {
@@ -314,15 +348,15 @@ mod tests {
             r#"{"mainClass":"x","vmArgs":["-A"],"classpath":[]}"#,
         );
 
-        assert!(patch_json(&path, true).unwrap());
-        assert!(!patch_json(&path, true).unwrap()); // second call is a no-op
+        assert!(patch_json(&path, true, "-agentlib:zbNative=policy=allow-all", None).unwrap());
+        assert!(!patch_json(&path, true, "-agentlib:zbNative=policy=allow-all", None).unwrap()); // second call is a no-op
         assert!(json_has_agent(&path));
 
         let value: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(value["vmArgs"][0], "-agentlib:zbNative=policy=allow-all");
 
-        assert!(patch_json(&path, false).unwrap());
+        assert!(patch_json(&path, false, "", None).unwrap());
         assert!(!json_has_agent(&path));
     }
 
@@ -333,13 +367,35 @@ mod tests {
             "@echo off\r\n\"java.exe\" -cp x Main\r\n",
         );
 
-        assert!(patch_bat(&path, true).unwrap());
+        assert!(patch_bat(&path, true, "-agentlib:zbNative=policy=allow-all", None).unwrap());
         let content = std::fs::read_to_string(&path).unwrap();
         assert!(content.starts_with("SET _JAVA_OPTIONS=-agentlib:zbNative=policy=allow-all"));
         assert!(content.contains("\r\n"));
 
-        assert!(patch_bat(&path, false).unwrap());
+        assert!(patch_bat(&path, false, "", None).unwrap());
         let content = std::fs::read_to_string(&path).unwrap();
         assert!(!content.contains("SET _JAVA_OPTIONS"));
+    }
+
+    #[test]
+    fn bat_heap_flags_follow_the_slider() {
+        let path = temp_file(
+            "heap.bat",
+            "@echo off\r\nSET _JAVA_OPTIONS=-Xms2g -Xmx4g -Dfoo=bar\r\n\"java.exe\" -cp x Main\r\n",
+        );
+
+        assert!(patch_bat(
+            &path,
+            true,
+            "-agentlib:zbNative=policy=prompt",
+            Some((3072, 7168))
+        )
+        .unwrap());
+        let content = std::fs::read_to_string(&path).unwrap();
+        assert!(content.contains("-Xms3072m"), "{content}");
+        assert!(content.contains("-Xmx7168m"), "{content}");
+        assert!(content.contains("-Dfoo=bar"), "{content}");
+        assert!(!content.contains("-Xms2g"), "{content}");
+        assert!(!content.contains("-Xmx4g"), "{content}");
     }
 }
