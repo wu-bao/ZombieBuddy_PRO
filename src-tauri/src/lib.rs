@@ -898,6 +898,7 @@ fn acquire_single_instance() -> bool {
     unsafe extern "system" {
         fn CreateMutexW(attributes: *const c_void, owner: i32, name: *const u16) -> isize;
         fn GetLastError() -> u32;
+        fn CloseHandle(handle: isize) -> i32;
     }
     #[link(name = "user32")]
     unsafe extern "system" {
