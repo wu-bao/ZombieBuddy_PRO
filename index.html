@@ -107,7 +107,7 @@
             <span class="game-ver-v" id="game-ver-value"></span>
           </div>
           <div class="ver-banner" id="ver-banner" hidden>
-            <p data-i18n="ver_b41">你正在使用 B41。该版本已于 2026-12-08 停止提供，Steam 会把玩家升级到 B42。未更新的话仍可正常安装并使用 ZB。</p>
+            <p data-i18n="ver_b41">您正在使用 B41。该版本已于 2026-12-08 停止提供，Steam 会把玩家升级到 B42。未更新的话仍可正常安装并使用 ZB。</p>
           </div>
         </div>
 
@@ -198,6 +198,27 @@
         <button class="continue-btn" id="btn-continue" type="button" data-i18n="continue">继续</button>
         </div>
 
+        <div class="wizard-page" id="wizard-location" hidden>
+          <header class="wizard-head">
+            <h1 id="loc-title" data-i18n="loc_title">先确认一下运行位置</h1>
+            <p id="loc-body"></p>
+          </header>
+
+          <div class="loc-box">
+            <code id="loc-path"></code>
+            <button class="link-btn" id="loc-open" type="button" data-i18n="loc_open">打开文件夹</button>
+          </div>
+
+          <p class="loc-advice" id="loc-advice"></p>
+
+          <div class="wizard-actions">
+            <button class="continue-btn" id="loc-desktop" type="button" data-i18n="loc_desktop">
+              放置到桌面
+            </button>
+            <button class="continue-btn" id="loc-next" type="button" data-i18n="continue">继续</button>
+          </div>
+        </div>
+
         <div class="wizard-page" id="wizard-raccoon" hidden>
           <div class="raccoon-wrap">
             <img id="raccoon-img" src="/raccoon/zh-cn.png" alt="" />
@@ -206,7 +227,7 @@
               <button class="free-link" type="button" data-url="https://github.com/wu-bao/ZombieBuddy_PRO">GitHub</button>
               <span data-i18n="free_and">和</span>
               <button class="free-link" type="button" data-url="https://gitee.com/shinato/ZombieBuddy_PRO">Gitee</button>
-              <span data-i18n="free_after">开源（点击跳转）。如果你是付费得到此软件，请立刻退款并给差评。</span>
+              <span data-i18n="free_after">开源（点击跳转）。如果您是付费得到此软件，请立刻退款并给差评。</span>
             </p>
           </div>
           <div class="wizard-actions">

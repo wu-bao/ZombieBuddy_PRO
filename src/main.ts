@@ -20,7 +20,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     oss_subtitle: "点击任意一项打开项目主页",
     oss_providers: "使用的服务商",
     ver_label: "游戏版本",
-    ver_b41: "你正在使用 B41。该版本已于 2026-12-08 停止提供，Steam 会把玩家升级到 B42。未更新的话仍可正常安装并使用 ZB。",
+    ver_b41: "您正在使用 B41。该版本已于 2026-12-08 停止提供，Steam 会把玩家升级到 B42。未更新的话仍可正常安装并使用 ZB。",
     install_title: "注入位置",
     target_json_desc: "Steam 点「开始游戏」时生效 · 游戏更新会覆盖",
     target_bat_desc: "双击 bat 启动时生效 · 更新不会覆盖",
@@ -51,10 +51,20 @@ var I18N: Record<Lang, Record<string, string>> = {
     updating: "正在更新新版本…",
     free_before: "本软件免费且已在",
     free_and: "和",
-    free_after: "开源（点击跳转）。如果你是付费得到此软件，请立刻退款并给差评。",
+    free_after: "开源（点击跳转）。如果您是付费得到此软件，请立刻退款并给差评。",
     change_lang: "语言",
     link_douyin: "抖音",
     link_rainyun: "雨云",
+    loc_title: "先确认一下运行位置",
+    loc_installer: "您发现下载的安装程序非常小了吗？这是为了在某些有大小限制的平台上方便传输而设计的，但这也只是一个下载器。目前下载下来的本体在这里：",
+    loc_download: "检测到程序是从这个下载文件夹运行的：",
+    loc_other: "检测到程序是从这里运行的：",
+    loc_advice: "为了方便，我们建议您点击「放置到桌面」，或者手动复制到别的位置，以防误删，谢谢！",
+    loc_advice_installer: "为了方便，我们建议您点击「放置到桌面」，或者手动复制到别的位置，以防下次无法打开。",
+    loc_open: "打开文件夹",
+    loc_desktop: "放置到桌面",
+    loc_copied: "已放到桌面：",
+    loc_desktop_failed: "放到桌面失败：",
     zb_not_ready: "ZB 文件未就绪，请检查网络后重试",
     install_failed: "安装失败，请重试",
     dbg_netoff: "模拟断网",
@@ -91,7 +101,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     oss_subtitle: "點擊任意一項開啟專案主頁",
     oss_providers: "使用的服務商",
     ver_label: "遊戲版本",
-    ver_b41: "你正在使用 B41。該版本已於 2026-12-08 停止提供，Steam 會把玩家升級到 B42。未更新的話仍可正常安裝並使用 ZB。",
+    ver_b41: "您正在使用 B41。該版本已於 2026-12-08 停止提供，Steam 會把玩家升級到 B42。未更新的話仍可正常安裝並使用 ZB。",
     install_title: "注入位置",
     target_json_desc: "Steam 點「開始遊戲」時生效 · 遊戲更新會覆蓋",
     target_bat_desc: "雙擊 bat 啟動時生效 · 更新不會覆蓋",
@@ -122,10 +132,20 @@ var I18N: Record<Lang, Record<string, string>> = {
     updating: "正在更新新版本…",
     free_before: "本軟體免費且已在",
     free_and: "和",
-    free_after: "開源（點擊跳轉）。如果你是付費得到此軟體，請立刻退款並給差評。",
+    free_after: "開源（點擊跳轉）。如果您是付費得到此軟體，請立刻退款並給差評。",
     change_lang: "語言",
     link_douyin: "抖音",
     link_rainyun: "雨雲",
+    loc_title: "先確認一下執行位置",
+    loc_installer: "您發現下載的安裝程式非常小了嗎？這是為了在某些有大小限制的平台上方便傳輸而設計的，但這也只是一個下載器。目前下載下來的主程式在這裡：",
+    loc_download: "偵測到程式是從這個下載資料夾執行的：",
+    loc_other: "偵測到程式是從這裡執行的：",
+    loc_advice: "為了方便，我們建議您點擊「放置到桌面」，或者手動複製到別的位置，以防誤刪，謝謝！",
+    loc_advice_installer: "為了方便，我們建議您點擊「放置到桌面」，或者手動複製到別的位置，以防下次無法開啟。",
+    loc_open: "開啟資料夾",
+    loc_desktop: "放置到桌面",
+    loc_copied: "已放到桌面：",
+    loc_desktop_failed: "放到桌面失敗：",
     zb_not_ready: "ZB 檔案未就緒，請檢查網路後重試",
     install_failed: "安裝失敗，請重試",
     dbg_netoff: "模擬斷網",
@@ -197,6 +217,16 @@ var I18N: Record<Lang, Record<string, string>> = {
     change_lang: "Language",
     link_douyin: "CN TK",
     link_rainyun: "rainyun",
+    loc_title: "Where is this running from?",
+    loc_installer: "The installer you downloaded is very small on purpose: some platforms limit attachment size. It is only a downloader. The real client is here:",
+    loc_download: "This copy is running from your Downloads folder:",
+    loc_other: "This copy is running from here:",
+    loc_advice: "We suggest clicking Place on desktop, or copying the file somewhere else, so it cannot be deleted by accident.",
+    loc_advice_installer: "We suggest clicking Place on desktop, or copying the file somewhere else, so you can open it again later.",
+    loc_open: "Open folder",
+    loc_desktop: "Place on desktop",
+    loc_copied: "Copied to desktop: ",
+    loc_desktop_failed: "Could not copy to desktop: ",
     zb_not_ready: "ZB files are not ready. Check your connection and retry.",
     install_failed: "Install failed. Please retry.",
     dbg_netoff: "Fake offline",
@@ -1430,7 +1460,76 @@ async function checkSelfUpdate() {
 /** Set once the wizard has been walked to the end: later launches open on it. */
 const ONBOARDED_KEY = "zb.onboarded";
 
-const WIZARD_PAGES = ["wizard-lang", "wizard-raccoon", "wizard-oss", "wizard-install"] as const;
+const WIZARD_PAGES = [
+  "wizard-lang",
+  "wizard-location",
+  "wizard-raccoon",
+  "wizard-oss",
+  "wizard-install",
+] as const;
+
+interface RuntimeInfo {
+  exe: string;
+  dir: string;
+  kind: "installer" | "full";
+  install_exe: string | null;
+  desktop: string | null;
+  downloads: string | null;
+  on_desktop: boolean;
+  in_downloads: boolean;
+}
+
+let runtimeTarget: { folder: string; file: string } | null = null;
+
+/**
+ * First-run guard: a client started from Downloads (or anywhere else that is
+ * not the desktop) can be wiped by a cleanup tool, and the tiny installer only
+ * leaves the real client buried in LocalAppData. Both cases get a way to open
+ * the folder and one click to put the exe on the desktop.
+ */
+async function paintLocationPage() {
+  const title = el("loc-title");
+  const body = el("loc-body");
+  const pathEl = el("loc-path");
+  const advice = el("loc-advice");
+  if (!title || !body || !pathEl || !advice) return;
+
+  let info: RuntimeInfo;
+  try {
+    info = await invoke<RuntimeInfo>("runtime_info");
+  } catch {
+    switchPage("wizard-location", "wizard-raccoon", "forward");
+    return;
+  }
+
+  const installer = info.kind === "installer";
+  const target = installer ? info.install_exe ?? info.dir : info.exe;
+  runtimeTarget = { folder: info.dir, file: target };
+
+  if (!installer && info.on_desktop) {
+    // already on the desktop: nothing to warn about
+    switchPage("wizard-location", "wizard-raccoon", "forward");
+    return;
+  }
+
+  const shown = installer ? info.install_exe ?? info.dir : info.exe;
+  body.textContent = installer
+    ? t("loc_installer")
+    : info.in_downloads
+      ? t("loc_download")
+      : t("loc_other");
+  pathEl.textContent = shown;
+  advice.textContent = installer ? t("loc_advice_installer") : t("loc_advice");
+
+  if (installer && info.install_exe) {
+    runtimeTarget.folder = info.install_exe.replace(/[\\/][^\\/]+$/, "");
+  }
+}
+
+async function enterLocationPage() {
+  switchPage("wizard-lang", "wizard-location", "forward");
+  await paintLocationPage();
+}
 
 function isOnboarded(): boolean {
   return localStorage.getItem(ONBOARDED_KEY) === "1";
@@ -1510,8 +1609,26 @@ function bindWizard() {
     });
   }
 
-  el("btn-continue")?.addEventListener("click", () =>
-    switchPage("wizard-lang", "wizard-raccoon", "forward"),
+  el("btn-continue")?.addEventListener("click", () => void enterLocationPage());
+
+  el("loc-open")?.addEventListener("click", () => {
+    if (runtimeTarget) void invoke("open_folder", { path: runtimeTarget.folder });
+  });
+
+  el("loc-desktop")?.addEventListener("click", async () => {
+    if (!runtimeTarget) return;
+    try {
+      const copied = await invoke<string>("place_on_desktop", { path: runtimeTarget.file });
+      const advice = el("loc-advice");
+      if (advice) advice.textContent = t("loc_copied") + copied;
+    } catch (error) {
+      const advice = el("loc-advice");
+      if (advice) advice.textContent = t("loc_desktop_failed") + String(error);
+    }
+  });
+
+  el("loc-next")?.addEventListener("click", () =>
+    switchPage("wizard-location", "wizard-raccoon", "forward"),
   );
 
   el("btn-raccoon-next")?.addEventListener("click", () =>

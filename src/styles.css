@@ -1217,6 +1217,63 @@ body.maximized #app {
   transform: scale(0.98);
 }
 
+
+/* --------------------------------------------------------------------------
+   wizard: where the exe is running from
+   -------------------------------------------------------------------------- */
+
+.loc-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper-2, rgba(0, 0, 0, 0.03));
+}
+
+.loc-box code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--mono, Consolas, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.loc-box .link-btn {
+  flex-shrink: 0;
+}
+
+.loc-advice {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-dim);
+}
+
+#wizard-location .wizard-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+#wizard-location .continue-btn {
+  align-self: auto;
+}
+
+#loc-desktop {
+  background: transparent;
+  color: var(--green);
+  border: 1px solid var(--green);
+  box-shadow: none;
+}
+
+#loc-desktop:hover {
+  background: rgba(47, 143, 60, 0.08);
+}
+
 /* --------------------------------------------------------------------------
    wizard pages
    -------------------------------------------------------------------------- */

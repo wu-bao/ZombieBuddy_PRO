@@ -931,6 +931,201 @@ fn acquire_single_instance() -> bool {
     true
 }
 
+// ---------------------------------------------------------------------------
+// where am I running from
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Serialize)]
+struct RuntimeInfo {
+    /// Full path of the running executable.
+    exe: String,
+    dir: String,
+    /// "installer" for the tiny downloader, "full" for the real client.
+    kind: String,
+    /// Body downloaded by the installer (only meaningful for "installer").
+    install_exe: Option<String>,
+    desktop: Option<String>,
+    downloads: Option<String>,
+    on_desktop: bool,
+    in_downloads: bool,
+}
+
+#[cfg(windows)]
+mod shell {
+    use std::ffi::c_void;
+
+    #[repr(C)]
+    struct Guid {
+        d1: u32,
+        d2: u16,
+        d3: u16,
+        d4: [u8; 8],
+    }
+
+    const DESKTOP: Guid = Guid {
+        d1: 0xB4BFCC3A,
+        d2: 0xDB2C,
+        d3: 0x424C,
+        d4: [0xB0, 0x29, 0x7F, 0xE9, 0x9A, 0x87, 0xC6, 0x41],
+    };
+    const DOWNLOADS: Guid = Guid {
+        d1: 0x374DE290,
+        d2: 0x123F,
+        d3: 0x4565,
+        d4: [0x91, 0x64, 0x39, 0xC4, 0x92, 0x5E, 0x46, 0x7B],
+    };
+
+    #[link(name = "shell32")]
+    unsafe extern "system" {
+        fn SHGetKnownFolderPath(
+            id: *const Guid,
+            flags: u32,
+            token: isize,
+            path: *mut *mut u16,
+        ) -> i32;
+    }
+    #[link(name = "ole32")]
+    unsafe extern "system" {
+        fn CoTaskMemFree(ptr: *mut c_void);
+    }
+
+    fn known_folder(id: &Guid) -> Option<String> {
+        unsafe {
+            let mut raw: *mut u16 = std::ptr::null_mut();
+            let hr = SHGetKnownFolderPath(id, 0, 0, &mut raw);
+            if hr != 0 || raw.is_null() {
+                return None;
+            }
+            let mut len = 0;
+            while *raw.add(len) != 0 {
+                len += 1;
+            }
+            let text = String::from_utf16_lossy(std::slice::from_raw_parts(raw, len));
+            CoTaskMemFree(raw as *mut c_void);
+            Some(text)
+        }
+    }
+
+    /// Real shell folders, so a relocated desktop (D:\桌面, no "Desktop" in the
+    /// path) is still recognised.
+    pub fn desktop_dir() -> Option<String> {
+        known_folder(&DESKTOP)
+    }
+
+    pub fn downloads_dir() -> Option<String> {
+        known_folder(&DOWNLOADS)
+    }
+}
+
+#[cfg(not(windows))]
+mod shell {
+    pub fn desktop_dir() -> Option<String> {
+        None
+    }
+    pub fn downloads_dir() -> Option<String> {
+        None
+    }
+}
+
+fn same_dir(left: &str, right: &str) -> bool {
+    let norm = |value: &str| value.replace('/', "\\").trim_end_matches('\\').to_lowercase();
+    norm(left) == norm(right)
+}
+
+#[tauri::command]
+fn runtime_info() -> RuntimeInfo {
+    let exe = std::env::current_exe().unwrap_or_default();
+    let exe_text = exe.to_string_lossy().to_string();
+    let dir = exe
+        .parent()
+        .map(|path| path.to_string_lossy().to_string())
+        .unwrap_or_default();
+
+    let small = std::fs::metadata(&exe)
+        .map(|meta| meta.len() < 1_000_000)
+        .unwrap_or(false);
+    let named_setup = exe
+        .file_name()
+        .map(|name| name.to_string_lossy().to_lowercase().contains("setup"))
+        .unwrap_or(false);
+
+    let install_dir = dirs::data_local_dir()
+        .map(|base| base.join("ZombieBuddy_PRO").join("app"));
+    let install_exe = install_dir
+        .as_ref()
+        .map(|dir| dir.join("ZombieBuddy_PRO.exe"))
+        .filter(|path| path.is_file())
+        .map(|path| path.to_string_lossy().to_string());
+
+    // The client the installer drops into LocalAppData still counts as "came
+    // from the installer": its folder is temporary and easy to lose track of.
+    let in_install_dir = install_dir
+        .as_ref()
+        .map(|candidate| same_dir(&dir, &candidate.to_string_lossy()))
+        .unwrap_or(false);
+    let kind = if small || named_setup || in_install_dir {
+        "installer"
+    } else {
+        "full"
+    };
+
+    let desktop = shell::desktop_dir();
+    let downloads = shell::downloads_dir();
+    let haystack = dir.to_lowercase();
+    let mentions_download = haystack.contains("download") || haystack.contains("下载");
+
+    RuntimeInfo {
+        on_desktop: desktop
+            .as_deref()
+            .map(|d| same_dir(&dir, d))
+            .unwrap_or(false),
+        in_downloads: downloads
+            .as_deref()
+            .map(|d| same_dir(&dir, d))
+            .unwrap_or(false)
+            || mentions_download,
+        exe: exe_text,
+        dir,
+        kind: kind.to_string(),
+        install_exe,
+        desktop,
+        downloads,
+    }
+}
+
+/// Reveal a file (or open a folder) in Explorer.
+#[tauri::command]
+fn open_folder(path: String) {
+    let target = PathBuf::from(&path);
+    let mut command = std::process::Command::new("explorer.exe");
+    if target.is_file() {
+        command.arg("/select,").arg(&path);
+    } else {
+        command.arg(&path);
+    }
+    let _ = command.spawn();
+}
+
+/// Copy a file to the desktop and return the new path.
+#[tauri::command]
+fn place_on_desktop(path: String) -> Result<String, String> {
+    let desktop = shell::desktop_dir().ok_or("找不到桌面目录")?;
+    let source = PathBuf::from(&path);
+    let name = source
+        .file_name()
+        .ok_or_else(|| "路径没有文件名".to_string())?;
+    let target = Path::new(&desktop).join(name);
+    let parent = source
+        .parent()
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_default();
+    if same_dir(&parent, &desktop) {
+        return Ok(target.to_string_lossy().to_string());
+    }
+    std::fs::copy(&source, &target).map_err(|e| format!("复制到桌面失败：{e}"))?;
+    Ok(target.to_string_lossy().to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     if !acquire_single_instance() {
@@ -957,6 +1152,9 @@ pub fn run() {
             open_promo,
             open_debug_window,
             restart_app,
+            runtime_info,
+            open_folder,
+            place_on_desktop,
             set_net_off,
             net_off,
             self_update,
