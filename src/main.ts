@@ -1,10 +1,17 @@
+/**
+ * SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 吴泽浩 (Shinato / wu-bao). Licensed under GNU GPL v3 with an additional
+ * term under section 7(b) (preserve the author attributions) — see LICENSE and
+ * LICENSE-ADDITIONAL-TERMS.md at the root of this repository.
+ */
+
+import "@fontsource/bebas-neue/400.css";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { getVersion } from "@tauri-apps/api/app";
-import "@fontsource/bebas-neue/400.css";
 
 // ---------------------------------------------------------------------------
 // i18n
@@ -15,7 +22,7 @@ type Lang = "zh-CN" | "zh-TW" | "en";
 var I18N: Record<Lang, Record<string, string>> = {
   "zh-CN": {
     welcome: "欢迎使用 ZombieBuddy_PRO",
-    subtitle: "自动安装程序",
+    subtitle: "请选择您偏好的语言，随时可以在设置中更改",
     oss_title: "使用的开源项目",
     oss_subtitle: "点击任意一项打开项目主页",
     oss_providers: "使用的服务商",
@@ -30,6 +37,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     installing: "安装中…",
     restoring: "还原中…",
     back: "上一步",
+    oss_close: "关闭",
     steam_missing: "未检测到 Steam",
     steam_running_hint: "Steam 正在运行，退出后才能写入",
     steam_never_launched: "请先用 Steam 启动一次游戏",
@@ -71,6 +79,12 @@ var I18N: Record<Lang, Record<string, string>> = {
     settings_approval: "重置模组授权弹窗",
     settings_approval_done: "已删除 {n} 个授权记录，下次启动会重新询问",
     configure: "配置",
+    cfg_cancel: "取消",
+    zb_flags_failed: "写入 ZB 配置失败，开关已还原",
+    zb_fix_order: "自动修正 mod 顺序",
+    zb_fix_order_desc: "按依赖重排加载顺序，减少顺序错导致的崩溃",
+    zb_fix_cursor: "修复审批弹窗光标",
+    zb_fix_cursor_desc: "审批弹窗点不动时打开",
     reinstall: "重新安装",
     adv_title: "高级配置",
     adv_sub: "一般保持默认即可",
@@ -143,7 +157,7 @@ var I18N: Record<Lang, Record<string, string>> = {
   },
   "zh-TW": {
     welcome: "歡迎使用 ZombieBuddy_PRO",
-    subtitle: "自動安裝程式",
+    subtitle: "請選擇您偏好的語言，隨時可以在設定中更改",
     oss_title: "使用的開源專案",
     oss_subtitle: "點擊任意一項開啟專案主頁",
     oss_providers: "使用的服務商",
@@ -158,6 +172,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     installing: "安裝中…",
     restoring: "還原中…",
     back: "上一步",
+    oss_close: "關閉",
     steam_missing: "未偵測到 Steam",
     steam_running_hint: "Steam 正在執行，結束後才能寫入",
     steam_never_launched: "請先用 Steam 啟動一次遊戲",
@@ -199,6 +214,12 @@ var I18N: Record<Lang, Record<string, string>> = {
     settings_approval: "重設模組授權彈窗",
     settings_approval_done: "已刪除 {n} 個授權記錄，下次啟動會重新詢問",
     configure: "設定",
+    cfg_cancel: "取消",
+    zb_flags_failed: "寫入 ZB 設定失敗，開關已還原",
+    zb_fix_order: "自動修正 mod 順序",
+    zb_fix_order_desc: "按依賴重排載入順序，減少順序錯導致的崩潰",
+    zb_fix_cursor: "修復審批彈窗游標",
+    zb_fix_cursor_desc: "審批彈窗點不動時打開",
     reinstall: "重新安裝",
     adv_title: "進階設定",
     adv_sub: "一般保持預設即可",
@@ -271,7 +292,7 @@ var I18N: Record<Lang, Record<string, string>> = {
   },
   en: {
     welcome: "Welcome to ZombieBuddy_PRO",
-    subtitle: "Automatic installer",
+    subtitle: "Pick your language. You can change it later in Settings.",
     oss_title: "Open source projects",
     oss_subtitle: "Click any item to open its homepage",
     oss_providers: "Providers",
@@ -286,6 +307,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     installing: "Installing…",
     restoring: "Restoring…",
     back: "Back",
+    oss_close: "Close",
     steam_missing: "Steam not detected",
     steam_running_hint: "Steam is running — close it before patching",
     steam_never_launched: "Launch the game once through Steam first",
@@ -327,6 +349,12 @@ var I18N: Record<Lang, Record<string, string>> = {
     settings_approval: "Reset mod approval",
     settings_approval_done: "Cleared {n} approval record(s); the dialog will ask again next launch",
     configure: "Configure",
+    cfg_cancel: "Cancel",
+    zb_flags_failed: "Could not write the ZombieBuddy config; switches reverted",
+    zb_fix_order: "Auto-fix mod order",
+    zb_fix_order_desc: "Reorders mods by dependency to avoid load-order crashes",
+    zb_fix_cursor: "Fix approval dialog cursor",
+    zb_fix_cursor_desc: "Turn on if the approval dialog does not respond",
     reinstall: "Reinstall",
     adv_title: "Advanced",
     adv_sub: "Leave these at their defaults unless told otherwise",
@@ -897,6 +925,7 @@ interface DetectResultLite {
   steam_running: boolean;
   steam_config_found: boolean;
   steam_launch_options: string | null;
+  agent: string | null;
   game_version: string | null;
   errors: string[];
 }
@@ -925,7 +954,9 @@ let scanTimer: number | undefined;
 let downloadFailed = false;
 let appShownAt = 0;
 let lastDetect: DetectResultLite | null = null;
-
+/** Runs after every detect result lands; the install page reuses the stored
+ *  options here so a late detection still wins over the defaults. */
+const afterDetect: Array<() => void> = [];
 function updateManualButton() {
   const toggle = el("btn-manual-toggle");
   const app = document.getElementById("app");
@@ -1078,6 +1109,7 @@ function finishScan(result: DetectResultLite) {
   // the install page may already be on screen (onboarded launch): its button
   // state depends on this detection result
   if (currentWizardPage() === "wizard-install") renderInstallPage();
+  for (const hook of afterDetect) hook();
 }
 
 /**
@@ -1607,10 +1639,6 @@ const WIZARD_PAGES = [
   "wizard-raccoon",
   "wizard-oss",
   "wizard-install",
-  "wizard-config",
-  "wizard-zb-advanced",
-  "wizard-vanilla",
-  "wizard-summary",
 ] as const;
 
 interface RuntimeInfo {
@@ -1740,11 +1768,14 @@ function applyStartPage() {
   updateAboutButton();
 }
 
-/** oss is a step the first time, a read-only page afterwards. */
+/** oss is a step the first time; opened from the title bar it just closes. */
 function syncOssLabel() {
   const button = el("btn-oss-next");
   if (!button) return;
-  button.textContent = t(isOnboarded() ? "back" : "continue");
+  const done = isOnboarded();
+  button.textContent = t(done ? "oss_close" : "continue");
+  // a plain return to the launcher is a secondary action, not the page's primary
+  button.classList.toggle("is-ghost", done);
 }
 
 function enterInstall() {
@@ -1836,16 +1867,48 @@ function bindWizard() {
     }
   });
 
+  /** Slide the config sheet up; the hero and the install column slide out. */
   function openConfigPage() {
-    switchPage("wizard-install", "wizard-config", "forward");
+    const sheet = el("cfg-sheet");
+    const app = document.getElementById("app");
+    const apply = el<HTMLButtonElement>("btn-cfg-apply");
+    if (apply) apply.textContent = t(isInstalled() ? "reinstall" : "install_start");
+    if (!sheet || !app) return;
+    // the sheet owns the page now: the wizard column must not keep focus traps
+    app.classList.add("cfg-moving", "cfg-open");
+    sheet.hidden = false;
+    // next frame so the transform transition actually plays
+    requestAnimationFrame(() => sheet.classList.add("open"));
+    window.setTimeout(() => app.classList.remove("cfg-moving"), 300);
+  }
+
+  /** Play the reverse and hide the sheet once it is off-screen. */
+  function closeConfigPage() {
+    const sheet = el("cfg-sheet");
+    const app = document.getElementById("app");
+    if (!sheet || !app || sheet.hidden) return;
+    app.classList.add("cfg-moving");
+    app.classList.remove("cfg-open");
+    sheet.classList.remove("open");
+    window.setTimeout(() => {
+      app.classList.remove("cfg-moving");
+      if (!sheet.classList.contains("open")) sheet.hidden = true;
+    }, 300);
   }
 
   el("btn-install")?.addEventListener("click", () => {
     const button = el<HTMLButtonElement>("btn-install");
     if (!button || button.disabled) return;
-    // With targets selected the click only opens the policy page; the actual
+    // With targets selected the click only opens the policy sheet; the actual
     // install runs from there. Restoring still runs immediately.
     if (pendingTargets().length > 0) {
+      // An existing install already carries a configuration, so an extra
+      // injection point is applied straight away instead of asking again.
+      // `btn-install-config` stays available for changing it.
+      if (isInstalled()) {
+        void runInstall({ ...selection(), force: false });
+        return;
+      }
       openConfigPage();
       return;
     }
@@ -1860,29 +1923,25 @@ function bindWizard() {
 
   el("btn-install-config")?.addEventListener("click", openConfigPage);
 
-  el("btn-config-back")?.addEventListener("click", () =>
-    switchPage("wizard-config", "wizard-install", "back"),
-  );
+  el("btn-cfg-cancel")?.addEventListener("click", closeConfigPage);
 
-  el("btn-config-next")?.addEventListener("click", () =>
-    switchPage("wizard-config", "wizard-zb-advanced", "forward"),
-  );
-
-  el("btn-zbadv-back")?.addEventListener("click", () =>
-    switchPage("wizard-zb-advanced", "wizard-config", "back"),
-  );
-
-  el("btn-zbadv-next")?.addEventListener("click", () => {
-    const start = el("btn-vanilla-start");
-    if (start) start.textContent = t(isInstalled() ? "reinstall" : "install_start");
-    switchPage("wizard-zb-advanced", "wizard-vanilla", "forward");
+  el("btn-cfg-apply")?.addEventListener("click", () => {
+    const button = el<HTMLButtonElement>("btn-cfg-apply");
+    if (button) button.disabled = true;
+    closeConfigPage();
+    // the sheet is gone first, so the install reads as happening on the main
+    // page and the two columns are already back when the result lands
+    void runInstall({ ...selection(), force: isInstalled() }).finally(() => {
+      if (button) button.disabled = false;
+    });
   });
 
-  el("btn-vanilla-back")?.addEventListener("click", () =>
-    switchPage("wizard-vanilla", "wizard-zb-advanced", "back"),
-  );
-
-  el("btn-vanilla-next")?.addEventListener("blur", () => {});
+  // Esc closes the sheet, matching the modal behaviour.
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const sheet = el("cfg-sheet");
+    if (sheet && !sheet.hidden) closeConfigPage();
+  });
 
   const memEl = (id: string) => document.getElementById(id) as HTMLInputElement | null;
 
@@ -1901,7 +1960,10 @@ function bindWizard() {
       min.value = "3";
       paintMemory();
     })
-    .catch(() => {});
+    .catch(() => {})
+    // Runs after the RAM-derived defaults are painted, so a stored choice wins.
+    .finally(() => restoreInstallPrefs());
+  afterDetect.push(restoreInstallPrefs);
 
   el("mem-help")?.addEventListener("click", () => {
     const modal = document.getElementById("mem-modal");
@@ -1988,55 +2050,83 @@ function bindWizard() {
     };
   };
 
-  function paintSummary() {
-    const list = el("summary-list");
-    const start = el("btn-summary-start");
-    if (start) start.textContent = t(isInstalled() ? "reinstall" : "install_start");
-    if (!list) return;
+  // The wizard is walked once. The picked options are kept so a later
+  // "add one more injection point" run reuses them without asking again.
+  const INSTALL_PREF_KEY = "zb.install.v1";
 
-    const picked = selection();
-    const policyLabel =
-      picked.policy === "allow"
-        ? t("policy_allow")
-        : picked.policy === "deny"
-          ? t("policy_deny")
-          : t("policy_prompt");
-    const rows: [string, string][] = [
-      [t("summary_policy"), policyLabel],
-      [t("summary_unsigned"), picked.allowUnsigned ? t("on") : t("off")],
-      [t("summary_experimental"), picked.experimental ? t("on") : t("off")],
-      [t("summary_memory"), `${picked.memoryMinMb / 1024} – ${picked.memoryMb / 1024} GB`],
-      [t("summary_debug"), picked.debug ? t("on") : t("off")],
-    ];
+  interface InstallPrefs {
+    policy: string;
+    debug: boolean;
+    allowUnsigned: boolean;
+    experimental: boolean;
+    memoryMb: number;
+    memoryMinMb: number;
+  }
 
-    list.innerHTML = "";
-    for (const [key, value] of rows) {
-      const row = document.createElement("div");
-      row.className = "summary-row";
-      const dt = document.createElement("dt");
-      dt.textContent = key;
-      const dd = document.createElement("dd");
-      dd.textContent = value;
-      row.append(dt, dd);
-      list.append(row);
+  /** Options are also encoded in the injected agent argument; parse them back
+   *  so an install made before this build still keeps its policy. */
+  function prefsFromAgent(agent: string | null | undefined): Partial<InstallPrefs> | null {
+    if (!agent || !agent.includes("=")) return null;
+    const parts = agent
+      .slice(agent.indexOf("=") + 1)
+      .split(",")
+      .map((part) => part.trim());
+    return {
+      policy: parts.includes("policy=allow-all")
+        ? "allow"
+        : parts.includes("policy=deny-new")
+          ? "deny"
+          : "default",
+      allowUnsigned: !parts.includes("allow_unsigned_mods=false"),
+      experimental: parts.includes("experimental"),
+    };
+  }
+
+  function saveInstallPrefs(prefs: InstallPrefs) {
+    try {
+      localStorage.setItem(INSTALL_PREF_KEY, JSON.stringify(prefs));
+    } catch {
+      // storage full or blocked: the install itself already succeeded
     }
   }
 
-  el("btn-vanilla-next")?.addEventListener("click", () => {
-    switchPage("wizard-vanilla", "wizard-summary", "forward");
-    paintSummary();
-  });
+  function restoreInstallPrefs() {
+    let saved: Partial<InstallPrefs> | null = null;
+    try {
+      const raw = localStorage.getItem(INSTALL_PREF_KEY);
+      saved = raw ? (JSON.parse(raw) as Partial<InstallPrefs>) : null;
+    } catch {
+      saved = null;
+    }
+    if (!saved) saved = prefsFromAgent(lastDetect?.agent);
+    if (!saved) return;
 
-  el("btn-summary-back")?.addEventListener("click", () =>
-    switchPage("wizard-summary", "wizard-vanilla", "back"),
-  );
+    const box = (id: string) => document.getElementById(id) as HTMLInputElement | null;
 
-  el("btn-summary-start")?.addEventListener("click", () => {
-    const picked = selection();
-    // Back to the install page so the progress bar and result are visible.
-    switchPage("wizard-summary", "wizard-install", "back");
-    void runInstall({ ...picked, force: isInstalled() });
-  });
+    if (saved.policy) {
+      const radio = document.querySelector<HTMLInputElement>(
+        `input[name="zb-policy"][value="${saved.policy}"]`,
+      );
+      if (radio) radio.checked = true;
+    }
+    if (typeof saved.allowUnsigned === "boolean") {
+      const input = box("zb-unsigned");
+      if (input) input.checked = saved.allowUnsigned;
+    }
+    if (typeof saved.experimental === "boolean") {
+      const input = box("zb-experimental");
+      if (input) input.checked = saved.experimental;
+    }
+    if (typeof saved.debug === "boolean") {
+      const input = box("zb-debug");
+      if (input) input.checked = saved.debug;
+    }
+    const min = box("mem-min");
+    const max = box("mem-max");
+    if (saved.memoryMinMb && min) min.value = String(Math.round(saved.memoryMinMb / 1024));
+    if (saved.memoryMb && max) max.value = String(Math.round(saved.memoryMb / 1024));
+    paintMemory();
+  }
 
   async function runInstall(options: {
     policy: string;
@@ -2086,7 +2176,10 @@ function bindWizard() {
     let failed = false;
     let selfHealed = false;
     try {
-      if (pending.length > 0) {
+      // `targets`, not `pending`: a forced reinstall fills targets with all
+      // three points while pending stays empty (everything is already patched),
+      // which used to fall through to the uninstall branch.
+      if (targets.length > 0) {
         try {
           await withTimeout(
             invoke<{ log: string[] }>("install", { targets, policy, debug, allowUnsigned, experimental, memoryMb, memoryMinMb }),
@@ -2130,6 +2223,18 @@ function bindWizard() {
       button.classList.remove("loading");
       button.disabled = false;
       renderInstallPage();
+
+      // A failed run must not overwrite the configuration that already worked.
+      if (!failed) {
+        saveInstallPrefs({
+          policy,
+          debug,
+          allowUnsigned,
+          experimental,
+          memoryMb: memoryMb ?? 0,
+          memoryMinMb: memoryMinMb ?? 0,
+        });
+      }
 
       if (!failed && !selfHealed) {
         button.animate(
@@ -2238,10 +2343,17 @@ function pendingTargets(): string[] {
 function updateInstallButton() {
   const button = el<HTMLButtonElement>("btn-install");
   const config = el<HTMLButtonElement>("btn-install-config");
-  if (config) config.hidden = !isInstalled();
+  if (config) {
+    config.hidden = !isInstalled();
+    // 配置 leads only beside 还原. While the neighbour installs, it steps back
+    // to the secondary look so the row keeps a single primary button.
+    config.classList.toggle("is-ghost", pendingTargets().length > 0);
+  }
   if (!button) return;
   if (pendingTargets().length > 0) {
-    button.textContent = t("next_step");
+    // Once installed, the saved configuration is reused: the button installs
+    // the remaining point directly instead of opening the wizard.
+    button.textContent = t(isInstalled() ? "install_start" : "next_step");
     button.classList.remove("is-danger");
     return;
   }
@@ -2530,34 +2642,6 @@ let pickedDll: string | null = null;
 let pickedJar: string | null = null;
 
 function bindSettings() {
-  document.getElementById("open-shader")?.addEventListener("click", async () => {
-    try {
-      await invoke<string>("open_shader_dir");
-    } catch (error) {
-      const note = document.getElementById("local-note");
-      if (note) {
-        note.hidden = false;
-        note.textContent = String(error);
-      }
-    }
-  });
-
-  document.getElementById("reset-approval")?.addEventListener("click", async () => {
-    const note = document.getElementById("approval-note");
-    try {
-      const removed = await invoke<number>("reset_mod_approval");
-      if (note) {
-        note.hidden = false;
-        note.textContent = t("settings_approval_done").replace("{n}", String(removed));
-      }
-    } catch (error) {
-      if (note) {
-        note.hidden = false;
-        note.textContent = String(error);
-      }
-    }
-  });
-
   const scrim = el("settings-scrim");
   const sheet = el("settings-sheet");
   if (!scrim || !sheet) return;
@@ -2904,24 +2988,69 @@ function bindTitlebar() {
     }
   });
 
-  titlebar?.addEventListener("dblclick", async (event) => {
-    if ((event.target as HTMLElement).closest("button")) return;
-    try {
-      await appWindow.toggleMaximize();
-    } catch (err) {
-      console.error("toggleMaximize failed:", err);
-    }
-  });
+  // Fixed-size window: double-clicking the title bar must not maximize.
 
+  // The window is fixed at its configured size: no double-click maximize, no
+  // maximize button, no drag-resize (resizable=false in tauri.conf.json).
   document
     .getElementById("win-min")
     ?.addEventListener("click", () => void appWindow.minimize());
   document
-    .getElementById("win-max")
-    ?.addEventListener("click", () => void appWindow.toggleMaximize());
-  document
     .getElementById("win-close")
     ?.addEventListener("click", () => void appWindow.close());
+}
+
+/**
+ * ZombieBuddy's own `config.json` switches. They are written immediately (not
+ * on install) and picked up the next time the game starts.
+ */
+function bindZbFlags() {
+  const order = () => document.getElementById("zb-fix-order") as HTMLInputElement | null;
+  const cursor = () => document.getElementById("zb-fix-cursor") as HTMLInputElement | null;
+
+  // a switch must never keep a state the file does not have
+  let saved = { order: false, cursor: false };
+
+  const showError = (message: string | null) => {
+    const slot = document.getElementById("zb-flags-err");
+    if (!slot) return;
+    slot.textContent = message ?? "";
+    slot.hidden = message === null;
+  };
+
+  const push = async () => {
+    const next = { order: order()?.checked === true, cursor: cursor()?.checked === true };
+    try {
+      await invoke("set_zb_flags", {
+        autoFixModOrder: next.order,
+        fixApprovalDialogCursor: next.cursor,
+      });
+      saved = next;
+      showError(null);
+    } catch (err) {
+      console.error("set_zb_flags failed:", err);
+      const o = order();
+      const c = cursor();
+      if (o) o.checked = saved.order;
+      if (c) c.checked = saved.cursor;
+      showError(t("zb_flags_failed"));
+    }
+  };
+
+  order()?.addEventListener("change", () => void push());
+  cursor()?.addEventListener("change", () => void push());
+
+  void invoke<{ auto_fix_mod_order: boolean; fix_approval_dialog_cursor: boolean }>("zb_flags")
+    .then((flags) => {
+      const o = order();
+      const c = cursor();
+      if (o) o.checked = flags.auto_fix_mod_order;
+      if (c) c.checked = flags.fix_approval_dialog_cursor;
+      saved = { order: flags.auto_fix_mod_order, cursor: flags.fix_approval_dialog_cursor };
+    })
+    .catch(() => {
+      // older builds have no such command; leave both switches off
+    });
 }
 
 // ---------------------------------------------------------------------------
@@ -2930,6 +3059,7 @@ function bindTitlebar() {
 
 window.addEventListener("DOMContentLoaded", () => {
   bindTitlebar();
+  bindZbFlags();
   splitAuthors();
   bindBrandSpin();
   void markDebugBuild();

@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 吴泽浩 (Shinato / wu-bao). Licensed under GNU GPL v3 with an additional
+// term under section 7(b) (preserve the author attributions) — see LICENSE and
+// LICENSE-ADDITIONAL-TERMS.md at the root of this repository.
+
 //! Edits to the two launcher entry points:
 //!   * `ProjectZomboid64.json` — `vmArgs` array
 //!   * `ProjectZomboid64.bat`  — `SET _JAVA_OPTIONS=` line
@@ -138,6 +143,20 @@ pub fn json_has_agent(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
+/// The agent argument already present in `vmArgs`, if any. The UI reuses it so
+/// adding one more injection point does not reset the policy the user picked
+/// on an earlier install.
+pub fn current_agent(path: &Path) -> Option<String> {
+    let value = read_json(path).ok()?;
+    value
+        .get("vmArgs")
+        .and_then(Value::as_array)?
+        .iter()
+        .filter_map(Value::as_str)
+        .find(|a| is_agent_arg(*a))
+        .map(str::to_string)
+}
+
 /// Returns `Ok(true)` when the file was changed.
 pub fn patch_json(path: &Path, install: bool, arg: &str, heap: Option<(u64, u64)>) -> Result<bool, String> {
     let mut value = read_json(path)?;
@@ -219,14 +238,21 @@ fn assignment_value(line: &str) -> Option<String> {
 }
 
 pub fn bat_has_agent(path: &Path) -> bool {
-    let Ok(bat) = read_bat(path) else {
-        return false;
-    };
+    bat_current_agent(path).is_some()
+}
+
+/// The agent argument already present in the bat's `_JAVA_OPTIONS`.
+pub fn bat_current_agent(path: &Path) -> Option<String> {
+    let bat = read_bat(path).ok()?;
     bat.lines
         .iter()
         .find_map(|line| assignment_value(line))
-        .map(|value| value.split_whitespace().any(is_agent_arg))
-        .unwrap_or(false)
+        .and_then(|value| {
+            value
+                .split_whitespace()
+                .find(|token| is_agent_arg(*token))
+                .map(str::to_string)
+        })
 }
 
 
@@ -398,4 +424,70 @@ mod tests {
         assert!(!content.contains("-Xms2g"), "{content}");
         assert!(!content.contains("-Xmx4g"), "{content}");
     }
+}
+
+// ---------------------------------------------------------------------------
+// ZombieBuddy's own config.json (`%USERPROFILE%\.zombie_buddy\config.json`)
+// ---------------------------------------------------------------------------
+
+/// The two switches ZombieBuddy reads from its own config file. They are not
+/// launch arguments, so changing them takes effect on the next game start
+/// without reinstalling anything.
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
+pub struct ZbFlags {
+    #[serde(default)]
+    pub auto_fix_mod_order: bool,
+    #[serde(default)]
+    pub fix_approval_dialog_cursor: bool,
+}
+
+/// `Agent.configDir()` resolves to the `config_dir` argument when given, and to
+/// `%USERPROFILE%\.zombie_buddy` otherwise. We never pass that argument, so the
+/// default path is the one to edit.
+pub fn zb_config_path() -> Option<std::path::PathBuf> {
+    Some(dirs::home_dir()?.join(".zombie_buddy").join("config.json"))
+}
+
+pub fn read_zb_flags() -> ZbFlags {
+    let Some(path) = zb_config_path() else {
+        return ZbFlags::default();
+    };
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return ZbFlags::default();
+    };
+    serde_json::from_str::<ZbFlags>(&text).unwrap_or_default()
+}
+
+/// Only the two flags are touched: `trusted_authors` and `preload_mods` belong
+/// to the game and must survive a launcher-side edit.
+pub fn write_zb_flags(flags: &ZbFlags) -> Result<(), String> {
+    let path = zb_config_path().ok_or("找不到用户目录")?;
+
+    let mut root: Value = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_else(|| Value::Object(Default::default()));
+    if !root.is_object() {
+        root = Value::Object(Default::default());
+    }
+
+    let Some(obj) = root.as_object_mut() else {
+        return Err("config.json 不是对象".into());
+    };
+    obj.insert(
+        "auto_fix_mod_order".into(),
+        Value::Bool(flags.auto_fix_mod_order),
+    );
+    obj.insert(
+        "fix_approval_dialog_cursor".into(),
+        Value::Bool(flags.fix_approval_dialog_cursor),
+    );
+
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("创建 {}: {e}", parent.display()))?;
+    }
+    let mut output =
+        serde_json::to_string_pretty(&root).map_err(|e| format!("serializing config: {e}"))?;
+    output.push('\n');
+    std::fs::write(&path, output).map_err(|e| format!("写入 {}: {e}", path.display()))
 }

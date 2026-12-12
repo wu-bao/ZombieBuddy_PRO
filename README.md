@@ -14,7 +14,6 @@
 |---|---|
 | 官网 | https://zb.xjtx.cc |
 | 直接下载 | https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_PRO.exe |
-| 小安装器（原生 Win32 界面） | https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_Setup.exe |
 | Gitee 镜像 | https://gitee.com/shinato/ZombieBuddy_PRO/releases |
 
 ## 功能
@@ -42,6 +41,15 @@
 | Workshop（beta） | https://steamcommunity.com/sharedfiles/filedetails/?id=3812624292 |
 
 ZB 靠字节码 patch 工作，不跟随游戏版本自动兼容。上游标注的支持范围是 `B41`、`B42.12 – B42.21`。
+
+## 开源协议
+
+本项目源代码以 **GNU GPL v3** 授权，并附带一条依据第 7 条 b) 项加入的附加条款：再分发或发布修改版时，必须保留原作者署名（界面上的「Shinato & zed-0xff」）以及「ZombieBuddy 由 zed-0xff 开发与维护、本项目是非官方第三方启动器」的声明。除此之外没有其他附加限制。
+
+- [LICENSE](LICENSE)：GNU GPL v3 原文
+- [LICENSE-ADDITIONAL-TERMS.md](LICENSE-ADDITIONAL-TERMS.md)：附加条款全文
+
+ZombieBuddy 本体遵循其上游协议（MIT），不在此授权范围内。
 
 ## 分发
 

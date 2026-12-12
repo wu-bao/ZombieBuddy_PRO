@@ -1,8 +1,9 @@
 [package]
 name = "zombiebuddy-pro"
-version = "0.1.2"
+version = "0.2.0"
 description = "ZombieBuddy_PRO - Project Zomboid launcher"
 authors = ["wu-bao"]
+license = "GPL-3.0-only"
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

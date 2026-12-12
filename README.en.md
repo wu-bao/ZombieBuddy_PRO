@@ -14,7 +14,6 @@ Scans for the game and injects the ZombieBuddy loader (Tauri 2 + Rust + TypeScri
 |---|---|
 | Website | https://zb.xjtx.cc |
 | Direct download | https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_PRO.exe |
-| Tiny installer (native Win32 UI) | https://zbbin-launcher.oss-cn-beijing.aliyuncs.com/ZombieBuddy_Setup.exe |
 | Gitee mirror | https://gitee.com/shinato/ZombieBuddy_PRO/releases |
 
 ## Features
@@ -42,6 +41,15 @@ Scans for the game and injects the ZombieBuddy loader (Tauri 2 + Rust + TypeScri
 | Workshop (beta) | https://steamcommunity.com/sharedfiles/filedetails/?id=3812624292 |
 
 ZB works by patching bytecode at runtime and does not follow game updates automatically. Upstream lists `B41` and `B42.12 – B42.21` as supported.
+
+## License
+
+The source code of this project is licensed under the **GNU GPL v3**, with one additional term under section 7(b): any redistribution or modified version must preserve the authors' attribution ("Shinato & zed-0xff" in the interface) and the notice that ZombieBuddy is developed and maintained by zed-0xff and that this is an unofficial third-party launcher. There are no other additional restrictions.
+
+- [LICENSE](LICENSE): the GNU GPL v3 text
+- [LICENSE-ADDITIONAL-TERMS.md](LICENSE-ADDITIONAL-TERMS.md): the additional term in full
+
+ZombieBuddy itself is covered by its upstream license (MIT) and is not part of this grant.
 
 ## Distribution
 

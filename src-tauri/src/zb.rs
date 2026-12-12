@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 吴泽浩 (Shinato / wu-bao). Licensed under GNU GPL v3 with an additional
+// term under section 7(b) (preserve the author attributions) — see LICENSE and
+// LICENSE-ADDITIONAL-TERMS.md at the root of this repository.
+
 //! ZombieBuddy discovery, file installation, and install/uninstall orchestration.
 
 use std::collections::HashMap;
@@ -209,7 +214,10 @@ fn add_launch_options(options: &str, agent: &str, debug: bool) -> String {
     } else {
         format!("{agent} --")
     };
-    let options = options.trim();
+    // Drop our previous form first: without this every reinstall stacked
+    // another -agentlib line instead of replacing the old one.
+    let (stripped, _) = strip_launch_options(options);
+    let options = stripped.trim();
     if options.is_empty() {
         return launch;
     }
@@ -247,10 +255,6 @@ fn strip_launch_options(options: &str) -> (String, bool) {
         i += 1;
     }
     (out.join(" "), changed)
-}
-
-fn has_launch_options(options: &str) -> bool {
-    strip_launch_options(options).1
 }
 
 #[derive(Debug, Default, serde::Serialize)]
@@ -352,14 +356,16 @@ pub fn install(
             let content = std::fs::read_to_string(&config_path)
                 .map_err(|e| format!("reading {}: {e}", config_path.display()))?;
             let current = vdf::get_launch_options(&content, steam::PZ_APP_ID).unwrap_or_default();
-            if has_launch_options(&current) {
+            // Compare the rendered result instead of "an agent arg exists": a
+            // policy change has to reach the existing entry point too.
+            let updated = add_launch_options(&current, agent, debug);
+            if updated == current {
                 report.log.push(format!(
                     "Steam launch options already patched: {}",
                     config_path.display()
                 ));
                 continue;
             }
-            let updated = add_launch_options(&current, agent, debug);
             if let Some(new_content) = vdf::set_launch_options(&content, steam::PZ_APP_ID, &updated) {
                 // Steam may hold the file open; a failure here must not abort the
                 // whole install (json/bat are the primary entry points).

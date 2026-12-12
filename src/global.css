@@ -1,0 +1,182 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+   Copyright (C) 2026 吴泽浩 (Shinato / wu-bao). Licensed under GNU GPL v3 with an additional
+   term under section 7(b): preserve the author attributions.
+   See LICENSE and LICENSE-ADDITIONAL-TERMS.md at the root of this repository. */
+
+/* ==========================================================================
+   Global layer — fixes the component defaults
+   ==========================================================================
+   Loaded after styles.css, so at equal specificity a rule here wins by order.
+   It only does the six things asked for:
+
+   1. lists and cards: white fill, no 1px grey stroke
+   2. elevation: very low alpha, wide blur, never a heavy dark shadow
+   3. corners: 8px for cards, 6px for controls
+   4. scrollbar: slim and light
+   5. switch and radio: soft iOS / Windows 11 shapes
+   6. dialog scrim: lighter, with a light frosted blur
+   ========================================================================== */
+
+/* ---- 1. lists and cards -------------------------------------------------- */
+
+/* Fluent 2 elevation on a light canvas: a 1px hairline instead of a shadow */
+.source-item,
+.local-row,
+.loc-box,
+.target-card,
+.about-person,
+.policy-card,
+.oss-row,
+.provider {
+  border-color: #e5e5e5;
+  background-color: #ffffff;
+}
+
+/* the hover only tints the fill */
+.source-item:hover,
+.local-row:hover {
+  border-color: #e5e5e5;
+  background-color: #fafafa;
+}
+
+/* the mascot PNG has its own white background: round it so it reads as a card
+   on the grey canvas instead of a pasted rectangle */
+.raccoon-wrap img {
+  border-radius: 8px;
+}
+
+/* ---- 2. elevation -------------------------------------------------------- */
+
+:root {
+  --shadow-soft: 0 6px 24px rgba(0, 0, 0, 0.05);
+  --shadow-soft-lg: 0 18px 56px rgba(0, 0, 0, 0.08);
+}
+
+.source-item,
+.local-row,
+.loc-box,
+.target-card,
+.about-person,
+.policy-card,
+.oss-row,
+.provider {
+  box-shadow: none;
+}
+
+.sheet,
+.tb-update-pop,
+.modal-card,
+.updating-card,
+.cfg-sheet,
+.debug-panel {
+  box-shadow: var(--shadow-soft-lg);
+}
+
+/* ---- 3. corners: cards 8px, controls 6px --------------------------------- */
+
+.target-card,
+.about-person,
+.policy-card,
+.sheet,
+.tb-update-pop,
+.modal-card,
+.updating-card,
+.cfg-sheet,
+.debug-panel {
+  border-radius: 8px;
+}
+
+.continue-btn,
+.sheet-apply,
+.text-btn,
+.link-btn,
+.about-mini,
+.mini-btn,
+.local-pick,
+.source-item,
+.local-row,
+.loc-box,
+.manual-panel input {
+  border-radius: 6px;
+}
+
+/* ---- 4. scrollbar: slim and light --------------------------------------- */
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.14);
+  background-clip: padding-box;
+  border: 4px solid transparent;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(0, 0, 0, 0.24);
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* ---- 5. switch: a soft pill, the knob floats ---------------------------- */
+
+.cfg-switch,
+.dbg-switch {
+  border-color: transparent;
+  background-color: rgba(120, 120, 128, 0.16);
+  color: #ffffff;
+}
+
+.cfg-switch::after,
+.dbg-switch::after {
+  top: 1px;
+  left: 1px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.cfg-switch:checked,
+.dbg-switch:checked {
+  background-color: var(--colorPrimaryBackground);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.cfg-switch:checked::after,
+.dbg-switch:checked::after {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* ---- 5b. radio: a light 16px ring and the brand dot --------------------- */
+
+.lang-check,
+.policy-card > input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  border-color: rgba(0, 0, 0, 0.16);
+  background-color: #ffffff;
+}
+
+.lang-option.selected .lang-check,
+.policy-card:has(input:checked) > input[type="radio"] {
+  border-color: var(--colorCompoundBrandStroke);
+}
+
+/* ---- 6. dialog scrim: lighter, frosted ---------------------------------- */
+
+.scrim,
+.modal-scrim {
+  background-color: rgba(0, 0, 0, 0.22);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}

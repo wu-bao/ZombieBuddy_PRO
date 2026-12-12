@@ -1,9 +1,17 @@
 <!doctype html>
+<!--
+  SPDX-License-Identifier: GPL-3.0-only
+  Copyright (C) 2026 吴泽浩 (Shinato / wu-bao). Licensed under GNU GPL v3 with an
+  additional term under section 7(b): preserve the author attributions.
+  See LICENSE and LICENSE-ADDITIONAL-TERMS.md at the root of this repository.
+-->
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="/src/styles.css" />
+    <!-- the global layer that softens the component defaults (see src/global.css) -->
+    <link rel="stylesheet" href="/src/global.css" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <title>ZombieBuddy_PRO</title>
     <script type="module" src="/src/main.ts" defer></script>
@@ -12,7 +20,7 @@
   <body>
     <!-- debug replay: always clickable, on top of both splash and main view -->
     <button id="btn-replay" class="replay-fab" type="button" title="重播启动动画" aria-label="重播启动动画" hidden>
-      ↻
+      <svg class="fui-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.85 2.65c.2.2.2.5 0 .7L4.21 5H11a6 6 0 1 1-6 6 .5.5 0 0 1 1 0 5 5 0 1 0 5-5H4.2l1.65 1.65a.5.5 0 1 1-.7.7l-2.5-2.5a.5.5 0 0 1 0-.7l2.5-2.5c.2-.2.5-.2.7 0"/></svg>
     </button>
 
     <!-- pending self-update: shown instead of the splash, then the process restarts -->
@@ -55,33 +63,22 @@
               <p class="tb-update-notes" id="tb-update-notes"></p>
             </div>
           </div>
-        </div>
-        <div class="tb-right">
           <button id="btn-oss" class="tb-settings" type="button" aria-label="关于" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M8.7 15.9 4.8 12l3.9-3.9L7.3 6.7 2 12l5.3 5.3 1.4-1.4zm6.6 0 3.9-3.9-3.9-3.9 1.4-1.4L22 12l-5.3 5.3-1.4-1.4z"
-              />
-            </svg>
+            <svg class="fui-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10.5 8.91a.5.5 0 0 0-1 .09v4.6a.5.5 0 0 0 1-.1V8.91m.3-2.16a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0M18 10a8 8 0 1 0-16 0 8 8 0 0 0 16 0M3 10a7 7 0 1 1 14 0 7 7 0 0 1-14 0"/></svg>
             <span data-i18n="about">关于</span>
           </button>
           <button id="btn-settings" class="tb-settings" type="button" aria-label="设置">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"
-              />
-            </svg>
+            <svg class="fui-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M1.91 7.38A8.5 8.5 0 0 1 3.7 4.3a.5.5 0 0 1 .54-.13l1.92.68a1 1 0 0 0 1.32-.76l.36-2a.5.5 0 0 1 .4-.4 9 9 0 0 1 3.55 0q.32.08.38.4l.37 2a1 1 0 0 0 1.32.76l1.92-.68a.5.5 0 0 1 .54.13 8.5 8.5 0 0 1 1.78 3.08q.08.31-.15.54l-1.56 1.32a1 1 0 0 0 0 1.52l1.56 1.32a.5.5 0 0 1 .15.54 8.5 8.5 0 0 1-1.78 3.08.5.5 0 0 1-.54.13l-1.92-.68a1 1 0 0 0-1.32.76l-.37 2a.5.5 0 0 1-.38.4 8.5 8.5 0 0 1-3.56 0 .5.5 0 0 1-.39-.4l-.36-2a1 1 0 0 0-1.32-.76l-1.92.68a.5.5 0 0 1-.54-.13 8.5 8.5 0 0 1-1.78-3.08.5.5 0 0 1 .15-.54l1.56-1.32a1 1 0 0 0 0-1.52L2.06 7.92a.5.5 0 0 1-.15-.54m1.06 0 1.3 1.1a2 2 0 0 1 0 3.04l-1.3 1.1q.45 1.19 1.25 2.16l1.6-.58a2 2 0 0 1 2.63 1.53l.3 1.67a8 8 0 0 0 2.5 0l.3-1.67a2 2 0 0 1 2.64-1.53l1.6.58a8 8 0 0 0 1.24-2.16l-1.3-1.1a2 2 0 0 1 0-3.04l1.3-1.1a8 8 0 0 0-1.25-2.16l-1.6.58a2 2 0 0 1-2.63-1.53l-.3-1.67a8 8 0 0 0-2.5 0l-.3 1.67A2 2 0 0 1 5.81 5.8l-1.6-.58a8 8 0 0 0-1.24 2.16M7.5 10a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0m1 0a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0"/></svg>
             <span data-i18n="settings">设置</span>
           </button>
+        </div>
+        <div class="tb-right">
           <div class="win-controls">
             <button id="win-min" class="win-btn" type="button" title="最小化" aria-label="最小化">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>
-            </button>
-            <button id="win-max" class="win-btn" type="button" title="最大化" aria-label="最大化">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
+              <span class="cap-glyph" aria-hidden="true"></span>
             </button>
             <button id="win-close" class="win-btn is-close" type="button" title="关闭" aria-label="关闭">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+              <span class="cap-glyph" aria-hidden="true"></span>
             </button>
           </div>
         </div>
@@ -137,66 +134,68 @@
 
       <section class="wizard" id="wizard">
         <div class="wizard-page" id="wizard-lang">
-        <header class="wizard-head">
-          <h1 data-i18n="welcome">欢迎使用 ZombieBuddy_PRO</h1>
-          <p data-i18n="subtitle">自动安装程序</p>
-        </header>
+          <div class="lang-panel">
+            <header class="wizard-head">
+              <h1 data-i18n="welcome">欢迎使用 ZombieBuddy_PRO</h1>
+              <p data-i18n="subtitle">请选择您偏好的语言，随时可以在设置中更改</p>
+            </header>
 
-        <div class="lang-list" role="radiogroup" aria-label="语言">
-          <button class="lang-option selected" type="button" data-lang="zh-CN" role="radio" aria-checked="true">
-            <span class="flag" aria-hidden="true">
-              <svg viewBox="0 0 30 20">
-                <rect width="30" height="20" fill="#DE2910" />
-                <polygon
-                  points="5,3.6 5.95,6.55 9.05,6.55 6.55,8.35 7.5,11.3 5,9.5 2.5,11.3 3.45,8.35 0.95,6.55 4.05,6.55"
-                  fill="#FFDE00"
-                />
-                <circle cx="10" cy="2.6" r="0.9" fill="#FFDE00" />
-                <circle cx="12" cy="4.6" r="0.9" fill="#FFDE00" />
-                <circle cx="12" cy="7.4" r="0.9" fill="#FFDE00" />
-                <circle cx="10" cy="9.2" r="0.9" fill="#FFDE00" />
-              </svg>
-            </span>
-            <span class="lang-name">简体中文</span>
-            <span class="lang-check" aria-hidden="true"></span>
-          </button>
+            <div class="lang-list" role="radiogroup" aria-label="语言">
+              <button class="lang-option selected" type="button" data-lang="zh-CN" role="radio" aria-checked="true">
+                <span class="flag" aria-hidden="true">
+                  <svg viewBox="0 0 30 20">
+                    <rect width="30" height="20" fill="#DE2910" />
+                    <polygon
+                      points="5,3.6 5.95,6.55 9.05,6.55 6.55,8.35 7.5,11.3 5,9.5 2.5,11.3 3.45,8.35 0.95,6.55 4.05,6.55"
+                      fill="#FFDE00"
+                    />
+                    <circle cx="10" cy="2.6" r="0.9" fill="#FFDE00" />
+                    <circle cx="12" cy="4.6" r="0.9" fill="#FFDE00" />
+                    <circle cx="12" cy="7.4" r="0.9" fill="#FFDE00" />
+                    <circle cx="10" cy="9.2" r="0.9" fill="#FFDE00" />
+                  </svg>
+                </span>
+                <span class="lang-name">简体中文</span>
+                <span class="lang-check" aria-hidden="true"></span>
+              </button>
 
-          <button class="lang-option" type="button" data-lang="zh-TW" role="radio" aria-checked="false">
-            <span class="flag" aria-hidden="true">
-              <svg viewBox="0 0 30 20">
-                <rect width="30" height="20" fill="#DE2910" />
-                <polygon
-                  points="5,3.6 5.95,6.55 9.05,6.55 6.55,8.35 7.5,11.3 5,9.5 2.5,11.3 3.45,8.35 0.95,6.55 4.05,6.55"
-                  fill="#FFDE00"
-                />
-                <circle cx="10" cy="2.6" r="0.9" fill="#FFDE00" />
-                <circle cx="12" cy="4.6" r="0.9" fill="#FFDE00" />
-                <circle cx="12" cy="7.4" r="0.9" fill="#FFDE00" />
-                <circle cx="10" cy="9.2" r="0.9" fill="#FFDE00" />
-              </svg>
-            </span>
-            <span class="lang-name">繁體中文</span>
-            <span class="lang-check" aria-hidden="true"></span>
-          </button>
+              <button class="lang-option" type="button" data-lang="zh-TW" role="radio" aria-checked="false">
+                <span class="flag" aria-hidden="true">
+                  <svg viewBox="0 0 30 20">
+                    <rect width="30" height="20" fill="#DE2910" />
+                    <polygon
+                      points="5,3.6 5.95,6.55 9.05,6.55 6.55,8.35 7.5,11.3 5,9.5 2.5,11.3 3.45,8.35 0.95,6.55 4.05,6.55"
+                      fill="#FFDE00"
+                    />
+                    <circle cx="10" cy="2.6" r="0.9" fill="#FFDE00" />
+                    <circle cx="12" cy="4.6" r="0.9" fill="#FFDE00" />
+                    <circle cx="12" cy="7.4" r="0.9" fill="#FFDE00" />
+                    <circle cx="10" cy="9.2" r="0.9" fill="#FFDE00" />
+                  </svg>
+                </span>
+                <span class="lang-name">繁體中文</span>
+                <span class="lang-check" aria-hidden="true"></span>
+              </button>
 
-          <button class="lang-option" type="button" data-lang="en" role="radio" aria-checked="false">
-            <span class="flag" aria-hidden="true">
-              <svg viewBox="0 0 30 20">
-                <rect width="30" height="20" fill="#012169" />
-                <path d="M0,0 L30,20 M30,0 L0,20" stroke="#ffffff" stroke-width="4" />
-                <path d="M0,0 L30,20 M30,0 L0,20" stroke="#C8102E" stroke-width="1.6" />
-                <rect x="12" y="0" width="6" height="20" fill="#ffffff" />
-                <rect x="0" y="7" width="30" height="6" fill="#ffffff" />
-                <rect x="13.5" y="0" width="3" height="20" fill="#C8102E" />
-                <rect x="0" y="8.5" width="30" height="3" fill="#C8102E" />
-              </svg>
-            </span>
-            <span class="lang-name">English</span>
-            <span class="lang-check" aria-hidden="true"></span>
-          </button>
-        </div>
+              <button class="lang-option" type="button" data-lang="en" role="radio" aria-checked="false">
+                <span class="flag" aria-hidden="true">
+                  <svg viewBox="0 0 30 20">
+                    <rect width="30" height="20" fill="#012169" />
+                    <path d="M0,0 L30,20 M30,0 L0,20" stroke="#ffffff" stroke-width="4" />
+                    <path d="M0,0 L30,20 M30,0 L0,20" stroke="#C8102E" stroke-width="1.6" />
+                    <rect x="12" y="0" width="6" height="20" fill="#ffffff" />
+                    <rect x="0" y="7" width="30" height="6" fill="#ffffff" />
+                    <rect x="13.5" y="0" width="3" height="20" fill="#C8102E" />
+                    <rect x="0" y="8.5" width="30" height="3" fill="#C8102E" />
+                  </svg>
+                </span>
+                <span class="lang-name">English</span>
+                <span class="lang-check" aria-hidden="true"></span>
+              </button>
+            </div>
 
-        <button class="continue-btn" id="btn-continue" type="button" data-i18n="continue">继续</button>
+              <button class="continue-btn" id="btn-continue" type="button" data-i18n="continue">继续</button>
+          </div>
         </div>
 
         <div class="wizard-page" id="wizard-location" hidden>
@@ -253,7 +252,7 @@
                 <button class="about-mini" type="button" data-url="https://v.douyin.com/oKb0rtNViJc/">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path
-                      d="M12.53 1.5c1.3-.02 2.6-.01 3.9-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"
+                      d="M15.4 2.6c.6 2.7 2.4 4.5 5 4.9v3.2c-1.9-.1-3.6-.7-5-1.8v6.3a6.3 6.3 0 1 1-6.3-6.3c.3 0 .6 0 .9.1v3.3a3.1 3.1 0 1 0 2.2 3V2.6z"
                     />
                   </svg>
                   <span data-i18n="link_douyin">抖音</span>
@@ -291,67 +290,50 @@
             <button class="oss-row" type="button" data-url="https://tauri.app">
               <span class="oss-icon"><img src="/icons/tauri.png" alt="" /></span>
               <span class="oss-name">Tauri</span>
-              <span class="oss-open">↗</span>
             </button>
 
             <button class="oss-row" type="button" data-url="https://www.rust-lang.org">
               <span class="oss-icon"><img src="/icons/rust.svg" alt="" /></span>
               <span class="oss-name">Rust</span>
-              <span class="oss-open">↗</span>
             </button>
 
             <button class="oss-row" type="button" data-url="https://github.com/zed-0xff/ZombieBuddy">
               <span class="oss-icon"><img src="/icons/zombiebuddy.png" alt="" /></span>
               <span class="oss-name">ZombieBuddy</span>
-              <span class="oss-open">↗</span>
             </button>
-
-            <button class="oss-row" type="button" data-url="https://m3.material.io">
-              <span class="oss-icon"><img src="/icons/material.ico" alt="" /></span>
-              <span class="oss-name">Material 3</span>
-              <span class="oss-open">↗</span>
-            </button>
-
-            <button class="oss-row" type="button" data-url="https://fonts.google.com/specimen/Bebas+Neue">
-              <span class="oss-icon oss-icon-letter"><span class="oss-letter">Aa</span></span>
-              <span class="oss-name">Bebas Neue</span>
-              <span class="oss-open">↗</span>
+            <button class="oss-row" type="button" data-url="https://github.com/microsoft/fluentui">
+              <span class="oss-icon oss-icon-letter"><span class="oss-letter">F</span></span>
+              <span class="oss-name">Fluent UI</span>
             </button>
 
             <button class="oss-row" type="button" data-url="https://serde.rs">
               <span class="oss-icon"><img src="/icons/serde.png" alt="" /></span>
               <span class="oss-name">serde</span>
-              <span class="oss-open">↗</span>
             </button>
 
             <button class="oss-row" type="button" data-url="https://github.com/algesten/ureq">
               <span class="oss-icon"><img src="/icons/ureq.jpg" alt="" /></span>
               <span class="oss-name">ureq</span>
-              <span class="oss-open">↗</span>
             </button>
 
             <button class="oss-row" type="button" data-url="https://github.com/RustCrypto/hashes">
               <span class="oss-icon"><img src="/icons/sha2.png" alt="" /></span>
               <span class="oss-name">sha2</span>
-              <span class="oss-open">↗</span>
             </button>
 
             <button class="oss-row" type="button" data-url="https://github.com/gentoo90/winreg-rs">
               <span class="oss-icon"><img src="/icons/winreg.png" alt="" /></span>
               <span class="oss-name">winreg</span>
-              <span class="oss-open">↗</span>
             </button>
 
             <button class="oss-row" type="button" data-url="https://github.com/rhysd/lnk">
               <span class="oss-icon"><img src="/icons/lnk.jpg" alt="" /></span>
               <span class="oss-name">lnk</span>
-              <span class="oss-open">↗</span>
             </button>
 
             <button class="oss-row" type="button" data-url="https://github.com/soc/dirs-rs">
               <span class="oss-icon"><img src="/icons/dirs.png" alt="" /></span>
               <span class="oss-name">dirs</span>
-              <span class="oss-open">↗</span>
             </button>
           </div>
 
@@ -384,11 +366,7 @@
 
         <div class="wizard-page" id="wizard-install" hidden>
           <button class="lang-link" id="btn-lang" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.7 15.7 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.08 16zm2.95-8H5.08a7.99 7.99 0 0 1 4.33-3.56A15.7 15.7 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"
-              />
-            </svg>
+            <svg class="fui-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.5 2a.5.5 0 0 0 0 1H13v1.86C13 6.03 11.83 7 10.5 7a.5.5 0 0 0 0 1C12.21 8 14 6.74 14 4.86V2.5a.5.5 0 0 0-.5-.5zM7.96 5.3a.5.5 0 0 0-.92 0l-5 12a.5.5 0 1 0 .92.4L4.5 14h6l1.54 3.7a.5.5 0 1 0 .92-.39l-1.66-3.99v-.02zm2.12 7.7H4.92L7.5 6.8zM15.5 2c.28 0 .5.22.5.5V6h1.5a.5.5 0 0 1 0 1H16v6.5a.5.5 0 1 1-1 0v-11c0-.28.23-.5.5-.5"/></svg>
             <span data-i18n="change_lang">语言</span>
           </button>
           <header class="wizard-head">
@@ -403,7 +381,7 @@
           <div class="target-list">
             <label class="target-card">
               <input type="checkbox" data-target="json" checked />
-              <span class="target-icon"><span class="t-glyph">{ }</span></span>
+              <span class="target-icon"><svg class="fui-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.64 1.02a.5.5 0 0 1 .34.62l-5 17a.5.5 0 0 1-.96-.28l5-17a.5.5 0 0 1 .62-.34M5.13 5.17a.5.5 0 0 1 .74.66L2.17 10l3.7 4.17a.5.5 0 0 1-.74.66l-4-4.5a.5.5 0 0 1 0-.66zm9.04-.04a.5.5 0 0 1 .7.04l4 4.5a.5.5 0 0 1 0 .66l-4 4.5a.5.5 0 0 1-.74-.66l3.7-4.17-3.7-4.17a.5.5 0 0 1 .04-.7"/></svg></span>
               <span class="target-body">
                 <span class="target-name">ProjectZomboid64.json</span>
                 <span class="target-desc" data-i18n="target_json_desc"
@@ -415,7 +393,7 @@
 
             <label class="target-card">
               <input type="checkbox" data-target="bat" checked />
-              <span class="target-icon"><span class="t-glyph">>_</span></span>
+              <span class="target-icon"><svg class="fui-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.65 9.15c.2-.2.5-.2.7 0l2 2a.5.5 0 0 1 0 .7l-2 2a.5.5 0 0 1-.7-.7l1.64-1.65-1.64-1.65a.5.5 0 0 1 0-.7M14.5 13h-5a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1M3 5.5A2.5 2.5 0 0 1 5.5 3h9A2.5 2.5 0 0 1 17 5.5v9a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 3 14.5zM16 6v-.5c0-.83-.68-1.5-1.5-1.5h-9C4.67 4 4 4.67 4 5.5V6zM4 7v7.5c0 .83.67 1.5 1.5 1.5h9c.82 0 1.5-.67 1.5-1.5V7z"/></svg></span>
               <span class="target-body">
                 <span class="target-name">ProjectZomboid64.bat</span>
                 <span class="target-desc" data-i18n="target_bat_desc"
@@ -439,168 +417,158 @@
           </div>
 
           <div class="wizard-actions">
-            <button class="continue-btn is-ghost" id="btn-install-config" type="button" data-i18n="configure" hidden>
-              配置
-            </button>
             <button class="continue-btn" id="btn-install" type="button" data-i18n="next_step">
               下一步
             </button>
+            <button class="continue-btn" id="btn-install-config" type="button" data-i18n="configure" hidden>
+              配置
+            </button>
           </div>
         </div>
 
-        <div class="wizard-page" id="wizard-config" hidden>
+      </section>
+
+      <!-- Config sheet: slides up from the bottom, pushing the hero left and the
+           install column right. Everything lives on this one page instead of a
+           4-step wizard. Closing it (or applying) plays the reverse. -->
+      <div class="cfg-sheet" id="cfg-sheet" hidden>
+        <div class="cfg-sheet-body">
           <header class="wizard-head">
             <h1 data-i18n="cfg_title">启动参数</h1>
-            <p data-i18n="cfg_policy">模组授权</p>
           </header>
 
-          <div class="policy-list">
-            <label class="policy-card">
-              <input type="radio" name="zb-policy" value="default" checked />
-              <span class="policy-body">
-                <span class="policy-name" data-i18n="cfg_default">默认</span>
-                <span class="policy-desc" data-i18n="cfg_default_desc"
-                  >每个 mod 都需要手动同意后才能加载</span
-                >
-              </span>
-            </label>
+          <div class="cfg-scroll">
+            <div class="cfg-cols">
+            <section class="cfg-group">
+              <h2 data-i18n="cfg_policy">模组授权</h2>
+              <div class="policy-list">
+                <label class="policy-card">
+                  <input type="radio" name="zb-policy" value="default" checked />
+                  <span class="policy-body">
+                    <span class="policy-name" data-i18n="cfg_default">默认</span>
+                    <span class="policy-desc" data-i18n="cfg_default_desc"
+                      >每个 mod 都需要手动同意后才能加载</span
+                    >
+                  </span>
+                </label>
 
-            <label class="policy-card">
-              <input type="radio" name="zb-policy" value="allow" />
-              <span class="policy-body">
-                <span class="policy-name" data-i18n="cfg_allow">允许所有（建议）</span>
-                <span class="policy-desc" data-i18n="cfg_allow_desc"
-                  >不询问，加载所有 mod（当默认配置弹窗遇到问题如无法点击等请切换到此配置）</span
-                >
-              </span>
-            </label>
+                <label class="policy-card">
+                  <input type="radio" name="zb-policy" value="allow" />
+                  <span class="policy-body">
+                    <span class="policy-name" data-i18n="cfg_allow">允许所有（建议）</span>
+                    <span class="policy-desc" data-i18n="cfg_allow_desc"
+                      >不询问，加载所有 mod（当默认配置弹窗遇到问题如无法点击等请切换到此配置）</span
+                    >
+                  </span>
+                </label>
 
-            <label class="policy-card">
-              <input type="radio" name="zb-policy" value="deny" />
-              <span class="policy-body">
-                <span class="policy-name" data-i18n="cfg_deny">拒绝所有</span>
-                <span class="policy-desc" data-i18n="cfg_deny_desc"
-                  >不会加载任何 mod，相当于 ZB 白装了，不推荐</span
-                >
-              </span>
-            </label>
-          </div>
+                <label class="policy-card">
+                  <input type="radio" name="zb-policy" value="deny" />
+                  <span class="policy-body">
+                    <span class="policy-name" data-i18n="cfg_deny">拒绝所有</span>
+                    <span class="policy-desc" data-i18n="cfg_deny_desc"
+                      >不会加载任何 mod，相当于 ZB 白装了，不推荐</span
+                    >
+                  </span>
+                </label>
 
-          <div class="wizard-actions">
-            <button class="continue-btn is-ghost" id="btn-config-back" type="button" data-i18n="back">
-              上一步
-            </button>
-            <button class="continue-btn" id="btn-config-next" type="button" data-i18n="next_step">
-              下一步
-            </button>
-          </div>
-        </div>
+                <label class="policy-card policy-switch">
+                  <span class="policy-body">
+                    <span class="policy-name" data-i18n="zb_fix_order">自动修正 mod 顺序</span>
+                    <span class="policy-desc" data-i18n="zb_fix_order_desc"
+                      >按依赖重排加载顺序，减少顺序错导致的崩溃</span
+                    >
+                  </span>
+                  <input class="cfg-switch" type="checkbox" id="zb-fix-order" role="switch"
+                    aria-label="自动修正 mod 顺序" />
+                </label>
 
-        <div class="wizard-page" id="wizard-summary" hidden>
-          <header class="wizard-head">
-            <h1 data-i18n="summary_title">确认配置</h1>
-            <p data-i18n="summary_sub">将按以下配置安装</p>
-          </header>
-
-          <dl class="summary-list" id="summary-list"></dl>
-
-          <div class="wizard-actions">
-            <button class="continue-btn is-ghost" id="btn-summary-back" type="button" data-i18n="back">
-              上一步
-            </button>
-            <button class="continue-btn" id="btn-summary-start" type="button" data-i18n="install_start">
-              开始安装
-            </button>
-          </div>
-        </div>
-
-        <div class="wizard-page" id="wizard-zb-advanced" hidden>
-          <header class="wizard-head">
-            <h1 data-i18n="adv_title">高级配置</h1>
-            <p data-i18n="adv_sub">一般保持默认即可</p>
-          </header>
-
-          <label class="policy-card policy-switch">
-            <span class="policy-body">
-              <span class="policy-name" data-i18n="adv_unsigned">允许加载未签名 mod</span>
-              <span class="policy-desc" data-i18n="adv_unsigned_desc"
-                >允许加载没有 zbs 签名的第三方 mod</span
-              >
-            </span>
-            <input class="cfg-switch" type="checkbox" id="zb-unsigned" role="switch" checked
-              aria-label="允许加载未签名 mod" />
-          </label>
-
-          <label class="policy-card policy-switch">
-            <span class="policy-body">
-              <span class="policy-name" data-i18n="adv_experimental">实验性补丁</span>
-              <span class="policy-desc" data-i18n="adv_experimental_desc"
-                >部分 mod 依赖此开关打开</span
-              >
-            </span>
-            <input class="cfg-switch" type="checkbox" id="zb-experimental" role="switch"
-              aria-label="实验性补丁" />
-          </label>
-
-          <div class="wizard-actions">
-            <button class="continue-btn is-ghost" id="btn-zbadv-back" type="button" data-i18n="back">
-              上一步
-            </button>
-            <button class="continue-btn" id="btn-zbadv-next" type="button" data-i18n="next_step">
-              下一步
-            </button>
-          </div>
-        </div>
-
-        <div class="wizard-page" id="wizard-vanilla" hidden>
-          <header class="wizard-head">
-            <h1 data-i18n="vanilla_title">原版设置</h1>
-            <p data-i18n="vanilla_sub">游戏本身的内存与调试开关</p>
-          </header>
-
-          <div class="policy-card policy-memory">
-            <span class="policy-body">
-              <span class="mem-head">
-                <span class="policy-name" data-i18n="memory_label">内存（-Xms / -Xmx）</span>
-                <button class="mem-help" id="mem-help" type="button" data-i18n="memory_help_btn">作者建议</button>
-              </span>
-              <span class="policy-desc" data-i18n="memory_desc">3D 模式吃内存</span>
-            </span>
-            <div class="mem-control">
-              <div class="mem-values">
-                <span><i data-i18n="memory_min">最小</i> <b id="mem-min-label">3 GB</b></span>
-                <span><i data-i18n="memory_max">最大</i> <b id="mem-max-label">8 GB</b></span>
+                <label class="policy-card policy-switch">
+                  <span class="policy-body">
+                    <span class="policy-name" data-i18n="zb_fix_cursor">修复审批弹窗光标</span>
+                    <span class="policy-desc" data-i18n="zb_fix_cursor_desc"
+                      >审批弹窗点不动时打开</span
+                    >
+                  </span>
+                  <input class="cfg-switch" type="checkbox" id="zb-fix-cursor" role="switch"
+                    aria-label="修复审批弹窗光标" />
+                </label>
               </div>
-              <div class="mem-track">
-                <div class="mem-fill" id="mem-fill"></div>
-                <input class="mem-range" id="mem-min" type="range" min="3" max="10" step="1" value="3" aria-label="最小内存" />
-                <input class="mem-range" id="mem-max" type="range" min="3" max="10" step="1" value="8" aria-label="最大内存" />
+              <p class="cfg-err" id="zb-flags-err" role="status" hidden></p>
+            </section>
+
+            <div class="cfg-col">
+            <section class="cfg-group">
+              <h2 data-i18n="adv_title">高级配置</h2>
+              <label class="policy-card policy-switch">
+                <span class="policy-body">
+                  <span class="policy-name" data-i18n="adv_unsigned">允许加载未签名 mod</span>
+                  <span class="policy-desc" data-i18n="adv_unsigned_desc"
+                    >允许加载没有 zbs 签名的第三方 mod</span
+                  >
+                </span>
+                <input class="cfg-switch" type="checkbox" id="zb-unsigned" role="switch" checked
+                  aria-label="允许加载未签名 mod" />
+              </label>
+
+              <label class="policy-card policy-switch">
+                <span class="policy-body">
+                  <span class="policy-name" data-i18n="adv_experimental">实验性补丁</span>
+                  <span class="policy-desc" data-i18n="adv_experimental_desc"
+                    >部分 mod 依赖此开关打开</span
+                  >
+                </span>
+                <input class="cfg-switch" type="checkbox" id="zb-experimental" role="switch"
+                  aria-label="实验性补丁" />
+              </label>
+            </section>
+
+            <section class="cfg-group">
+              <h2 data-i18n="vanilla_title">原版设置</h2>
+              <div class="policy-card policy-memory">
+                <span class="policy-body">
+                  <span class="mem-head">
+                    <span class="policy-name" data-i18n="memory_label">内存（-Xms / -Xmx）</span>
+                    <button class="mem-help" id="mem-help" type="button" data-i18n="memory_help_btn">作者建议</button>
+                  </span>
+                  <span class="policy-desc" data-i18n="memory_desc">3D 模式吃内存</span>
+                </span>
+                <div class="mem-control">
+                  <div class="mem-values">
+                    <span><i data-i18n="memory_min">最小</i> <b id="mem-min-label">3 GB</b></span>
+                    <span><i data-i18n="memory_max">最大</i> <b id="mem-max-label">8 GB</b></span>
+                  </div>
+                  <div class="mem-track">
+                    <div class="mem-fill" id="mem-fill"></div>
+                    <input class="mem-range" id="mem-min" type="range" min="3" max="10" step="1" value="3" aria-label="最小内存" />
+                    <input class="mem-range" id="mem-max" type="range" min="3" max="10" step="1" value="8" aria-label="最大内存" />
+                  </div>
+                </div>
               </div>
+
+              <label class="policy-card policy-switch">
+                <span class="policy-body">
+                  <span class="policy-name" data-i18n="cfg_debug">调试模式</span>
+                  <span class="policy-desc" data-i18n="cfg_debug_desc">正常不要开启</span>
+                </span>
+                <input class="cfg-switch" type="checkbox" id="zb-debug" role="switch" aria-label="调试模式" />
+              </label>
+            </section>
+            </div>
             </div>
           </div>
 
-          <details class="adv">
-            <summary data-i18n="adv_title">高级配置</summary>
-
-            <label class="policy-card policy-switch">
-              <span class="policy-body">
-                <span class="policy-name" data-i18n="cfg_debug">调试模式</span>
-                <span class="policy-desc" data-i18n="cfg_debug_desc">正常不要开启</span>
-              </span>
-              <input class="cfg-switch" type="checkbox" id="zb-debug" role="switch" aria-label="调试模式" />
-            </label>
-          </details>
-
           <div class="wizard-actions">
-            <button class="continue-btn is-ghost" id="btn-vanilla-back" type="button" data-i18n="back">
-              上一步
+            <button class="continue-btn is-ghost" id="btn-cfg-cancel" type="button" data-i18n="cfg_cancel">
+              取消
             </button>
-            <button class="continue-btn" id="btn-vanilla-next" type="button" data-i18n="next_step">
-              下一步
+            <button class="continue-btn" id="btn-cfg-apply" type="button" data-i18n="reinstall">
+              重新安装
             </button>
           </div>
         </div>
-      </section>
+      </div>
+
     <!-- memory hint: centred modal, lives inside #app so the rounded sheet
          clips the scrim (a fixed full-window layer paints the transparent
          gutter gray on WebView2) -->
@@ -653,7 +621,7 @@
       <header class="sheet-head">
         <h2 data-i18n="settings">设置</h2>
         <button id="settings-close" class="win-btn" type="button" aria-label="关闭">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+          <svg class="fui-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.09 4.22.06-.07a.5.5 0 0 1 .63-.06l.07.06L10 9.29l5.15-5.14a.5.5 0 0 1 .63-.06l.07.06c.18.17.2.44.06.63l-.06.07L10.71 10l5.14 5.15c.18.17.2.44.06.63l-.06.07a.5.5 0 0 1-.63.06l-.07-.06L10 10.71l-5.15 5.14a.5.5 0 0 1-.63.06l-.07-.06a.5.5 0 0 1-.06-.63l.06-.07L9.29 10 4.15 4.85a.5.5 0 0 1-.06-.63l.06-.07z"/></svg>
         </button>
       </header>
 
@@ -679,19 +647,6 @@
           </button>
         </section>
 
-        <section class="sheet-section">
-          <h3 data-i18n="settings_viewpoint">3D 模式</h3>
-          <button class="sheet-apply" id="open-shader" type="button" data-i18n="settings_shader">
-            打开光影文件夹
-          </button>
-          <p class="sheet-note" data-i18n="settings_shader_note">
-            把光影包 zip 直接放进去，不要解压，游戏里按 Delete 选择
-          </p>
-          <button class="sheet-apply" id="reset-approval" type="button" data-i18n="settings_approval">
-            重置模组授权弹窗
-          </button>
-          <p class="sheet-note" id="approval-note" hidden></p>
-        </section>
       </div>
     </aside>
   </body>

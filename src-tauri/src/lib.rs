@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 吴泽浩 (Shinato / wu-bao). Licensed under GNU GPL v3 with an additional
+// term under section 7(b) (preserve the author attributions) — see LICENSE and
+// LICENSE-ADDITIONAL-TERMS.md at the root of this repository.
+
 mod config;
 mod steam;
 mod vdf;
@@ -21,6 +26,8 @@ struct DetectResult {
     steam_running: bool,
     steam_config_found: bool,
     steam_launch_options: Option<String>,
+    /// Agent argument already injected by any entry point, reused by the UI.
+    agent: Option<String>,
     manual: bool,
     game_version: Option<String>,
     errors: Vec<String>,
@@ -123,8 +130,11 @@ fn fill_pz_fields(out: &mut DetectResult, pz_path: &Path, steam_path: Option<&Pa
                     out.steam_config_found = true;
                 }
                 if let Some(options) = vdf::get_launch_options(&content, steam::PZ_APP_ID) {
+                    // The written argument carries a policy suffix
+                    // (`-agentlib:zbNative=policy=prompt`), so an exact match
+                    // never fires and Steam stayed "not installed" forever.
                     out.steam_patched =
-                        options.split_whitespace().any(|t| t == "-agentlib:zbNative");
+                        options.split_whitespace().any(|t| t.starts_with(config::LAUNCH_ARG));
                     out.steam_launch_options = Some(options);
                     break;
                 }
@@ -133,6 +143,22 @@ fn fill_pz_fields(out: &mut DetectResult, pz_path: &Path, steam_path: Option<&Pa
     }
 
     out.steam_running = steam::steam_running();
+
+    // Adding one more injection point must not reset the options of the first
+    // install, so the current agent argument is reported back to the UI. The
+    // json entry wins, then the bat, then the Steam launch options.
+    out.agent = config::current_agent(&json)
+        .or_else(|| config::bat_current_agent(&bat))
+        .or_else(|| {
+            out.steam_launch_options
+                .as_deref()
+                .and_then(|options| {
+                    options
+                        .split_whitespace()
+                        .find(|token| token.starts_with(config::LAUNCH_ARG))
+                })
+                .map(str::to_string)
+        });
 }
 
 fn detect_inner() -> DetectResult {
@@ -1249,6 +1275,20 @@ fn open_shader_dir() -> Result<String, String> {
     Ok(dir.to_string_lossy().to_string())
 }
 
+/// ZombieBuddy's own switches from `%USERPROFILE%\.zombie_buddy\config.json`.
+#[tauri::command]
+fn zb_flags() -> config::ZbFlags {
+    config::read_zb_flags()
+}
+
+#[tauri::command]
+fn set_zb_flags(auto_fix_mod_order: bool, fix_approval_dialog_cursor: bool) -> Result<(), String> {
+    config::write_zb_flags(&config::ZbFlags {
+        auto_fix_mod_order,
+        fix_approval_dialog_cursor,
+    })
+}
+
 /// Forget the "allow this jar" answers so the approval dialog shows again.
 /// ZombieBuddy stores them in `%USERPROFILE%\.zombie_buddy\mod_approvals.json`,
 /// a sibling of the `Zomboid` folder (the tutorial calls it "the zombie buddy
@@ -1335,6 +1375,20 @@ fn place_on_desktop(path: String) -> Result<String, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Debug builds only: open the WebView2 DevTools protocol on loopback so UI
+    // automation (scripts/zb-ui.mjs) can screenshot, click and run script in the
+    // real webview without ever activating the window. Release builds never do.
+    #[cfg(debug_assertions)]
+    if std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_none() {
+        // SAFETY: runs at the top of run(), before any thread is spawned.
+        unsafe {
+            std::env::set_var(
+                "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+                "--remote-debugging-port=9333",
+            );
+        }
+    }
+
     if !acquire_single_instance() {
         return;
     }
@@ -1342,6 +1396,30 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            // A frameless window whose title bar ends up off-screen cannot be
+            // dragged back, so clamp it onto the monitor before showing. The
+            // position can be stale after a monitor is unplugged or its layout
+            // changes.
+            if let Some(win) = app.get_webview_window("main") {
+                if let (Ok(Some(monitor)), Ok(pos), Ok(size)) = (
+                    win.current_monitor(),
+                    win.outer_position(),
+                    win.outer_size(),
+                ) {
+                    let area = monitor.position();
+                    let screen = monitor.size();
+                    let max_x = area.x + screen.width as i32 - size.width as i32;
+                    let max_y = area.y + screen.height as i32 - size.height as i32;
+                    let x = pos.x.clamp(area.x, max_x.max(area.x));
+                    let y = pos.y.clamp(area.y, max_y.max(area.y));
+                    if x != pos.x || y != pos.y {
+                        let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
+                    }
+                }
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             detect,
             install,
@@ -1363,6 +1441,8 @@ pub fn run() {
             open_folder,
             open_shader_dir,
             reset_mod_approval,
+            zb_flags,
+            set_zb_flags,
             place_on_desktop,
             set_net_off,
             net_off,

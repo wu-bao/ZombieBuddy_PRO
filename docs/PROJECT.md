@@ -29,9 +29,18 @@ ZombieBuddy_PRO 是 ZombieBuddy（ZB）的第三方启动器。ZB 是 zed-0xff �
 
 它不修改 ZB 二进制，也不分发 ZB 本体（首次使用时从上游地址下载）。
 
+开源协议：源代码以 GNU GPL v3（`GPL-3.0-only`）授权，附带 §7(b) 附加条款——保留作者署名与「非官方第三方启动器」声明，全文见根目录 `LICENSE` 与 `LICENSE-ADDITIONAL-TERMS.md`；应用源码文件头部都有一份指向它的通知，新加源码文件时照抄。ZB 本体（MIT）、第三方图标与 `mods.json` 等抓取数据不在授权范围内。
+
 ## 2. 技术栈与目录
 
 - 前端：TypeScript + Vite，单页 `src/main.ts`（约 2900 行），无框架
+- 窗口：固定 948×704、居中、无边框、不可缩放（`resizable: false`），只保留最小化和关闭；启动时若坐标落在显示器外会被夹回可见区域
+- 窗口阴影是手写的：`shadow: false` 关掉 DWM 的方角阴影（它会吃掉圆角），面板 `#app` 用 `inset: 24px` 缩进留出透明边距，`box-shadow: var(--shadow8)`（0 0 2px + 0 4px 8px，都是官方令牌）画在边距里，视觉面板仍是 900×680。边距必须装得下阴影的完整衰减，否则阴影会在窗口边界被切成一条直线——实测过，WebView2 在透明窗口里能正确渲染 CSS 阴影的 alpha 与圆角
+- 配置页：不再分步翻页。点「配置」时 logo 左滑出、注入列右滑出、整页配置面板从背后升起（`#app.cfg-open` + `.cfg-sheet`），左列授权与补丁开关、右列高级与原版，同页双列；点「重新安装」或「取消」反向还原。转场只在 `cfg-moving` 期间用 240ms，不影响 splash 的 glide；`prefers-reduced-motion` 下全部关闭
+- 卡片语言：窗口底色是最浅的灰（`--colorCanvas` = grey98 `#fafafa`），卡片与列表是纯白、无描边、只靠一层很淡的阴影浮起来（`--shadowCard` = shadow4）；勾选不再画方框，选中态是行尾的绿色圆形勾号，未选中是浅色圆环；圆角只有两档——控件 6px（`--radiusControl`），卡片与浮层 8px（`--radiusCard`）。主按钮用比品牌主色深一档的 `--colorPrimaryBackground`（brand70），危险操作是白底红字的次级按钮。语言页右列是一个 `.lang-panel`：整体垂直居中、上限 450px（实际被右列 370px 夹住），三个语言是 8px 圆角白卡片（描边 #e0e0e0，内边距 12/16，悬浮底 #f3f2f1），选中是品牌浅底 + 品牌绿描边 + 卡片内侧左边 3px 品牌绿强调条；间距严格 8/24/12/24（标题-副标题-首卡-卡间-按钮，卡间按 8pt 网格取 12），「继续」与卡片等宽、44px 高、6px 圆角、`0 4px 12px rgba(0,0,0,.08)` 投影，按下时去阴影、底色加深一成（`color-mix` 90% + 黑），无缩放，文字水平居中；Tab 焦点环是 2px #107C10、offset 2（连按钮自带的黑内环也一并压掉）；副标题一行浅灰。所有 `.wizard-page` 有 `max-width: 450px`（右列本身 370px，所以现在不生效，列变宽时才会夹住）并 `margin-inline: auto`。关于页的动作行不再 sticky：`#wizard-oss .wizard-actions` 改成 `position: fixed`（`.wizard` 带 transform，fixed 相对它解析，用 `-28/-42` 抵消得到窗口右下 40px），按钮自然宽度 + `padding: 0 32px`，页面留 `padding-bottom: 80px`，滚到底也不会被按钮压住。所有 `.wizard-page` 用 `justify-content: safe center`——短页面（语言、位置）和左侧 Logo 同处窗口中线（实测两侧中心都是 352），高页面（关于、安装）自动退回顶部滚动；单选环 16px、圆点 8px；次级按钮在 `.wizard-actions` 里统一 `order: -1` 排在主按钮左侧
+- ZB 自身开关：`%USERPROFILE%\.zombie_buddy\config.json` 的 `auto_fix_mod_order`（自动修正 mod 加载顺序）与 `fix_approval_dialog_cursor`（修复审批弹窗光标），由 `zb_flags` 读、`set_zb_flags` 写，只改这两个键，`trusted_authors` / `preload_mods` 原样保留；切换即生效，不需要重装，下次启动游戏时被 ZB 读取。写入失败时开关回弹并在卡片下方显示内联错误
+- 标题栏：固定 48px 高、左右 16px 内边距，全部内容垂直居中；「关于」「设置」是无边框图标按钮（28px 高、16px 图标、12px 文字、悬浮浅灰），放在标题右侧；右端只留标准窗控 - / X（32×32、4px 圆角、悬浮浅灰），X 距面板右缘 16px
+- 关于页：作者卡片是单行（头像+称呼在左、社交入口右对齐，高 36px），社交入口是纯图标 + 文字；项目/服务商图标统一 20px、卡片统一 8px 圆角和 1px `#e5e5e5` 描边（不再用投影）；字体阶梯 18 标题 / 16 小节 / 14 正文；版本号是纯灰文字；左品牌组用 `--hero-shift` 下移到卡片中线；从标题栏进入时按钮是「关闭」且为次级描边按钮，右下角 32px 悬浮
 - 后端：Rust + Tauri 2，命令在 `src-tauri/src/`
 - 打包：便携 exe（`bundle.active = false`），另有 229 KB 的 bootstrap 安装器
 
@@ -97,6 +106,8 @@ docs/                文档与截图
 `detect()` 依次尝试：手动路径 → Steam 库（`libraryfolders.vdf`）→ 常见安装目录。结果里包含游戏版本，版本号读的是 `%USERPROFILE%\Zomboid\console.txt` 中带 `integrity=` 或 `demo=` 的行。
 
 `install(targets)` 的 `targets` 是三处入口的子集，缺哪处补哪处；`uninstall()` 反向清理，`delete_zb()` 连 ZB 文件一起删。
+
+增量安装不重走配置向导：装过一次之后，勾选另一处入口点「开始安装」就直接写那一处，策略沿用上次的选择（存在 localStorage `zb.install.v1`；没有记录的老装用 `detect()` 返回的 `agent` 参数反推），不会把 `policy` 悄悄重置成默认值。
 
 ZB 文件下载在 `download_zb()` / `sync_update()`：分块（2 MB）并行、断点续传缓存、两阶段校验后原子替换，30 秒无进展判定为停滞并重试。
 
@@ -226,7 +237,26 @@ Steam 接口的几个硬限制（实测）：
 | 二进制下载 | OSS 桶 `zbbin-launcher`（北京），VPS 不再承载 exe |
 | 网站源码 | `web/`（页面）+ `site/`（Caddy 配置、Caddyfile、`serve.py`、`sync.py`、`stats/collect.py`、systemd unit、`deploy.sh`） |
 
-## 10. 已知限制
+## 10. 视觉规范与开发期工具
+
+### 10.1 样式分层
+
+- `src/styles.css`：Fluent 2 本体。`@fluentui/tokens` 1.0.0-alpha.25 的浅色令牌（颜色别名、字号/行高、圆角、间距、时长/曲线、阴影）全部落在 `:root`，组件几何与状态色按对应的 `@fluentui/react-*` 包抄；`python scripts/check-fluent-tokens.py` 检查颜色是否还有字面量（当前 0 处）
+- `src/global.css`：全局覆盖层，`index.html` 里紧跟 `styles.css` 加载，只做用户指定的六件事——列表/卡片去 1px 灰描边改纯白、阴影一律低透明大扩散、圆角卡片 8px 控件 6px、滚动条细而浅（12px 轨道 / 4px 滑块 / `rgba(0,0,0,.14)`）、开关与单选改成柔和形状（iOS 灰轨白滑块、18px 浅环）、弹窗遮罩降到 22% 黑并加 3px 毛玻璃。这一层**故意**保留字面量，因为它是覆盖第三方默认值的最后一层
+- 品牌色阶：`python scripts/fluent-brand-ramp.py "#2f8f3c"` 从官方 `brandWeb` 色阶的几何关系反推 10–160（官方 Theme Designer 拿不到，是近似值）
+
+### 10.2 调试版的应用内自动化
+
+调试构建会在 `src-tauri/src/lib.rs` 的 `run()` 里给 WebView2 加 `--remote-debugging-port=9333`（仅回环），`scripts/zb-ui.mjs` 用 CDP 做截图、点击、悬停、按键和 `eval`，完全不激活窗口、不动用户鼠标：
+
+```
+node scripts/zb-ui.mjs shot out.png | click "<css 选择器>" | click <x> <y> \
+     hover <x> <y> | key Escape | eval "<js>" | targets | window [minimize|restore]
+```
+
+窗口最小化时，脚本会先用 `scripts/zb-ui-window.ps1` 把它以 `SW_SHOWNOACTIVATE` 移到屏幕外（-20000）让 WebView2 继续出帧，命令结束后**用 `SW_SHOWMINNOACTIVE`（7）还原最小化**——`SW_SHOWMINIMIZED`（2）会顺带激活窗口，把应用拉到前台，别用。每条命令前后都会比对 `GetForegroundWindow()`，一旦是命令把窗口拉到前台就报错退出（码 3）。发布构建永远不开这个端口。
+
+## 11. 已知限制
 
 - ZB 靠字节码 patch，不跟随游戏版本；上游标注支持 B41 与 B42.12–B42.21
 - 更新检查以第一个可达源为准，源之间不做版本合并
