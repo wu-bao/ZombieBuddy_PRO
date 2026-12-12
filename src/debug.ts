@@ -6,7 +6,7 @@
  */
 
 import { getVersion } from "@tauri-apps/api/app";
-import { emit } from "@tauri-apps/api/event";
+import { emit, listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 
 const logEl = document.getElementById("log") as HTMLDivElement;
@@ -50,13 +50,20 @@ function cmp(a: string, b: string): number {
   return 0;
 }
 
+function noteFor(version: string): string {
+  return HISTORY[version] ?? `【模拟】${version} 没有真实更新日志，这条是调试台生成的。`;
+}
+
 function summarize(from: string, to: string): string {
   const between = versions.filter((v) => cmp(v, from) > 0 && cmp(v, to) <= 0);
-  if (between.length === 0) return `从 ${from} 升级到 ${to}\n\n${HISTORY[to] ?? ""}`;
-  if (between.length === 1) return `从 ${from} 升级到 ${between[0]}\n\n${HISTORY[between[0]]}`;
-  let out = `从 ${from} 跨越 ${between.length} 个版本更新到 ${to}`;
-  for (const v of between) out += `\n\n${v}\n${HISTORY[v]}`;
-  return out;
+  const blocks = between.map((v) => `${v}\n${noteFor(v)}`);
+  // a typed version is not in the release history: describe the target itself
+  if (!HISTORY[to]) blocks.push(`${to}\n${noteFor(to)}`);
+  const head =
+    between.length > 1
+      ? `从 ${from} 跨越 ${between.length} 个版本更新到 ${to}`
+      : `从 ${from} 升级到 ${to}`;
+  return blocks.length ? `${head}\n\n${blocks.join("\n\n")}` : head;
 }
 
 async function boot() {
@@ -84,15 +91,111 @@ async function boot() {
     }
   });
 
+  const customEl = document.getElementById("sim-version-custom") as HTMLInputElement;
+
+  const srcNow = document.getElementById("src-now") as HTMLSpanElement;
+  const srcCustom = document.getElementById("src-custom") as HTMLInputElement;
+  let sourceRows: { id: string; name: string; url: string; proxy: string | null; enabled: boolean }[] = [];
+
+  try {
+    const saved = localStorage.getItem("zb.source.custom");
+    const parsed = saved ? (JSON.parse(saved) as { url?: string }) : null;
+    srcCustom.value = parsed && typeof parsed.url === "string" ? parsed.url : "";
+  } catch {
+    /* unreadable prefs: leave the field empty */
+  }
+
+  await listen<{
+    sources: { id: string; name: string; url: string; proxy: string | null; enabled: boolean }[];
+    current: { id: string; name: string } | null;
+  }>("debug-sources-state", (event) => {
+    sourceRows = event.payload.sources;
+    srcNow.textContent = `当前：${event.payload.current?.name ?? "—"}`;
+  });
+  await emit("debug-sources-request");
+
+  document.getElementById("btn-src-test")?.addEventListener("click", async () => {
+    const enabled = sourceRows.filter((row) => row.enabled);
+    if (!enabled.length) {
+      log("没有启用的下载源", "warn");
+      return;
+    }
+    const good: { name: string; ms: number }[] = [];
+    for (const row of enabled) {
+      try {
+        const probe = await invoke<{ ok: boolean; ms: number; status: number | null; error: string | null }>(
+          "probe_source",
+          { url: row.url, proxy: row.proxy },
+        );
+        if (probe.ok && !probe.error) {
+          good.push({ name: row.name, ms: probe.ms });
+          log(`${row.name}: ${probe.ms} ms`, "ok");
+        } else {
+          log(`${row.name}: 失败 ${probe.error ?? `HTTP ${probe.status}`}`, "warn");
+        }
+      } catch (err) {
+        log(`${row.name}: 探测失败 ${err}`, "warn");
+      }
+    }
+    good.sort((a, b) => a.ms - b.ms);
+    if (good.length) log(`最快：${good[0].name} ${good[0].ms} ms`, "ok");
+  });
+
+  const applyCustom = async (url: string) => {
+    await emit("debug-source-custom", { url });
+    await emit("debug-sources-request");
+    log(`自定义源 → ${url || "已清除"}`);
+  };
+
+  document.getElementById("btn-src-apply")?.addEventListener("click", () => {
+    void applyCustom(srcCustom.value.trim());
+  });
+  srcCustom.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") void applyCustom(srcCustom.value.trim());
+  });
+  document.getElementById("btn-src-clear")?.addEventListener("click", () => {
+    srcCustom.value = "";
+    void applyCustom("");
+  });
+
+  const gameEl = document.getElementById("game-version") as HTMLInputElement;
+  try {
+    const saved = localStorage.getItem("zb.veroverride");
+    // only prefill a real version; anything else falls back to automatic
+    gameEl.value = saved && /^\d+(\.\d+)*$/.test(saved) ? saved : "";
+  } catch {
+    /* localStorage unavailable: leave the field empty */
+  }
+
+  const applyGameVersion = async () => {
+    const typed = gameEl.value.trim();
+    await emit("debug-game-version", { version: typed });
+    log(`游戏版本 → ${typed || "自动"}`);
+  };
+
+  document.getElementById("btn-game-version")?.addEventListener("click", () => {
+    void applyGameVersion();
+  });
+  gameEl.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") void applyGameVersion();
+  });
+
   document.getElementById("btn-sim")?.addEventListener("click", async () => {
-    const target = (document.getElementById("sim-version") as HTMLSelectElement).value;
+    const target = customEl.value.trim();
+    if (!/^\d+(\.\d+)*$/.test(target)) {
+      log(`版本号无效：${target || "空"}`, "warn");
+      return;
+    }
     if (cmp(target, version) <= 0) {
       log(`目标版本 ${target} 不高于当前 ${version}，换一个再试`, "warn");
       return;
     }
     const notes = summarize(version, target);
+    const steps =
+      versions.filter((v) => cmp(v, version) > 0 && cmp(v, target) <= 0).length +
+      (HISTORY[target] ? 0 : 1);
     say(`模拟中 → ${target}`);
-    log(`模拟更新 ${version} → ${target}（跨度 ${versions.filter((v) => v > version && v <= target).length}）`);
+    log(`模拟更新 ${version} → ${target}（跨度 ${steps}）`);
     await emit("debug-simulate-update", { version: target, notes });
     setTimeout(() => say("就绪"), 4200);
   });

@@ -50,7 +50,9 @@ function windowAction(action) {
 async function pageTarget() {
   const list = await (await fetch(`${BASE}/json/list`)).json();
   const pages = list.filter((t) => t.type === "page");
-  return pages.find((t) => !/debug\.html/.test(t.url)) ?? pages[0];
+  // ZB_UI_TARGET=debug.html attaches to the debug console instead
+  const wanted = process.env.ZB_UI_TARGET || "";
+  return (wanted ? pages.find((t) => t.url.includes(wanted)) : pages.find((t) => !/debug\.html/.test(t.url))) ?? pages[0];
 }
 
 async function connect() {

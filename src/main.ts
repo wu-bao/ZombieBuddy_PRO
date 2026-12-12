@@ -8,7 +8,7 @@
 import "@fontsource/bebas-neue/400.css";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { listen } from "@tauri-apps/api/event";
+import { emit, listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { getVersion } from "@tauri-apps/api/app";
@@ -78,7 +78,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     settings_shader_note: "把光影包 zip 直接放进去，不要解压，游戏里按 Delete 选择",
     settings_approval: "重置模组授权弹窗",
     settings_approval_done: "已删除 {n} 个授权记录，下次启动会重新询问",
-    configure: "配置",
+    configure: "修改",
     cfg_cancel: "取消",
     zb_flags_failed: "写入 ZB 配置失败，开关已还原",
     zb_fix_order: "自动修正 mod 顺序",
@@ -135,6 +135,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     src_vps: "自建镜像",
     src_ghproxy: "gh-proxy.com",
     src_raw: "github raw",
+    src_custom: "自定义源",
     settings_sources: "下载源",
     settings_first: "首选",
     settings_local: "本地文件",
@@ -213,7 +214,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     settings_shader_note: "把光影包 zip 直接放進去，不要解壓，遊戲裡按 Delete 選擇",
     settings_approval: "重設模組授權彈窗",
     settings_approval_done: "已刪除 {n} 個授權記錄，下次啟動會重新詢問",
-    configure: "設定",
+    configure: "修改",
     cfg_cancel: "取消",
     zb_flags_failed: "寫入 ZB 設定失敗，開關已還原",
     zb_fix_order: "自動修正 mod 順序",
@@ -270,6 +271,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     src_vps: "自建鏡像",
     src_ghproxy: "gh-proxy.com",
     src_raw: "github raw",
+    src_custom: "自訂源",
     settings_sources: "下載來源",
     settings_first: "首選",
     settings_local: "本地檔案",
@@ -348,7 +350,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     settings_shader_note: "Drop shaderpack zips in directly, without unzipping. Pick one in game with Delete",
     settings_approval: "Reset mod approval",
     settings_approval_done: "Cleared {n} approval record(s); the dialog will ask again next launch",
-    configure: "Configure",
+    configure: "Modify",
     cfg_cancel: "Cancel",
     zb_flags_failed: "Could not write the ZombieBuddy config; switches reverted",
     zb_fix_order: "Auto-fix mod order",
@@ -405,6 +407,7 @@ var I18N: Record<Lang, Record<string, string>> = {
     src_vps: "Self-hosted mirror",
     src_ghproxy: "gh-proxy.com",
     src_raw: "github raw",
+    src_custom: "Custom source",
     settings_sources: "Download sources",
     settings_first: "First",
     settings_local: "Local files",
@@ -466,6 +469,7 @@ function applyLang(lang: Lang) {
   renderZb();
   renderSourceList(); // source names follow the language too
   syncOssLabel();
+  updateInstallButton(); // its label and the danger state are dynamic
 
   const raccoon = el<HTMLImageElement>("raccoon-img");
   if (raccoon) {
@@ -904,6 +908,26 @@ const MANIFEST_SOURCES: { id: string; name: string; url: string; proxy: string |
 ];
 
 /** Preferences saved before the names became localised used the bare label. */
+/** A user-supplied manifest URL, stored on its own and served first. */
+const CUSTOM_SOURCE_KEY = "zb.source.custom";
+
+function customSource(): (typeof MANIFEST_SOURCES)[number] | null {
+  try {
+    const raw = localStorage.getItem(CUSTOM_SOURCE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { url?: unknown };
+    if (typeof parsed.url !== "string" || !/^https?:\/\//.test(parsed.url)) return null;
+    return { id: "custom", name: "src_custom", url: parsed.url, proxy: null };
+  } catch {
+    return null;
+  }
+}
+
+function allSources(): (typeof MANIFEST_SOURCES)[number][] {
+  const custom = customSource();
+  return custom ? [custom, ...MANIFEST_SOURCES] : MANIFEST_SOURCES;
+}
+
 const LEGACY_SOURCE_IDS: Record<string, string> = {
   "阿里云 OSS": "oss",
   "阿里雲 OSS": "oss",
@@ -1151,23 +1175,6 @@ function paintGameVersion() {
   block.hidden = false;
 }
 
-function bindVersionOverride() {
-  const box = el<HTMLSelectElement>("dbg-version");
-  if (!box) return;
-
-  const saved = localStorage.getItem(VER_OVERRIDE_KEY);
-  if (saved && box.querySelector(`option[value="${saved}"]`)) {
-    versionOverride = saved;
-  }
-  box.value = versionOverride;
-
-  box.addEventListener("change", () => {
-    versionOverride = box.value;
-    if (versionOverride === "auto") localStorage.removeItem(VER_OVERRIDE_KEY);
-    else localStorage.setItem(VER_OVERRIDE_KEY, versionOverride);
-    renderGameVersion(lastGameVersion);
-  });
-}
 
 function setDownloading() {
   // reset per-source so a retry does not mix two files' byte counters
@@ -2343,26 +2350,21 @@ function pendingTargets(): string[] {
 function updateInstallButton() {
   const button = el<HTMLButtonElement>("btn-install");
   const config = el<HTMLButtonElement>("btn-install-config");
+  const installed = isInstalled();
   if (config) {
-    config.hidden = !isInstalled();
-    // 配置 leads only beside 还原. While the neighbour installs, it steps back
-    // to the secondary look so the row keeps a single primary button.
-    config.classList.toggle("is-ghost", pendingTargets().length > 0);
+    config.hidden = !installed;
+    // 修改 is the row's single primary while installed
+    config.textContent = t("configure");
+    config.classList.remove("is-ghost");
   }
   if (!button) return;
-  if (pendingTargets().length > 0) {
-    // Once installed, the saved configuration is reused: the button installs
-    // the remaining point directly instead of opening the wizard.
-    button.textContent = t(isInstalled() ? "install_start" : "next_step");
-    button.classList.remove("is-danger");
-    return;
-  }
-  if (isInstalled()) {
+  if (installed) {
+    // installed: 修改 (primary) + 还原 (secondary, danger label)
     button.textContent = t("restore");
     button.classList.add("is-danger");
     return;
   }
-  button.textContent = t("install_start");
+  button.textContent = t(pendingTargets().length > 0 ? "next_step" : "install_start");
   button.classList.remove("is-danger");
 }
 
@@ -2452,7 +2454,7 @@ function sourcePrefs(): SourcePref[] {
   order = order.map((entry) => LEGACY_SOURCE_IDS[entry] ?? entry);
   off = off.map((entry) => LEGACY_SOURCE_IDS[entry] ?? entry);
 
-  const known = MANIFEST_SOURCES.map((source) => source.id);
+  const known = allSources().map((source) => source.id);
   const seen = order.filter((id) => known.includes(id));
   for (const id of known) if (!seen.includes(id)) seen.push(id);
   return seen.map((id) => ({ id, enabled: !off.includes(id) }));
@@ -2471,11 +2473,11 @@ function saveSourcePrefs(prefs: SourcePref[]) {
 /** Sources to try, in the user's order. At least one always stays active. */
 function activeSources() {
   const prefs = sourcePrefs().filter((pref) => pref.enabled);
-  const byId = new Map(MANIFEST_SOURCES.map((source) => [source.id, source]));
+  const byId = new Map(allSources().map((source) => [source.id, source]));
   const enabled = prefs
     .map((pref) => byId.get(pref.id))
     .filter((source): source is (typeof MANIFEST_SOURCES)[number] => Boolean(source));
-  return enabled.length > 0 ? enabled : MANIFEST_SOURCES;
+  return enabled.length > 0 ? enabled : allSources();
 }
 
 function renderSourceList() {
@@ -2509,7 +2511,7 @@ function renderSourceList() {
 
     const name = document.createElement("span");
     name.className = "source-name";
-    const source = MANIFEST_SOURCES.find((entry) => entry.id === pref.id);
+    const source = allSources().find((entry) => entry.id === pref.id);
     name.textContent = source ? t(source.name) : pref.id;
 
     item.append(check, name);
@@ -2858,7 +2860,6 @@ async function maybeShowPromo() {
  * without touching the machine's real connectivity. The state is remembered
  * so a restart keeps the offline case reproducible.
  */
-const NET_OFF_KEY = "zb.netoff";
 
 /** Debug override for the version chip, so the retired-build notice is testable. */
 const VER_OVERRIDE_KEY = "zb.veroverride";
@@ -2866,26 +2867,6 @@ let versionOverride = "auto";
 let lastGameVersion: string | null = null;
 let heroReady = false;
 
-async function bindNetOff() {
-  const box = document.getElementById("dbg-netoff") as HTMLInputElement | null;
-  if (!box) return;
-
-  const saved = localStorage.getItem(NET_OFF_KEY) === "1";
-  box.checked = saved;
-  try {
-    await invoke<boolean>("set_net_off", { off: saved });
-  } catch {
-    // backend without the switch: leave it inert
-  }
-
-  box.addEventListener("change", () => {
-    const off = box.checked;
-    localStorage.setItem(NET_OFF_KEY, off ? "1" : "0");
-    void invoke<boolean>("set_net_off", { off });
-    const zb = document.getElementById("dbg-zb");
-    if (zb && off) zb.textContent = "offline (test)";
-  });
-}
 
 /**
  * Debug mode: `/` or `` ` `` toggles the panel and the replay button together.
@@ -2946,11 +2927,61 @@ async function bindDebugBridge() {
   });
 
   await listen("debug-rescan", () => {
-    document.getElementById("btn-rescan")?.click();
+    void rescan();
   });
 
   await listen("debug-delete", () => {
-    document.getElementById("btn-del")?.click();
+    void deleteAndRedownload();
+  });
+
+  await listen<{ version: string }>("debug-game-version", (event) => {
+    const typed = (event.payload.version ?? "").trim();
+    versionOverride = typed || "auto";
+    if (versionOverride === "auto") localStorage.removeItem(VER_OVERRIDE_KEY);
+    else localStorage.setItem(VER_OVERRIDE_KEY, versionOverride);
+    renderGameVersion(lastGameVersion);
+  });
+
+  // mirrors: the console shows the ordered list and can add its own
+  const pushSources = () => {
+    const prefs = sourcePrefs();
+    const byId = new Map(allSources().map((source) => [source.id, source]));
+    const sources = prefs.map((pref) => {
+      const source = byId.get(pref.id);
+      return {
+        id: pref.id,
+        name: source ? t(source.name) : pref.id,
+        url: source?.url ?? "",
+        proxy: source?.proxy ?? null,
+        enabled: pref.enabled,
+      };
+    });
+    const current = sources.find((source) => source.enabled) ?? sources[0] ?? null;
+    void emit("debug-sources-state", {
+      sources,
+      current: current ? { id: current.id, name: current.name } : null,
+    });
+  };
+
+  await listen("debug-sources-request", () => {
+    pushSources();
+  });
+
+  await listen<{ url: string }>("debug-source-custom", (event) => {
+    const url = (event.payload.url ?? "").trim();
+    if (!url) localStorage.removeItem(CUSTOM_SOURCE_KEY);
+    else localStorage.setItem(CUSTOM_SOURCE_KEY, JSON.stringify({ url }));
+
+    // a freshly added mirror goes first (and on), so it is the one tried next;
+    // the rest keeps the user's order
+    const before = sourcePrefs();
+    const byId = new Map(before.map((pref) => [pref.id, pref]));
+    const rest = before.map((pref) => pref.id).filter((id) => id !== "custom");
+    const ordered = url ? ["custom", ...rest] : rest;
+    saveSourcePrefs(ordered.map((id) => ({ id, enabled: id === "custom" ? true : (byId.get(id)?.enabled ?? true) })));
+
+    renderSourceList();
+    pushSources();
   });
 }
 
@@ -3072,10 +3103,6 @@ window.addEventListener("DOMContentLoaded", () => {
   applyLang(currentLang);
   startSteamWatcher();
   document.getElementById("btn-replay")?.addEventListener("click", () => void replaySplash());
-  document.getElementById("btn-rescan")?.addEventListener("click", () => void rescan());
-  document.getElementById("btn-del")?.addEventListener("click", () => void deleteAndRedownload());
-  void bindNetOff();
-  bindVersionOverride();
   void bindUpdateBadge();
   // fire immediately: it is a detached request, nothing waits on it
   void checkSelfUpdate();

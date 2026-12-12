@@ -1,6 +1,6 @@
 [package]
 name = "zombiebuddy-pro"
-version = "0.2.0"
+version = "0.2.1"
 description = "ZombieBuddy_PRO - Project Zomboid launcher"
 authors = ["wu-bao"]
 license = "GPL-3.0-only"

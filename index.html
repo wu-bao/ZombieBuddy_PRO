@@ -417,11 +417,11 @@
           </div>
 
           <div class="wizard-actions">
-            <button class="continue-btn" id="btn-install" type="button" data-i18n="next_step">
+            <button class="continue-btn" id="btn-install" type="button">
               下一步
             </button>
-            <button class="continue-btn" id="btn-install-config" type="button" data-i18n="configure" hidden>
-              配置
+            <button class="continue-btn" id="btn-install-config" type="button" hidden>
+              修改
             </button>
           </div>
         </div>
@@ -441,7 +441,7 @@
             <div class="cfg-cols">
             <section class="cfg-group">
               <h2 data-i18n="cfg_policy">模组授权</h2>
-              <div class="policy-list">
+              <div class="cfg-card">
                 <label class="policy-card">
                   <input type="radio" name="zb-policy" value="default" checked />
                   <span class="policy-body">
@@ -471,7 +471,9 @@
                     >
                   </span>
                 </label>
+              </div>
 
+              <div class="cfg-card">
                 <label class="policy-card policy-switch">
                   <span class="policy-body">
                     <span class="policy-name" data-i18n="zb_fix_order">自动修正 mod 顺序</span>
@@ -500,6 +502,7 @@
             <div class="cfg-col">
             <section class="cfg-group">
               <h2 data-i18n="adv_title">高级配置</h2>
+              <div class="cfg-card">
               <label class="policy-card policy-switch">
                 <span class="policy-body">
                   <span class="policy-name" data-i18n="adv_unsigned">允许加载未签名 mod</span>
@@ -521,10 +524,12 @@
                 <input class="cfg-switch" type="checkbox" id="zb-experimental" role="switch"
                   aria-label="实验性补丁" />
               </label>
+              </div>
             </section>
 
             <section class="cfg-group">
               <h2 data-i18n="vanilla_title">原版设置</h2>
+              <div class="cfg-card">
               <div class="policy-card policy-memory">
                 <span class="policy-body">
                   <span class="mem-head">
@@ -553,6 +558,7 @@
                 </span>
                 <input class="cfg-switch" type="checkbox" id="zb-debug" role="switch" aria-label="调试模式" />
               </label>
+              </div>
             </section>
             </div>
             </div>
@@ -582,38 +588,6 @@
     </div>
     </div>
 
-    <!-- debug panel: outside #app so it is visible during the splash too -->
-    <aside class="debug-panel" id="debug-panel" hidden>
-      <div class="dbg-row">
-        <span class="dbg-key" data-i18n="dbg_source">源</span>
-        <span class="dbg-val" id="dbg-source">—</span>
-      </div>
-      <div class="dbg-row">
-        <span class="dbg-key" data-i18n="dbg_scan">扫描</span>
-        <span class="dbg-val" id="dbg-scan">…</span>
-      </div>
-      <div class="dbg-row">
-        <span class="dbg-key">ZB</span>
-        <span class="dbg-val" id="dbg-zb">…</span>
-      </div>
-      <div class="dbg-track"><div class="dbg-fill" id="dbg-fill"></div></div>
-      <label class="dbg-row dbg-switch-row">
-        <span class="dbg-key" data-i18n="dbg_version">版本</span>
-        <select class="dbg-select" id="dbg-version">
-          <option value="auto" data-i18n="dbg_version_auto">自动</option>
-          <option value="41.78.16">41.78.16</option>
-          <option value="42.21.0">42.21.0</option>
-          <option value="42.22.2">42.22.2</option>
-          <option value="42.23.0">42.23.0</option>
-        </select>
-      </label>
-      <label class="dbg-row dbg-switch-row">
-        <span class="dbg-key" data-i18n="dbg_netoff">模拟断网</span>
-        <input class="dbg-switch" type="checkbox" id="dbg-netoff" role="switch" />
-      </label>
-      <button class="dbg-del" id="btn-rescan" type="button" data-i18n="dbg_rescan">重新搜寻</button>
-      <button class="dbg-del" id="btn-del" type="button" data-i18n="dbg_delete">删除并重下</button>
-    </aside>
 
     <!-- settings: M3 side sheet, lives outside #app so it can open any time -->
     <div class="scrim" id="settings-scrim" hidden></div>

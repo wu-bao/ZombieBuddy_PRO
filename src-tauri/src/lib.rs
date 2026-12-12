@@ -847,6 +847,57 @@ async fn self_update(
     .await
 }
 
+#[derive(serde::Serialize)]
+struct SourceProbe {
+    ok: bool,
+    ms: u64,
+    status: Option<u16>,
+    bytes: usize,
+    error: Option<String>,
+}
+
+/// Timing probe for one mirror: a real GET of its manifest, measured. The debug
+/// console ranks the sources with it; nothing touches the download cache.
+#[tauri::command]
+async fn probe_source(url: String, proxy: Option<String>) -> Result<SourceProbe, String> {
+    blocking(move || {
+        let target = zb::with_proxy(&url, proxy.as_deref());
+        let agent: ureq::Agent = ureq::Agent::config_builder()
+            .timeout_connect(Some(std::time::Duration::from_secs(6)))
+            .timeout_global(Some(std::time::Duration::from_secs(15)))
+            .build()
+            .into();
+        let started = std::time::Instant::now();
+        Ok(match agent.get(&target).call() {
+            Ok(mut response) => {
+                let status = response.status().as_u16();
+                let bytes = response
+                    .body_mut()
+                    .with_config()
+                    .limit(2 * 1024 * 1024)
+                    .read_to_vec()
+                    .map(|body| body.len())
+                    .unwrap_or(0);
+                SourceProbe {
+                    ok: (200..300).contains(&status),
+                    ms: started.elapsed().as_millis() as u64,
+                    status: Some(status),
+                    bytes,
+                    error: None,
+                }
+            }
+            Err(err) => SourceProbe {
+                ok: false,
+                ms: started.elapsed().as_millis() as u64,
+                status: None,
+                bytes: 0,
+                error: Some(err.to_string()),
+            },
+        })
+    })
+    .await
+}
+
 /// Plain text fetch used by the announcement manifest: same mirrors, same
 /// offline switch as everything else, so it can never stall the UI.
 #[tauri::command]
@@ -1449,7 +1500,8 @@ pub fn run() {
             self_update,
             pending_update,
             apply_pending_update,
-            fetch_promo
+            fetch_promo,
+            probe_source
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

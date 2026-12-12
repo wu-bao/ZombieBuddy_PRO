@@ -296,6 +296,12 @@
   box-sizing: border-box;
 }
 
+/* a component's own display wins over the UA [hidden] rule otherwise: every
+   flex button stayed visible while the markup said hidden */
+[hidden] {
+  display: none !important;
+}
+
 /* Scrollbars in the Windows 11 shape: a 6px pill thumb centred in a 16px
    transparent track, no arrow buttons. Fluent 2 has no web scrollbar token, so
    the thumb takes neutral strokes and darkens on hover. */
@@ -999,7 +1005,9 @@ button {
   display: flex;
   flex-direction: column;
   background-color: var(--colorCanvas);
-  overflow: hidden;
+  /* clip, not hidden: a slide-in panel that holds focus must never be able to
+     scroll the whole sheet sideways */
+  overflow: clip;
   /* Fluent corners for a large surface; Windows rounds its windows the same way */
   border-radius: var(--borderRadiusXLarge);
   /* The window edge is 24px out, so the shadow has to fade inside the gutter.
@@ -1124,11 +1132,11 @@ button {
   gap: var(--spacingHorizontalXS);
   height: 28px;
   margin-right: 0;
-  padding: 0 var(--spacingHorizontalS);
-  border: none;
+  padding: 0 var(--spacingHorizontalM);
+  border: var(--strokeWidthThin) solid rgba(0, 0, 0, 0.08);
   border-radius: var(--radiusControl);
-  background-color: var(--colorTransparentBackground);
-  color: var(--colorNeutralForeground2);
+  background-color: var(--colorNeutralBackground1);
+  color: var(--colorNeutralForeground1);
   font-family: var(--fontFamilyBase);
   font-size: var(--fontSizeBase200);
   font-weight: var(--fontWeightRegular);
@@ -1143,6 +1151,10 @@ button {
 .tb-settings .fui-icon {
   width: 16px;
   height: 16px;
+}
+
+.tb-left .tb-settings + .tb-settings {
+  margin-left: var(--spacingHorizontalS);
 }
 
 .tb-settings:hover {
@@ -3058,7 +3070,9 @@ button {
   border: 0;
   box-shadow:
     0 0 0 4px var(--colorNeutralBackground1) inset,
-    0 0 0 1px var(--colorNeutralStroke1);
+    0 0 0 1px var(--colorNeutralStroke1),
+    0 2px 6px rgba(0, 0, 0, 0.18),
+    0 1px 2px rgba(0, 0, 0, 0.12);
   pointer-events: auto;
   cursor: pointer;
 }
@@ -3075,7 +3089,9 @@ button {
   border: 0;
   box-shadow:
     0 0 0 4px var(--colorNeutralBackground1) inset,
-    0 0 0 1px var(--colorNeutralStroke1);
+    0 0 0 1px var(--colorNeutralStroke1),
+    0 2px 6px rgba(0, 0, 0, 0.18),
+    0 1px 2px rgba(0, 0, 0, 0.12);
   pointer-events: auto;
 }
 
@@ -3268,6 +3284,62 @@ button {
    configuration sheet
    ========================================================================== */
 
+/* One card per module: the rows inside lose their own boxes and are split by a
+   hairline, so a module reads as one block instead of a stack of cards. */
+.cfg-card {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacingHorizontalXL);
+  border-radius: var(--radiusCard);
+  background-color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.cfg-card > * + * {
+  border-top: var(--strokeWidthThin) solid rgba(0, 0, 0, 0.06);
+}
+
+/* hover uses the plain card fill: the rows sit on white now */
+.cfg-card > .policy-card:hover {
+  background-color: var(--colorNeutralBackground1Hover);
+}
+
+.cfg-card > .policy-card {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: var(--colorTransparentBackground);
+  padding: var(--spacingHorizontalMNudge) 0;
+}
+
+.cfg-card > .policy-card:hover {
+  background-color: var(--colorNeutralBackground3Hover);
+}
+
+.cfg-card > .policy-card:active {
+  background-color: var(--colorNeutralBackground3Pressed);
+}
+
+.cfg-card > .policy-card:not(.policy-switch):has(input:checked) {
+  background-color: var(--colorTransparentBackground);
+}
+
+/* a finer radio: 1px hairline ring, a small disc once chosen */
+#cfg-sheet .policy-card > input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  border-color: rgba(0, 0, 0, 0.12);
+  background-size: 6px 6px;
+}
+
+#cfg-sheet .policy-card > input[type="radio"]:hover {
+  border-color: rgba(0, 0, 0, 0.22);
+}
+
+#cfg-sheet .policy-card:has(input:checked) > input[type="radio"] {
+  border-color: var(--colorCompoundBrandStroke);
+}
+
 /* Opening the sheet pushes the two columns outwards: brand to the left, the
    install column to the right. Both come back when it closes. */
 #app.cfg-open .hero {
@@ -3298,7 +3370,7 @@ button {
   display: flex;
   justify-content: center;
   border-radius: var(--borderRadiusXLarge);
-  background-color: var(--colorNeutralBackground1);
+  background-color: #f3f3f3;
   transform: scale(0.94) translateY(var(--spacingHorizontalSNudge));
   opacity: 0;
   pointer-events: none;
@@ -3319,9 +3391,9 @@ button {
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--spacingHorizontalL);
-  /* 48px: the 32px title bar plus 16px */
-  padding: 48px 40px var(--spacingHorizontalXL);
+  gap: var(--spacingHorizontalM);
+  /* 48px: the title bar; the rest is breathing room, not scroll room */
+  padding: 48px 40px var(--spacingHorizontalL);
 }
 
 .cfg-scroll {
@@ -3337,8 +3409,8 @@ button {
 .cfg-cols {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--spacingHorizontalXXL);
-  align-items: start;
+  gap: var(--spacingHorizontalL);
+  align-items: stretch;
   width: 100%;
   /* centre the block when the two columns are shorter than the sheet; auto
      margins collapse instead of clipping once the content overflows */
@@ -3348,13 +3420,27 @@ button {
 .cfg-col {
   display: flex;
   flex-direction: column;
-  gap: var(--spacingHorizontalXXL);
+  gap: var(--spacingHorizontalL);
+}
+
+.cfg-cols > * {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cfg-col > .cfg-group:last-child {
+  flex: 1 1 auto;
+}
+
+.cfg-card:last-of-type {
+  flex: 1 1 auto;
 }
 
 .cfg-group {
   display: flex;
   flex-direction: column;
-  gap: var(--spacingHorizontalMNudge);
+  gap: var(--spacingHorizontalS);
 }
 
 .cfg-group h2 {
