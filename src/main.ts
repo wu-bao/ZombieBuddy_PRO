@@ -109,7 +109,8 @@ var I18N: Record<Lang, Record<string, string>> = {
     memory_label: "内存（-Xmx）",
     memory_help_btn: "作者建议",
     memory_help_title: "内存怎么填",
-    memory_help_body: "内容待补充。",
+    memory_help_body:
+      "内存不是越大越好！如果你设置了一个最高很高的内存，游戏启动时会去申请这么大的内存然后发现根本没有，连游戏都无法启动。正确的做法是预估游戏的内存，并且将最大值给定到可能吃的最大的内存，请注意永远不要超过电脑启动游戏前的内存，例如你电脑内存 16G、启动游戏前就占了 6GB，就不要给游戏分配超过 10GB 最大值的空间。当游戏中 3D 变成 2D、光影等突然失效时，说明你炸内存了。",
     memory_help_ok: "知道了",
     memory_min: "最小",
     memory_max: "最大",
@@ -245,7 +246,8 @@ var I18N: Record<Lang, Record<string, string>> = {
     memory_label: "記憶體（-Xmx）",
     memory_help_btn: "作者建議",
     memory_help_title: "記憶體怎麼填",
-    memory_help_body: "內容待補充。",
+    memory_help_body:
+      "記憶體不是越大越好！如果你設定了一個最高很高的記憶體，遊戲啟動時會去申請這麼大的記憶體然後發現根本沒有，連遊戲都無法啟動。正確的做法是預估遊戲的記憶體，並且將最大值給定到可能吃的最大的記憶體，請注意永遠不要超過電腦啟動遊戲前的記憶體，例如你電腦記憶體 16G、啟動遊戲前就佔了 6GB，就不要給遊戲分配超過 10GB 最大值的空間。當遊戲中 3D 變成 2D、光影等突然失效時，說明你炸記憶體了。",
     memory_help_ok: "知道了",
     memory_min: "最小",
     memory_max: "最大",
@@ -381,7 +383,8 @@ var I18N: Record<Lang, Record<string, string>> = {
     memory_label: "Memory (-Xmx)",
     memory_help_btn: "Author's advice",
     memory_help_title: "How to pick a size",
-    memory_help_body: "Text to be added.",
+    memory_help_body:
+      "Bigger is not better. If you set the maximum very high, the game asks for that much memory at launch, the machine does not have it, and the game fails to start. Estimate what the game needs instead and cap the maximum at that: never more than the memory left before you launch the game. For example, with 16 GB total and 6 GB already in use, do not give the game more than 10 GB. If 3D collapses into 2D or the lighting suddenly stops working in game, you have run out of memory.",
     memory_help_ok: "Got it",
     memory_min: "Min",
     memory_max: "Max",

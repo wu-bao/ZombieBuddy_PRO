@@ -582,7 +582,11 @@
       <div class="modal-scrim" data-close="mem-modal"></div>
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mem-modal-title">
         <h2 id="mem-modal-title" data-i18n="memory_help_title">内存怎么填</h2>
-        <p id="mem-modal-body" data-i18n="memory_help_body">内容待补充。</p>
+        <p id="mem-modal-body" data-i18n="memory_help_body">
+          内存不是越大越好！如果你设置了一个最高很高的内存，游戏启动时会去申请这么大的内存然后发现根本没有，连游戏都无法启动。
+          正确的做法是预估游戏的内存，并且将最大值给定到可能吃的最大的内存，请注意永远不要超过电脑启动游戏前的内存，例如你电脑内存 16G、启动游戏前就占了 6GB，就不要给游戏分配超过 10GB 最大值的空间。
+          当游戏中 3D 变成 2D、光影等突然失效时，说明你炸内存了。
+        </p>
         <button class="continue-btn" type="button" data-close="mem-modal" data-i18n="memory_help_ok">知道了</button>
       </div>
     </div>

@@ -1,0 +1,57 @@
+name: manifest-fix
+
+# One-off maintenance for launcher.json: drop a version's changelog entry from
+# the history the launcher shows when someone skips several versions. The
+# manifest is the only source of truth, so it has to be edited in the bucket.
+
+on:
+  workflow_dispatch:
+    inputs:
+      drop_version:
+        description: "history entry to remove (e.g. 0.2.0)"
+        required: true
+        default: "0.2.0"
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: rewrite the manifest
+        env:
+          OSS_AK_ID: ${{ secrets.OSS_AK_ID }}
+          OSS_AK_SECRET: ${{ secrets.OSS_AK_SECRET }}
+          DROP: ${{ inputs.drop_version }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install -q oss2
+          python3 - <<'PY'
+          import json, os
+          import oss2
+
+          auth = oss2.Auth(os.environ["OSS_AK_ID"], os.environ["OSS_AK_SECRET"])
+          bucket = oss2.Bucket(auth, "https://oss-cn-beijing.aliyuncs.com", "zbbin-launcher")
+          drop = os.environ["DROP"]
+
+          raw = bucket.get_object("launcher.json").read()
+          manifest = json.loads(raw)
+          before = [entry.get("version") for entry in manifest.get("history", [])]
+          manifest["history"] = [
+              entry for entry in manifest.get("history", []) if entry.get("version") != drop
+          ]
+          print("history:", before, "->", [entry.get("version") for entry in manifest["history"]])
+          bucket.put_object(
+              "launcher.json",
+              json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+          )
+          with open("launcher.json", "w", encoding="utf-8") as fh:
+              json.dump(manifest, fh, ensure_ascii=False, indent=2)
+              fh.write("\n")
+          PY
+
+      - name: mirror on the floating release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload zb-latest launcher.json --clobber
