@@ -172,3 +172,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload zb-latest launcher.json --clobber
+
+      # A tagged release per version, so the build is downloadable straight from
+      # GitHub as well as from OSS. zb-latest stays the floating tag the
+      # installer reads; this one is the permanent record.
+      - name: publish the versioned GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          TAG="v${VERSION}"
+          BODY="${NOTES:-ZombieBuddy_PRO ${VERSION}}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" ZombieBuddy_PRO.exe ZombieBuddy_Setup.exe launcher.json --clobber
+            echo "updated existing release $TAG"
+          else
+            gh release create "$TAG"               ZombieBuddy_PRO.exe               ZombieBuddy_Setup.exe               launcher.json               --title "ZombieBuddy_PRO ${VERSION}"               --notes "$BODY"               --latest
+            echo "created release $TAG"
+          fi
