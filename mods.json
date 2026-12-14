@@ -1,9 +1,9 @@
 {
- "total": 1844,
+ "total": 1887,
  "counts": {
   "direct": 970,
   "deps": 295,
-  "text": 579
+  "text": 622
  },
  "mods": [
   {
@@ -1826,6 +1826,26 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3810637496",
+   "title": "老余汉化JAVA版",
+   "creator": "76561198258764906",
+   "preview": "https://images.steamusercontent.com/ugc/15324987732670533773/8C8099782C04CB24D1581A72EB47D43735609652/",
+   "description": "老余汉化JAVA版 为涉及 Java 界面的模组提供简体中文汉化，覆盖独立菜单、游戏内菜单、设置、选项说明和提示文字。本汉化补丁需要 Java 批准。 这是独立于“老余自用汉化”的 Java 汉化版本，可单独使用，也可与普通版同时启用。 同一个汉化包已验证兼容ZombieBuddy 2.3.4与3.0.0-beta3；框架版本二选一，无需更换汉化包。 当前支持 Project Viewpoint PZ_Optimization Viewpoint - Advanced Throwables Project",
+   "tags": [
+    "Build 42"
+   ],
+   "subs": 53884,
+   "favs": 1960,
+   "subs_total": 68270,
+   "favs_total": 2141,
+   "created": 1790753912,
+   "updated": 1796561816,
+   "size": 3338932,
+   "views": 31167,
+   "source": "text",
+   "ai_reason": "Java translation patch compatible with ZombieBuddy and Project Viewpoint."
+  },
+  {
    "id": "3823979843",
    "title": "Ceiling Lights (Viewpoint)",
    "creator": "76561198257456553",
@@ -2275,6 +2295,33 @@
    "direct": false,
    "via": "3809306528",
    "depth": 1
+  },
+  {
+   "id": "3781486512",
+   "title": "10 YEARS LATER [UNOFFICIAL]",
+   "creator": "76561198117423396",
+   "preview": "https://images.steamusercontent.com/ugc/17705479565978562984/05616381AD1CC8A8A69CADE3570314A09484A773/",
+   "description": "3.0.0 IS HERE! BUILD 42.21 READY Check the changelog if you want to know all the changes! IF YOU ARE USING VIEWPOINT MAKE SURE TO ENABLE VIEWPOINT COMPATABILITY FOUND ON THE SANDBOX SETTINGS (10 YEARS LATER - GENERAL)!!!!! INTRODUCTION An unofficial Build",
+   "tags": [
+    "Build 42",
+    "Animals",
+    "Hardmode",
+    "Map",
+    "Misc",
+    "Multiplayer",
+    "Realistic",
+    "Vehicles"
+   ],
+   "subs": 26717,
+   "favs": 4731,
+   "subs_total": 48430,
+   "favs_total": 5080,
+   "created": 1786427789,
+   "updated": 1791997074,
+   "size": 6673431,
+   "views": 99777,
+   "source": "text",
+   "ai_reason": "Explicitly instructs users to enable 'VIEWPOINT COMPATABILITY', implying dependence on the ZB/VP stack."
   },
   {
    "id": "3749727604",
@@ -3740,6 +3787,29 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "2919952739",
+   "title": "[OUTDATED] Responsive Zoom [Java]",
+   "creator": "76561197988649366",
+   "preview": "https://images.steamusercontent.com/ugc/44570770404675946/353583B54960C9673AD809BD911180FD6DB03937/",
+   "description": "A revamped version powered by ZombieBuddy is being considered. In the meanwhile see Zed's Better FPS which now includes a instant zoom option. Anything below this point in the description is old B42 Unstable / B41 stuff, please ignore. https://steamuserima",
+   "tags": [
+    "Build 41",
+    "Interface",
+    "Misc",
+    "Build 42"
+   ],
+   "subs": 6534,
+   "favs": 881,
+   "subs_total": 25422,
+   "favs_total": 1209,
+   "created": 1674057377,
+   "updated": 1734830640,
+   "size": 159519,
+   "views": 36293,
+   "source": "text",
+   "ai_reason": "Mentions ZombieBuddy powered version considered, but current mod is outdated Lua/Java B41/42."
+  },
+  {
    "id": "3824290776",
    "title": "Grassier Grass (Pixels)",
    "creator": "76561198068788655",
@@ -3963,6 +4033,39 @@
    "children": 2,
    "direct": true,
    "via": "zombiebuddy"
+  },
+  {
+   "id": "3813112276",
+   "title": "Black Hawk",
+   "creator": "76561198682498787",
+   "preview": "https://images.steamusercontent.com/ugc/17473111686432586703/4082AB3D28637E44DA29680A402D38247232178C/",
+   "description": "BLACK HAWK Four seats, two guns and a better way out of town. Singleplayer supported. Multiplayer flight, guns and hauling are experimental. Viewpoint optional. https://images.steamusercontent.com/ugc/9309869840585860351/05D0B5AB7139F720A6522BB864F43B35C34",
+   "tags": [
+    "Build 42",
+    "Audio",
+    "Framework",
+    "Hardmode",
+    "Interface",
+    "Military",
+    "Misc",
+    "Models",
+    "Multiplayer",
+    "Realistic",
+    "Silly/Fun",
+    "Textures",
+    "Vehicles",
+    "WIP"
+   ],
+   "subs": 12087,
+   "favs": 400,
+   "subs_total": 23837,
+   "favs_total": 440,
+   "created": 1791089868,
+   "updated": 1792549723,
+   "size": 54187603,
+   "views": 10876,
+   "source": "text",
+   "ai_reason": "Viewpoint optional suggests ZB may be needed for 3D features, but not explicitly required."
   },
   {
    "id": "3813889000",
@@ -7372,6 +7475,28 @@
    "depth": 1
   },
   {
+   "id": "3826349170",
+   "title": "Viewpoint Interface Plus",
+   "creator": "76561199597926190",
+   "preview": "https://images.steamusercontent.com/ugc/9853193805985857951/495B5DB31C120526E2D58C12311998BFCEB0538C/",
+   "description": "Viewpoint Interface Plus An add-on for Viewpoint - Interface. It does not copy or replace Viewpoint - Interface: it builds on top of it, so its updates keep working. This mod is first of all about compatibility with other mods, such as Traits As Skills: th",
+   "tags": [
+    "Build 42",
+    "Interface",
+    "Multiplayer"
+   ],
+   "subs": 3640,
+   "favs": 115,
+   "subs_total": 10231,
+   "favs_total": 124,
+   "created": 1792864214,
+   "updated": 1793251893,
+   "size": 260027,
+   "views": 6320,
+   "source": "text",
+   "ai_reason": "Explicit add-on for Project Viewpoint, which is a ZB-based rendering framework."
+  },
+  {
    "id": "3837425337",
    "title": "埃芙 - Alva",
    "creator": "76561198284690166",
@@ -8972,6 +9097,31 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3796500904",
+   "title": "Coca-Cola Freezer ICE [B42]",
+   "creator": "76561198120505527",
+   "preview": "https://images.steamusercontent.com/ugc/9469636553362149365/04EC8A0A328669F16EB2DD92BAA0C0384A0F4E88/",
+   "description": "🥤 A red classic in the apocalypse Update 1.4.2 Added optional Project Viewpoint models for both ICE styles; see compatibility below. Fixed appearance after pickup, placement and rotation. Optional VINI Furniture Recovery supports safe removal: back up your",
+   "tags": [
+    "Textures",
+    "Items",
+    "Models",
+    "Food",
+    "Multiplayer",
+    "Build 42"
+   ],
+   "subs": 4789,
+   "favs": 307,
+   "subs_total": 7252,
+   "favs_total": 341,
+   "created": 1788657576,
+   "updated": 1794253217,
+   "size": 4109940,
+   "views": 6952,
+   "source": "text",
+   "ai_reason": "Description explicitly mentions optional Project Viewpoint models, which require ZombieBuddy."
+  },
+  {
    "id": "3684572876",
    "title": "ZBLuaPerfMon",
    "creator": "76561198043849998",
@@ -9534,6 +9684,29 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3403923830",
+   "title": "Bleak World - Horror [B42]",
+   "creator": "76561198162738919",
+   "preview": "https://images.steamusercontent.com/ugc/45698407798955047/2B2B5C6A608DF2D00B4BDBA4D63A3D76C514625C/",
+   "description": "If effects are still visible after deactivating the mod then restart the game to reset the shaders to default. Creates a horror like environment. Does not affect the UI or screen overlays. Changes zombie textures and spawn definitions. Adds screen and high",
+   "tags": [
+    "Textures",
+    "Hardmode",
+    "Misc",
+    "Build 42"
+   ],
+   "subs": 1808,
+   "favs": 699,
+   "subs_total": 6440,
+   "favs_total": 811,
+   "created": 1736434940,
+   "updated": 1753615758,
+   "size": 11784303,
+   "views": 26765,
+   "source": "text",
+   "ai_reason": "Mentions resetting shaders, implying ZB/VP rendering framework usage."
+  },
+  {
    "id": "3844750305",
    "title": "纳美西丝 - Nemesis",
    "creator": "76561198284690166",
@@ -9979,6 +10152,28 @@
    "children": 1,
    "direct": true,
    "via": "zombiebuddy"
+  },
+  {
+   "id": "3842364542",
+   "title": "Knox Inventory - Container Labels",
+   "creator": "76561198104273624",
+   "preview": "https://images.steamusercontent.com/ugc/11574560324713345018/D5C2F1246A7FA6D8A8C51129F650E7D2D250AF4D/",
+   "description": "Knox Inventory — Container Labels Give placed storage containers names like Tools, Food or Medical Supplies. Your labels show in the Knox Inventory surroundings list, the selected container header and the Viewpoint hover panel when Knox draws it. How to us",
+   "tags": [
+    "Build 42",
+    "Interface",
+    "Multiplayer"
+   ],
+   "subs": 3692,
+   "favs": 3,
+   "subs_total": 5791,
+   "favs_total": 6,
+   "created": 1795084817,
+   "updated": 1795084817,
+   "size": 8748,
+   "views": 358,
+   "source": "text",
+   "ai_reason": "Explicitly mentions Viewpoint hover panel, indicating dependency on VP and ZB."
   },
   {
    "id": "3758708355",
@@ -11651,6 +11846,31 @@
    "views": 8479,
    "source": "text",
    "ai_reason": "Description image explicitly shows 'requer ZombieBuddy' requirement badge."
+  },
+  {
+   "id": "3798923908",
+   "title": "Redbull Freezer [B42]",
+   "creator": "76561198120505527",
+   "preview": "https://images.steamusercontent.com/ugc/12745058570853063957/B0C9F63C26C2F9FF975ECCD22EB16D7F2A06C537/",
+   "description": "⚡ Energy on ice, even after the lights go out Update 1.1.0 Added optional Project Viewpoint 3D models. Pickup, placement and rotation fixes remain. Optional VINI Furniture Recovery supports safe removal: back up your save and follow the guide. Redbull Free",
+   "tags": [
+    "Textures",
+    "Items",
+    "Models",
+    "Food",
+    "Multiplayer",
+    "Build 42"
+   ],
+   "subs": 2511,
+   "favs": 157,
+   "subs_total": 3724,
+   "favs_total": 184,
+   "created": 1789012819,
+   "updated": 1794253254,
+   "size": 3497047,
+   "views": 3560,
+   "source": "text",
+   "ai_reason": "Description explicitly mentions optional Project Viewpoint models, which require ZombieBuddy."
   },
   {
    "id": "3780457909",
@@ -13590,6 +13810,28 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3797849440",
+   "title": "Arcadia Clothing Compatibility Fix [B42]",
+   "creator": "76561197960801216",
+   "preview": "https://images.steamusercontent.com/ugc/11030773896426333845/F894F99E013D858332FA503D33D0A77A58F4CF73/",
+   "description": "Viewpoint + hotbar restore — 1.2.22 Booty Skirt repair New drops have Wear. Repair older Base.Booty_Skirt items with Repair Booty Skirt (one-for-one; no tools/materials/skill). Select Booty Skirt (Wearable); Needs Repair marks legacy items. All five icons",
+   "tags": [
+    "Build 42",
+    "Interface",
+    "Multiplayer"
+   ],
+   "subs": 1427,
+   "favs": 9,
+   "subs_total": 2262,
+   "favs_total": 11,
+   "created": 1788839906,
+   "updated": 1794704883,
+   "size": 11213690,
+   "views": 1148,
+   "source": "text",
+   "ai_reason": "Description explicitly states Viewpoint is required, which implies ZombieBuddy dependency."
+  },
+  {
    "id": "3784016562",
    "title": "RelaxedAim(VP 3D sup.)",
    "creator": "76561198090292133",
@@ -13774,6 +14016,37 @@
    "views": 10111,
    "source": "text",
    "ai_reason": "Includes Project Viewpoint support, implying ZombieBuddy requirement."
+  },
+  {
+   "id": "3812882719",
+   "title": "Nexus | Stats, Admin, QoL [B42]",
+   "creator": "76561197960801216",
+   "preview": "https://images.steamusercontent.com/ugc/16466388746005309734/E7DE859A924BF4214F414BCCCDAD929DF0052FD4/",
+   "description": "Project Viewpoint support included. Add Nexus Via Java Mod Approval NEXUS - Community Edition Stats, Admin, QoL Nexus combines Arcadia QoL and PlayerStats Plus+: stats, admin tools and QoL in one mod. NEW IN 1.0.118 Login Protection: OFF by default; 25 sec",
+   "tags": [
+    "Build 42",
+    "Balance",
+    "Framework",
+    "Interface",
+    "Literature",
+    "Misc",
+    "Multiplayer",
+    "Pop Culture",
+    "Realistic",
+    "Skills",
+    "Traits",
+    "QOL"
+   ],
+   "subs": 1442,
+   "favs": 50,
+   "subs_total": 2104,
+   "favs_total": 54,
+   "created": 1791060294,
+   "updated": 1795870169,
+   "size": 4792182,
+   "views": 3179,
+   "source": "text",
+   "ai_reason": "Explicitly states Project Viewpoint support included, implying ZombieBuddy dependency."
   },
   {
    "id": "3847794118",
@@ -15756,6 +16029,28 @@
    "ai_reason": "Compatible with Viewpoint, which implies ZombieBuddy requirement."
   },
   {
+   "id": "3820178016",
+   "title": "Oz's NYC Facades (building skins, roofs, towers)",
+   "creator": "76561199250380719",
+   "preview": "https://images.steamusercontent.com/ugc/14421082325183619170/87ADA04B115C6000FE625691C4DCC39E00AB6E77/",
+   "description": "Part of OzNYC, a New York map and server for Project Viewpoint. Map: https://steamcommunity.com/sharedfiles/filedetails/?id=3819468001 Collection: https://steamcommunity.com/sharedfiles/filedetails/?id=3819427155 New York building fronts and street kit for",
+   "tags": [
+    "Build 42",
+    "Map",
+    "Textures"
+   ],
+   "subs": 339,
+   "favs": 32,
+   "subs_total": 1092,
+   "favs_total": 39,
+   "created": 1792065640,
+   "updated": 1794692389,
+   "size": 16640211,
+   "views": 1928,
+   "source": "text",
+   "ai_reason": "Explicitly part of \"Project Viewpoint\". "
+  },
+  {
    "id": "3834053751",
    "title": "Viewpoint Finishers [B42]",
    "creator": "76561198815423221",
@@ -15848,6 +16143,28 @@
    "direct": false,
    "via": "3824755284",
    "depth": 1
+  },
+  {
+   "id": "3783026422",
+   "title": "Nemeths RE2 Zombies - Mixed Vanilla + RE (B42.21)",
+   "creator": "76561197998657707",
+   "preview": "https://images.steamusercontent.com/ugc/13487906967349482172/6764DC8DE8E0FEC160359E23289C81C680C0F8E9/",
+   "description": "Resident Evil 2 zombie models by Nemeth with vanilla/RE mixed outfit spawn options (25 percent by default). Updated for Build 42.21 SP/MP. Viewpoint-aware: no camera overrides. Requires permission from original author for asset redistribution. Workshop ID:",
+   "tags": [
+    "Build 42",
+    "Models",
+    "Multiplayer"
+   ],
+   "subs": 557,
+   "favs": 70,
+   "subs_total": 1051,
+   "favs_total": 86,
+   "created": 1786671367,
+   "updated": 1791749041,
+   "size": 5132474,
+   "views": 3316,
+   "source": "text",
+   "ai_reason": "States 'Viewpoint-aware: no camera overrides', implying it interacts with VP but doesn't explicitly require it."
   },
   {
    "id": "3739804285",
@@ -16605,6 +16922,55 @@
    "ai_reason": "Inspired by blood FX mods for Viewpoint; implies dependency on Viewpoint and ZombieBuddy."
   },
   {
+   "id": "3842554396",
+   "title": "Fletcher Improved Animations & Audio",
+   "creator": "76561198331019956",
+   "preview": "https://images.steamusercontent.com/ugc/15233498452931377398/E9D2295662A68D8FBE49F8EDDD821E7681E73440/",
+   "description": "Fletcher Improved Animations & Audio An add-on for Fletcher: Archery Overhaul that makes bows and crossbows look, sound and feel like real physical objects. First person is inspired by Far Cry 4, third person by The Last of Us Part II, and the crossbow rel",
+   "tags": [
+    "Build 42",
+    "Audio",
+    "Models",
+    "Multiplayer",
+    "Realistic",
+    "WIP",
+    "Weapons"
+   ],
+   "subs": 570,
+   "favs": 48,
+   "subs_total": 840,
+   "favs_total": 55,
+   "created": 1795112949,
+   "updated": 1795286967,
+   "size": 155910370,
+   "views": 932,
+   "source": "text",
+   "ai_reason": "First-person weapon visuals and animations likely require ZB/VP rendering hooks."
+  },
+  {
+   "id": "3813821529",
+   "title": "Skyhammer Air Support - Wraith Team (Add-on)",
+   "creator": "76561198255871099",
+   "preview": "https://images.steamusercontent.com/ugc/18151507970944707082/8267E6E0447AADBB49A7BC2A9B7C2E906FD2D4CF/",
+   "description": "Boots on the ground. An add-on for Skyhammer Air Support: a new terminal tab that calls Wraith Six, a five-man special operations team flown in by Ferryman Three-Two. Works with either edition of Skyhammer: Viewpoint or Vanilla. Single player only. Made fo",
+   "tags": [
+    "Build 42",
+    "Audio",
+    "Clothing/Armor",
+    "Military"
+   ],
+   "subs": 500,
+   "favs": 100,
+   "subs_total": 839,
+   "favs_total": 108,
+   "created": 1791168469,
+   "updated": 1791813670,
+   "size": 9168213,
+   "views": 5288,
+   "source": "text",
+   "ai_reason": "Works with Viewpoint edition (requires ZB) or Vanilla edition (no ZB)."
+  },
+  {
    "id": "3823935391",
    "title": "U8 EV Core 电驱前置 [B42.21]",
    "creator": "76561198360303101",
@@ -16775,6 +17141,30 @@
    "views": 1204,
    "source": "text",
    "ai_reason": "Chinese localization for Viewpoint blood VFX, requires Viewpoint/ZombieBuddy."
+  },
+  {
+   "id": "3834681425",
+   "title": "Still Online - Dial-Up Internet [B42 | Viewpoint]",
+   "creator": "76561198281527276",
+   "preview": "https://images.steamusercontent.com/ugc/14882900335496282184/89D21116FA09C461690F214FE3B9407237B07250/",
+   "description": "The world ended. The internet didn't. Not yet anyway. Dial in, find other survivors, and trade with people you've never met. Works with Project Viewpoint (1st and 3rd person) and normal iso view. How it works Put a modem in a computer, find a working phone",
+   "tags": [
+    "Build 42",
+    "Interface",
+    "Items",
+    "Multiplayer",
+    "Realistic"
+   ],
+   "subs": 246,
+   "favs": 6,
+   "subs_total": 802,
+   "favs_total": 8,
+   "created": 1793972620,
+   "updated": 1794119804,
+   "size": 454832,
+   "views": 290,
+   "source": "text",
+   "ai_reason": "Explicitly requires Project Viewpoint which depends on ZombieBuddy."
   },
   {
    "id": "3816137871",
@@ -18124,6 +18514,31 @@
    "depth": 1
   },
   {
+   "id": "3812357153",
+   "title": "Expie Survivor",
+   "creator": "76561198451684154",
+   "preview": "https://images.steamusercontent.com/ugc/14734490137526206592/4FB6EF6A2DB22AF166B7C324A50447DBF83D7170/",
+   "description": "Not sure why there wasn't one yet My Pc is about to kick the bucket so this will be my last mod for now Adds Expie from Gunsaw/Casualties: Unknown... its not perfect but i tried to make them look as close as possible Pictures made Using Project Viewpoint b",
+   "tags": [
+    "Build 41",
+    "Build 42",
+    "Clothing/Armor",
+    "Models",
+    "Pop Culture",
+    "Silly/Fun"
+   ],
+   "subs": 419,
+   "favs": 78,
+   "subs_total": 585,
+   "favs_total": 81,
+   "created": 1791003754,
+   "updated": 1791054324,
+   "size": 4111020,
+   "views": 2743,
+   "source": "text",
+   "ai_reason": "Pictures made with VP; model may need rendering support, but gameplay mod itself unclear."
+  },
+  {
    "id": "3814330033",
    "title": "解除负重上限 Remove Weight Limit",
    "creator": "76561198978827781",
@@ -19039,6 +19454,28 @@
    "views": 4550,
    "source": "text",
    "ai_reason": "Creates visual environment effects via shaders, implying ZB/VP rendering stack."
+  },
+  {
+   "id": "3816543265",
+   "title": "Maskarad's Summer Car Install Part FIX",
+   "creator": "76561198164272112",
+   "preview": "https://images.steamusercontent.com/ugc/16205424505543286712/48F23721419C9E03ACF8B3D9D3F331846495C163/",
+   "description": "Solves the problem when you are not able to install a part from your inventory. There were two different types of item search. (FIXED IN ORIGINAL MOD 15.10.2026) Tested with: KI5 Vehicles Project Viewpoint MSC Install Part Fix — Patch Notes v1.0.1 Added: -",
+   "tags": [
+    "Build 42",
+    "Vehicles",
+    "QOL"
+   ],
+   "subs": 297,
+   "favs": 24,
+   "subs_total": 473,
+   "favs_total": 28,
+   "created": 1791566427,
+   "updated": 1791758719,
+   "size": 6803,
+   "views": 1058,
+   "source": "text",
+   "ai_reason": "Explicitly lists Project Viewpoint as a tested component/dependency."
   },
   {
    "id": "3833326067",
@@ -20703,6 +21140,30 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3819662807",
+   "title": "Oz's HD Cars (4x vehicle textures)",
+   "creator": "76561199250380719",
+   "preview": "https://images.steamusercontent.com/ugc/9961277993473312477/992218BD4ABA804E7E2F5D96E0B0FFB11A132AD1/",
+   "description": "https://evrenozdogan.github.io/oz-server/img/steam/3819662807_banner.jpg Part of OzNYC, a New York map and server for Project Viewpoint. Map: https://steamcommunity.com/sharedfiles/filedetails/?id=3819468001 Collection: https://steamcommunity.com/sharedfil",
+   "tags": [
+    "Build 42",
+    "Multiplayer",
+    "Textures",
+    "Vehicles",
+    "Graphics"
+   ],
+   "subs": 163,
+   "favs": 3,
+   "subs_total": 316,
+   "favs_total": 6,
+   "created": 1791984067,
+   "updated": 1793145657,
+   "size": 140301847,
+   "views": 361,
+   "source": "text",
+   "ai_reason": "Explicitly part of \"Project Viewpoint\". "
+  },
+  {
    "id": "3834303854",
    "title": "[B42] Living Settlements + KnoxNet",
    "creator": "76561198245764956",
@@ -20937,6 +21398,28 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3789222266",
+   "title": "[B42.20] 性能优化工具箱 / Performance Toolkit",
+   "creator": "76561198154131149",
+   "preview": "https://images.steamusercontent.com/ugc/18376964387997317286/517070AC91EF2963AFF98364CA7858340F17D3A4/",
+   "description": "纯 AI 制作，仅支持 Project Zomboid Build 42.20+。 功能 • 射击弹壳：兼容 Hot Brass，可全部保留、仅保留 25% 或完全关闭。 • 地面弹壳清理：严格过滤弹壳类别，按玩家附近范围分批处理，可设置每格保留量和每轮预算。 • 丧尸与尸堆：启用原版分级丧尸更新，可关闭尸体阴影并限制活动布娃娃数量；不会减少丧尸或删除尸体。 • 纹理与贴花：可限制血迹贴花，简化玩家/丧尸服装纹理与武器纹理。 • 环境渲染：可调整光照频率、天空盒、水面、积水、反射、雾效、雨雪粒子、风吹贴图及",
+   "tags": [
+    "Build 42",
+    "Multiplayer",
+    "QOL"
+   ],
+   "subs": 158,
+   "favs": 21,
+   "subs_total": 309,
+   "favs_total": 24,
+   "created": 1787566334,
+   "updated": 1787837173,
+   "size": 441348,
+   "views": 709,
+   "source": "text",
+   "ai_reason": "Adjusts environmental rendering elements like skyboxes, water, reflections, fog, and particles."
+  },
+  {
    "id": "3845381339",
    "title": "EFZ Scrap & Craft / EFZ 拆解与制作",
    "creator": "76561198736695442",
@@ -21136,6 +21619,27 @@
    "direct": false,
    "via": "3824755284",
    "depth": 1
+  },
+  {
+   "id": "3819476262",
+   "title": "Oz's Fast Boot & Loading Screens",
+   "creator": "76561199250380719",
+   "preview": "https://images.steamusercontent.com/ugc/11984429637012095629/084A1281EBC3DF7A70E54FF6027E2E1BA9B98877/",
+   "description": "Part of OzNYC, a New York map and server for Project Viewpoint. Map: https://steamcommunity.com/sharedfiles/filedetails/?id=3819468001 Collection: https://steamcommunity.com/sharedfiles/filedetails/?id=3819427155 Skips the publisher logo screens and the ph",
+   "tags": [
+    "Build 42",
+    "QOL"
+   ],
+   "subs": 82,
+   "favs": 20,
+   "subs_total": 296,
+   "favs_total": 25,
+   "created": 1791947094,
+   "updated": 1794850030,
+   "size": 12688083,
+   "views": 942,
+   "source": "text",
+   "ai_reason": "Part of a Project Viewpoint map; VP requires ZB."
   },
   {
    "id": "3814571205",
@@ -22647,6 +23151,30 @@
    "ai_reason": "Viewpoint Blood FX mod, Viewpoint requires ZombieBuddy."
   },
   {
+   "id": "3834680041",
+   "title": "Read It To Me - Read Aloud [B42 | Viewpoint]",
+   "creator": "76561198281527276",
+   "preview": "https://images.steamusercontent.com/ugc/14833158266889927737/471786C444BE8EB7B29BCF9602256CD15995673E/",
+   "description": "Your mate can't read? Read it to them. Turn books, comics and your own notes into something your group does together. Works with Project Viewpoint (1st and 3rd person) and normal iso view. How it works Right click a book, comic, magazine or one of your not",
+   "tags": [
+    "Build 42",
+    "Audio",
+    "Interface",
+    "Multiplayer",
+    "QOL"
+   ],
+   "subs": 172,
+   "favs": 17,
+   "subs_total": 211,
+   "favs_total": 21,
+   "created": 1793972435,
+   "updated": 1794127234,
+   "size": 384762,
+   "views": 430,
+   "source": "text",
+   "ai_reason": "Explicitly requires Project Viewpoint which depends on ZombieBuddy."
+  },
+  {
    "id": "3827219342",
    "title": "Viewpoint - AMD VRAM Guard [B42]",
    "creator": "76561198118175171",
@@ -23039,6 +23567,28 @@
    "children": 4,
    "direct": true,
    "via": "zombiebuddy"
+  },
+  {
+   "id": "3819663146",
+   "title": "Oz's HD Gear (weapons, clothing textures)",
+   "creator": "76561199250380719",
+   "preview": "https://images.steamusercontent.com/ugc/13470276476075828105/FB3A16ED1CFD63F8CED50F7A4EA447C9ADE53AAB/",
+   "description": "https://evrenozdogan.github.io/oz-server/img/steam/3819663146_banner.jpg Part of OzNYC, a New York map and server for Project Viewpoint. Map: https://steamcommunity.com/sharedfiles/filedetails/?id=3819468001 Collection: https://steamcommunity.com/sharedfil",
+   "tags": [
+    "Build 42",
+    "Textures",
+    "Multiplayer"
+   ],
+   "subs": 54,
+   "favs": 2,
+   "subs_total": 193,
+   "favs_total": 5,
+   "created": 1791984080,
+   "updated": 1793145670,
+   "size": 212320739,
+   "views": 408,
+   "source": "text",
+   "ai_reason": "Explicitly part of \"Project Viewpoint\". "
   },
   {
    "id": "3829687727",
@@ -23693,6 +24243,30 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3834665011",
+   "title": "Loot Hauler NPC + Alife & Viewpoint compatible (Auto sort loot) B42/MP",
+   "creator": "76561198051143764",
+   "preview": "https://images.steamusercontent.com/ugc/11800994409024954580/7077E4D91189692F4878F4EEA4F6168A568F22AD/",
+   "description": "Dump your loot in a box. A hired hand sorts it into the storage you choose. How it works Right-click a container, Loot Hauler, Use as drop box. The hauler shows up beside it. Right-click each container you want filled, Use as storage, and tick what goes th",
+   "tags": [
+    "Build 42",
+    "Interface",
+    "Items",
+    "Multiplayer",
+    "QOL"
+   ],
+   "subs": 114,
+   "favs": 15,
+   "subs_total": 169,
+   "favs_total": 17,
+   "created": 1793970332,
+   "updated": 1794923268,
+   "size": 336701,
+   "views": 544,
+   "source": "text",
+   "ai_reason": "Mentions Viewpoint compatible but doesn't state it requires ZB/VP for functionality."
+  },
+  {
    "id": "3831503695",
    "title": "[B42] Viewpoint - Quick Door Safety Fix",
    "creator": "76561198015927126",
@@ -24199,6 +24773,33 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3813843629",
+   "title": "Comida Boliviana - BolivianFoods",
+   "creator": "76561198816663489",
+   "preview": "https://images.steamusercontent.com/ugc/18426202746040585145/217C5C28023853DA02B952DFA563CF51C4CACFB1/",
+   "description": "Functional MOD for single player and multiplayer (Also functional 3D models in the ProjectViewPoint) --------------------------------------------------------------------------------------------- BOLIVIAN FOOD Bring the flavors of Bolivia to the zombie apoc",
+   "tags": [
+    "Build 42",
+    "Food",
+    "Items",
+    "Language/Translation",
+    "Literature",
+    "Models",
+    "Multiplayer",
+    "Textures"
+   ],
+   "subs": 113,
+   "favs": 17,
+   "subs_total": 155,
+   "favs_total": 20,
+   "created": 1791172096,
+   "updated": 1792336761,
+   "size": 6359699,
+   "views": 392,
+   "source": "text",
+   "ai_reason": "Mentions 3D models in Project Viewpoint, implying ZB requirement, but not explicit."
+  },
+  {
    "id": "3826541452",
    "title": "Knox Network — Traders & Quests",
    "creator": "76561198128794734",
@@ -24402,6 +25003,28 @@
    "views": 2102,
    "source": "text",
    "ai_reason": "Explicitly requires ZombieBuddy."
+  },
+  {
+   "id": "3820946489",
+   "title": "Realistic Bodyweight [B42] (ZombieBuddy)",
+   "creator": "76561198800150331",
+   "preview": "https://images.steamusercontent.com/ugc/14696157512279468599/7CA204EF59440D989932A3B26DB38B3A92142A0F/",
+   "description": "Realistic Bodyweight Your healthy weight now depends on your Strength. A Strength 10 character at 100 kg is lean, a Strength 0 character at 80 kg is obese. What it does Strength-based weight bands (Emaciated / Very low / Low / Ideal / High / Very high) dri",
+   "tags": [
+    "Build 42",
+    "Balance",
+    "Realistic"
+   ],
+   "subs": 88,
+   "favs": 11,
+   "subs_total": 150,
+   "favs_total": 14,
+   "created": 1792173434,
+   "updated": 1793230139,
+   "size": 46841,
+   "views": 567,
+   "source": "text",
+   "ai_reason": "Title explicitly includes \"(ZombieBuddy)\". "
   },
   {
    "id": "3819644964",
@@ -24671,6 +25294,28 @@
    "children": 2,
    "direct": true,
    "via": "zombiebuddy"
+  },
+  {
+   "id": "3795202990",
+   "title": "Authentic Stress B42.2.22 – Adrenaline & Survival System + ViewPoint",
+   "creator": "76561199846519212",
+   "preview": "https://images.steamusercontent.com/ugc/14993372497670426537/AF818B34FC45C1AE1199594FA26D0C493E524199/",
+   "description": "AUTHENTIC STRESS B42 Authentic Stress przebudowuje sposób, w jaki stres, panika, wyczerpanie i adrenalina wpływają na postać podczas zagrożenia i walki. W podstawowym Project Zomboid postać może pozostać skrajnie zmęczona, senna i obolała nawet wtedy, gdy",
+   "tags": [
+    "Build 42",
+    "Hardmode",
+    "Realistic"
+   ],
+   "subs": 95,
+   "favs": 18,
+   "subs_total": 140,
+   "favs_total": 21,
+   "created": 1788470722,
+   "updated": 1796856791,
+   "size": 321820,
+   "views": 707,
+   "source": "text",
+   "ai_reason": "Title explicitly includes ViewPoint, which requires ZombieBuddy as a dependency."
   },
   {
    "id": "3819445594",
@@ -25036,6 +25681,28 @@
    "children": 1,
    "direct": true,
    "via": "zombiebuddy"
+  },
+  {
+   "id": "3837720562",
+   "title": "Board It Up - Right-Click Barricade [B42 | Viewpoint]",
+   "creator": "76561198281527276",
+   "preview": "https://images.steamusercontent.com/ugc/14172178519016507097/2D12736088FFAAB6A87BA4F0FDCB871084C34244/",
+   "description": "In Build 42 barricading moved into the build menu. The right click entry only shows when you already carry everything, and if you're one nail short it just isn't there and nothing tells you why. Board It Up puts barricading back on the right click menu, an",
+   "tags": [
+    "Build 42",
+    "Multiplayer",
+    "QOL"
+   ],
+   "subs": 80,
+   "favs": 6,
+   "subs_total": 126,
+   "favs_total": 8,
+   "created": 1794377045,
+   "updated": 1794379443,
+   "size": 205686,
+   "views": 253,
+   "source": "text",
+   "ai_reason": "Tagged 'Viewpoint' but described as UI QOL; unclear if it relies on ZB hooks."
   },
   {
    "id": "3824241249",
@@ -25942,6 +26609,28 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3819445749",
+   "title": "Oz's Waystones (fast travel, PvP zones)",
+   "creator": "76561199250380719",
+   "preview": "https://images.steamusercontent.com/ugc/11729499818719935164/06844EF5F7F0CE1CCC4AAEA82C180F65A3EA0F47/",
+   "description": "https://evrenozdogan.github.io/oz-server/img/steam/3819445749_banner.jpg Part of OzNYC, a New York map and server for Project Viewpoint. Map: https://steamcommunity.com/sharedfiles/filedetails/?id=3819468001 Collection: https://steamcommunity.com/sharedfil",
+   "tags": [
+    "Build 42",
+    "Multiplayer",
+    "Misc"
+   ],
+   "subs": 26,
+   "favs": 6,
+   "subs_total": 109,
+   "favs_total": 7,
+   "created": 1791941425,
+   "updated": 1794325977,
+   "size": 370909,
+   "views": 283,
+   "source": "text",
+   "ai_reason": "Part of a Project Viewpoint map; VP requires ZB."
+  },
+  {
    "id": "3815190973",
    "title": "Tactical Grid Inventory: Clean Patch for Viewpoint",
    "creator": "76561198148884554",
@@ -26424,6 +27113,36 @@
    "children": 1,
    "direct": true,
    "via": "zombiebuddy"
+  },
+  {
+   "id": "3850064883",
+   "title": "Neoi – Realistic Audio",
+   "creator": "76561198276722004",
+   "preview": "https://images.steamusercontent.com/ugc/15654162098616387237/A6A52E45A5A25AF4299457115D677AD6CBDE985B/",
+   "description": "REQUIRED ITEMS Neoi – Ballistics Core SUPPORTED MODS Viewpoint True Ballistics (its bullets are what the impact sounds follow) Project Real Limbs works without it; no Real Limbs file is needed ALREADY INCLUDED Body impact sounds per cartridge: a wet slap,",
+   "tags": [
+    "Build 42",
+    "Audio",
+    "Balance",
+    "Framework",
+    "Items",
+    "Military",
+    "Misc",
+    "Realistic",
+    "QOL",
+    "WIP",
+    "Weapons"
+   ],
+   "subs": 51,
+   "favs": 1,
+   "subs_total": 103,
+   "favs_total": 1,
+   "created": 1796301078,
+   "updated": 1796301078,
+   "size": 1369795,
+   "views": 15,
+   "source": "text",
+   "ai_reason": "Supports Viewpoint; VP requires ZombieBuddy."
   },
   {
    "id": "3826640475",
@@ -27568,6 +28287,33 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3797782198",
+   "title": "Chaosworld B42 Modpack Compatibility",
+   "creator": "76561198045624840",
+   "preview": "https://images.steamusercontent.com/ugc/12715719215835659950/755287065835FEFB018B761A57C6E52D3B3EFC6D/",
+   "description": "Chaosworld B42 Modpack Compatibility Targeted compatibility fixes for a heavily modded Project Zomboid Build 42 multiplayer world. The core supports Build 42.20+; the optional Viewpoint patch requires 42.21+. Install each original mod you use; CW does not",
+   "tags": [
+    "Build 42",
+    "Audio",
+    "Balance",
+    "Interface",
+    "Misc",
+    "Multiplayer",
+    "QOL",
+    "WIP"
+   ],
+   "subs": 32,
+   "favs": 9,
+   "subs_total": 86,
+   "favs_total": 10,
+   "created": 1788827264,
+   "updated": 1792802066,
+   "size": 162001623,
+   "views": 843,
+   "source": "text",
+   "ai_reason": "Mentions optional Viewpoint patch; primary mod is compatibility, so requirement is conditional."
+  },
+  {
    "id": "3842222259",
    "title": "Viewpoint Fixed Tick Smoother",
    "creator": "76561198824679419",
@@ -28667,6 +29413,29 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3837720354",
+   "title": "Pry Fix - Common Sense Double Pry Open Fix [B42.22 | Viewpoint]",
+   "creator": "76561198281527276",
+   "preview": "https://images.steamusercontent.com/ugc/16332012554011006964/52ACF6321BFFDB05B55A0A97FD1B7C05AFDC29A9/",
+   "description": "Build 42.22 added crowbar prying to the base game (\"Force\", in the Door submenu). Common Sense already had its own \"Pry Open\", so with both you get two pry entries on every door. Pry Fix keeps just one, the one you pick. Works with Project Viewpoint (1st a",
+   "tags": [
+    "Build 42",
+    "Misc",
+    "Multiplayer",
+    "QOL"
+   ],
+   "subs": 45,
+   "favs": 2,
+   "subs_total": 69,
+   "favs_total": 3,
+   "created": 1794376990,
+   "updated": 1794379748,
+   "size": 148811,
+   "views": 145,
+   "source": "text",
+   "ai_reason": "Tagged 'Viewpoint' but described as menu logic; unclear if it relies on ZB."
+  },
+  {
    "id": "3839546425",
    "title": "Viewpoint FPS Weapon Visuals - M9, Shotgun & M16 [PZ 42.22.2]",
    "creator": "76561198045468013",
@@ -29540,6 +30309,24 @@
    "children": 1,
    "direct": true,
    "via": "zombiebuddy"
+  },
+  {
+   "id": "3840469115",
+   "title": "EFZ Expedition - Winter Warm Up Key",
+   "creator": "76561198015927126",
+   "preview": "https://images.steamusercontent.com/ugc/14961133642569443391/C1849271A4C3A9E204DB10C810FAB5771BD42D3B/",
+   "description": "Compatibility review — 17 November 2026 / Проверка совместимости — 17 ноября 2026 Local release files reviewed for Build 42.22.2 and Viewpoint 0.1.7. An in-game retest after the latest upstream updates is pending. Локальные файлы релиза проверены для Build",
+   "tags": [],
+   "subs": 33,
+   "favs": 0,
+   "subs_total": 58,
+   "favs_total": 0,
+   "created": 1794766361,
+   "updated": 1794766361,
+   "size": 13989,
+   "views": 25,
+   "source": "text",
+   "ai_reason": "Compatibility review explicitly lists Viewpoint 0.1.7 as a dependency."
   },
   {
    "id": "3786208513",
@@ -30606,6 +31393,29 @@
    "ai_reason": "Explicitly requires Viewpoint and ZombieBuddy for first/third-person mode."
   },
   {
+   "id": "3830120992",
+   "title": "Siles Instant Photos",
+   "creator": "76561198379751624",
+   "preview": "https://images.steamusercontent.com/ugc/10549595349996661564/569F9EE9784AE6A4BC3B18A39ED96EC450F442F8/",
+   "description": "1. 原版“拍立得”现在能用来拍照和冲印了。截图上传到图床后，把 PNG/JPG 图片直链粘进去，就能拿到一张照片。 2. 本机有 ZombieBuddy，就能右键在游戏里看照片；没有就复制网址。照片能改名、放进相册，也能送给朋友。 3. 服务器只装基础模组，不需要 ZombieBuddy。联机只同步物品和网址，图片由玩家自己从图床加载，不经过游戏服务器。 1. The vanilla instant camera can now take screenshots and print photos. Upl",
+   "tags": [
+    "Build 42",
+    "Interface",
+    "Items",
+    "Multiplayer"
+   ],
+   "subs": 43,
+   "favs": 2,
+   "subs_total": 48,
+   "favs_total": 2,
+   "created": 1793365903,
+   "updated": 1793379133,
+   "size": 1303006,
+   "views": 169,
+   "source": "text",
+   "ai_reason": "Mentions ZombieBuddy enables in-game viewing, but optional for functionality, implying uncertainty about strict requirement."
+  },
+  {
    "id": "3853220563",
    "title": "The lost world pack 1997",
    "creator": "76561198158366164",
@@ -31508,6 +32318,29 @@
    "children": 3,
    "direct": true,
    "via": "zombiebuddy"
+  },
+  {
+   "id": "3832223788",
+   "title": "蘇清的冷藏升级模组 | SuQing's Refrigeration Upgrades",
+   "creator": "76561198881912882",
+   "preview": "https://images.steamusercontent.com/ugc/12145262422086889791/AA0C5DB37CCE42A43D0ED42C4EBF7B59E85A6164/",
+   "description": "蘇清的冷藏升级 / Refrigeration Upgrades 为标准可穿戴容器安装永久冷藏，保留原容量、减重、自重、外观、液体组件和收纳规则。食物不会返鲜；已有改造、开关和付款记录继续使用。 性能提示与推荐补丁 Lua模式需要持续处理被追踪的Food。大量冷藏食品会增加CPU开销，即使关闭背包也可能掉帧。大容量容器、数百件冷藏食品，建议搭配蘇清的冷藏性能补丁。 本主模组仍可单独使用，不强制安装Java。补丁为独立条目，需要本模组perf.8与ZombieBuddy2.3.4，适配 B42.21.0 与原",
+   "tags": [
+    "Build 42",
+    "Items",
+    "Clothing/Armor",
+    "QOL"
+   ],
+   "subs": 27,
+   "favs": 3,
+   "subs_total": 40,
+   "favs_total": 3,
+   "created": 1793605354,
+   "updated": 1796007810,
+   "size": 649897,
+   "views": 212,
+   "source": "text",
+   "ai_reason": "Optional performance patch requires ZB, but main mod says it can be used without Java."
   },
   {
    "id": "3841601689",
@@ -33179,6 +34012,27 @@
    "ai_reason": "Explicitly requires ZombieBuddy 2.3.4+."
   },
   {
+   "id": "3826797650",
+   "title": "EFZ 矮栏弹道修复(模组已经修复该问题，此模组废弃）",
+   "creator": "76561198983612417",
+   "preview": "https://images.steamusercontent.com/ugc/15098648817777894072/AE0C57F0A14609A04F933970EA53CFE565C1DC67/",
+   "description": "【模组简介】 使用塔科夫枪械在 3D 视角（Viewpoint）下射击矮栅栏、栏杆时，子弹会被整格高的空气墙挡住：明明贴图上半个格子是空的，却怎么也打不过去。本模组只修正 EFZ 弹道系统对这类矮栏的碰撞判定，让子弹按栏栅的真实高度飞过。 【功能】 · 矮栏（HoppableN / HoppableW）碰撞面收缩到 0.34 层高度 · 高栏（TallHoppableN / TallHoppableW）碰撞面收缩到 0.95 层高度 · 只作用于 EFZ 枪械的弹道判定，普通墙体、门、窗、家具的阻挡规则完全",
+   "tags": [
+    "Build 42",
+    "Weapons"
+   ],
+   "subs": 6,
+   "favs": 1,
+   "subs_total": 27,
+   "favs_total": 2,
+   "created": 1792913162,
+   "updated": 1792913162,
+   "size": 10098,
+   "views": 75,
+   "source": "text",
+   "ai_reason": "Fixes bullet collision specifically for Viewpoint/3D perspective; relies on ZB/VP rendering architecture."
+  },
+  {
    "id": "3843010798",
    "title": "El-Soplya's Lyrics Mod",
    "creator": "76561198875202045",
@@ -33645,6 +34499,28 @@
    "children": 1,
    "direct": true,
    "via": "zombiebuddy"
+  },
+  {
+   "id": "3814675534",
+   "title": "P SERVER fix",
+   "creator": "76561198005272522",
+   "preview": "https://images.steamusercontent.com/ugc/14617061300582535317/77CA396D0286EE27267BEE45EBDE40FEEB1492F3/",
+   "description": "P SERVER fix Workshop ID: 3814675534 Mod ID: BicycleSoundThrottle Mod ID: PServerAddon Mod ID: PServerClothingFix Mod ID: PServerIMEFix Mod ID: PServerProfiler Mod ID: PServerTrans Mod ID: PServerViewpointKO",
+   "tags": [
+    "Build 42",
+    "Misc",
+    "Multiplayer"
+   ],
+   "subs": 18,
+   "favs": 0,
+   "subs_total": 24,
+   "favs_total": 0,
+   "created": 1791296993,
+   "updated": 1791810601,
+   "size": 1376857,
+   "views": 35,
+   "source": "text",
+   "ai_reason": "Includes ViewpointKO module; VP requires ZB, but other components are unclear."
   },
   {
    "id": "3844974748",
@@ -34687,6 +35563,30 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3834680700",
+   "title": "Turn Left at the Horde - 1993 Car GPS [B42 | Viewpoint]",
+   "creator": "76561198281527276",
+   "preview": "https://images.steamusercontent.com/ugc/18350567881942382513/06540E3FC8BEE7A6083085267CD603DC3B49878B/",
+   "description": "Lost in Kentucky again? Find a GPS, wait for the satellites, and it'll get you home. Mostly. It's 1993 tech, so it's slow, picky and eats batteries, but it works. Works with Project Viewpoint (1st and 3rd person) and normal iso view. How it works Find a ha",
+   "tags": [
+    "Build 42",
+    "Interface",
+    "Items",
+    "Multiplayer",
+    "Vehicles"
+   ],
+   "subs": 9,
+   "favs": 1,
+   "subs_total": 18,
+   "favs_total": 2,
+   "created": 1793972528,
+   "updated": 1794119672,
+   "size": 239816,
+   "views": 46,
+   "source": "text",
+   "ai_reason": "Explicitly requires Project Viewpoint which depends on ZombieBuddy."
+  },
+  {
    "id": "3831033275",
    "title": "Viewpoint - Queue & Flags",
    "creator": "76561198080638516",
@@ -35041,6 +35941,27 @@
    "views": 165,
    "source": "text",
    "ai_reason": "Compatibility add-on for Project Viewpoint, which requires ZombieBuddy."
+  },
+  {
+   "id": "3823590056",
+   "title": "Status Writer",
+   "creator": "76561199644093581",
+   "preview": "https://images.steamusercontent.com/ugc/10661878261924700255/B4CFC2A6F22D92B92239A7FD7E15CF77D428CBF5/",
+   "description": "Writes server status, kills, players and deaths data for VP PZ Discord bot. Workshop ID: 3823590056 Mod ID: StatusWriter",
+   "tags": [
+    "Misc",
+    "Build 42"
+   ],
+   "subs": 9,
+   "favs": 0,
+   "subs_total": 15,
+   "favs_total": 0,
+   "created": 1792518650,
+   "updated": 1792588755,
+   "size": 16444,
+   "views": 10,
+   "source": "text",
+   "ai_reason": "VP Discord bot implies VP presence, but role unclear."
   },
   {
    "id": "3820567857",
@@ -37330,6 +38251,26 @@
    "ai_reason": "Mentions 'viewpoint' explicitly but lacks clear description of rendering requirements."
   },
   {
+   "id": "3819832053",
+   "title": "TGI Clean patch 1.1",
+   "creator": "76561198148884554",
+   "preview": "https://images.steamusercontent.com/ugc/17095283950121514088/EA1F17C2C2CE7B83BB5A2417561BAFAA784AAC99/",
+   "description": "Tactical Grid Inventory : Clean Patch A set of fixes and quality of life tweaks for Tactical Grid Inventory, made to play nicely with Project Viewpoint. What it changes No searching: containers open straight away, no search time before you can see the loot",
+   "tags": [
+    "Build 42"
+   ],
+   "subs": 2,
+   "favs": 0,
+   "subs_total": 8,
+   "favs_total": 0,
+   "created": 1792003473,
+   "updated": 1793034316,
+   "size": 2458,
+   "views": 44,
+   "source": "text",
+   "ai_reason": "Explicitly mentions \"Project Viewpoint\". "
+  },
+  {
    "id": "3846741223",
    "title": "TW Patch: Knox Inventory",
    "creator": "76561198025945821",
@@ -37940,6 +38881,27 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3843094278",
+   "title": "GuoDegang Crosstalk Pack",
+   "creator": "76561198085868524",
+   "preview": "https://images.steamusercontent.com/ugc/17883619567163324614/1539D2DCC805BD180B5DFE8751B6DB14F0D3C8C4/",
+   "description": "郭德纲相声合集，共 72 段打包为单张磁带或黑胶碟。 【必需前置】New Music —— 本包依赖它才能播放，订阅本项目后，请一并订阅并启用该模组。 【使用】磁带GuoDegangCrosstalkPack.GuoDegangCassette，黑胶唱片 GuoDegangCrosstalkPack.GuoDegangVinyl；放入随身听 / 唱机后用 New Music 面板播放。 【支持】现已知支持的版本为B42.22，包含3D模型支持Viewpoint3D模组，并且内置了每个节目的中文名称。 【排序",
+   "tags": [
+    "Build 42",
+    "Audio"
+   ],
+   "subs": 4,
+   "favs": 1,
+   "subs_total": 6,
+   "favs_total": 1,
+   "created": 1795204353,
+   "updated": 1795210720,
+   "size": 609869528,
+   "views": 35,
+   "source": "text",
+   "ai_reason": "Mentions 3D model support and Viewpoint, but core is audio."
+  },
+  {
    "id": "3853805792",
    "title": "Kiyoaki's Flares",
    "creator": "76561198258154083",
@@ -38175,6 +39137,26 @@
    "views": 5,
    "source": "text",
    "ai_reason": "Explicitly requires ZombieBuddy."
+  },
+  {
+   "id": "3853410009",
+   "title": "Joly's Sprinkler View Distance Fix (Viewpoint)",
+   "creator": "76561197985980102",
+   "preview": "https://images.steamusercontent.com/ugc/18046916060559563252/4E78004C5212EB3526EC06C4FB4207FE6217B0C8/",
+   "description": "This smoll mod does 2 things: - decrease render distance for sprinklers (usefull for viewpoint :) ) - disable sound / video effects for sprinklers, if you do not have line of sight. This mod was made for viewpoint - but does not require viewpoint. So if yo",
+   "tags": [
+    "Build 42"
+   ],
+   "subs": 5,
+   "favs": 1,
+   "subs_total": 5,
+   "favs_total": 2,
+   "created": 1796827769,
+   "updated": 1796827769,
+   "size": 4467,
+   "views": 39,
+   "source": "text",
+   "ai_reason": "Made for viewpoint, explicitly states it does not require viewpoint, likely works without ZB."
   },
   {
    "id": "3841241595",
@@ -38825,6 +39807,24 @@
    "children": 1,
    "direct": true,
    "via": "zombiebuddy"
+  },
+  {
+   "id": "3832772517",
+   "title": "Minou's Server Fixes",
+   "creator": "76561198045748187",
+   "preview": "https://images.steamusercontent.com/ugc/17534131163251202761/F669E3C75058D0DC612E4B5D9CB0E241DD9913F9/",
+   "description": "Small balance fixes for Minou's Viewpoint DayZ RP server. Fixes: (1) Dynamic Gear Rattling master volume capped at 30%. (2) If Tactical Grid Inventory is installed, clothing pocket grids (shirt, trousers, jackets, underwear) are doubled in width and height",
+   "tags": [],
+   "subs": 2,
+   "favs": 0,
+   "subs_total": 4,
+   "favs_total": 0,
+   "created": 1793676614,
+   "updated": 1794721550,
+   "size": 88619,
+   "views": 20,
+   "source": "text",
+   "ai_reason": "Server fixes specifically for Viewpoint-based DayZ RP server, implying ZB/VP dependency."
   },
   {
    "id": "3836862176",
