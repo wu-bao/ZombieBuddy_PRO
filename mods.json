@@ -1,9 +1,9 @@
 {
- "total": 1887,
+ "total": 1904,
  "counts": {
   "direct": 970,
   "deps": 295,
-  "text": 622
+  "text": 639
  },
  "mods": [
   {
@@ -1085,6 +1085,28 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3419026942",
+   "title": "ShaderZ",
+   "creator": "76561198040780708",
+   "preview": "https://images.steamusercontent.com/ugc/33315411538348202/1416C7557F6BD976CA98896A1DBC22F4B616BF24/",
+   "description": "Remove blurry effect from Project Zomboid B42 Also replace the ugly shaders for trees by a better one You may have to restart PZ completely to reload shaders on existing save. For any problem/question, feel free to contact me on ProjectZomboid Official Dis",
+   "tags": [
+    "QOL",
+    "Misc",
+    "Build 42"
+   ],
+   "subs": 30440,
+   "favs": 1400,
+   "subs_total": 110296,
+   "favs_total": 1870,
+   "created": 1738437157,
+   "updated": 1738437157,
+   "size": 583481,
+   "views": 71078,
+   "source": "text",
+   "ai_reason": "Shader replacement suggests ZB/VP is required."
+  },
+  {
    "id": "3301347278",
    "title": "Anime Shader",
    "creator": "76561198312717673",
@@ -2115,6 +2137,28 @@
    "depth": 1
   },
   {
+   "id": "3662265843",
+   "title": "Stab Bunker",
+   "creator": "76561198428324618",
+   "preview": "https://images.steamusercontent.com/ugc/10266764308721842720/302CF0AD60758EDB973B5F36B83A56AD6955DD4A/",
+   "description": "Located at the border of West Point and Valley Station, this is a small, single-use safe house bunker. If you use Viewpoint, please subscribe to this slope material fix patch: 3814451969. The link is below. Thanks to the author @kkauno. https://steamcommun",
+   "tags": [
+    "Build 42",
+    "building",
+    "Map"
+   ],
+   "subs": 27136,
+   "favs": 1539,
+   "subs_total": 58612,
+   "favs_total": 1779,
+   "created": 1770540516,
+   "updated": 1770540516,
+   "size": 2206802,
+   "views": 53814,
+   "source": "text",
+   "ai_reason": "Explicitly mentions Viewpoint, implying 3D rendering framework usage."
+  },
+  {
    "id": "3822754688",
    "title": "Vehicle Handling & Crash Physics (Project Viewpoint)",
    "creator": "76561199219786344",
@@ -2161,6 +2205,28 @@
    "children": 2,
    "direct": true,
    "via": "zombiebuddy"
+  },
+  {
+   "id": "3436658151",
+   "title": "ShaderZ Vivid",
+   "creator": "76561198040780708",
+   "preview": "https://images.steamusercontent.com/ugc/33317948939892781/1EB418F0725D5DD2F1B76C683B762A948F6F6DC8/",
+   "description": "Colors are as vivid as when zoom is disabled Effect is more visible at dawn Remove blurry effect from Project Zomboid B42 Also replace the ugly shaders for trees by a better one You may have to restart PZ completely to reload shaders on existing save. For",
+   "tags": [
+    "QOL",
+    "Misc",
+    "Build 42"
+   ],
+   "subs": 17269,
+   "favs": 1362,
+   "subs_total": 55672,
+   "favs_total": 1742,
+   "created": 1740868526,
+   "updated": 1741230245,
+   "size": 163351,
+   "views": 63838,
+   "source": "text",
+   "ai_reason": "Explicitly modifies shaders and rendering effects; clearly a ZB-dependent mod."
   },
   {
    "id": "3821610732",
@@ -3856,6 +3922,28 @@
    "ai_reason": "Real 3D water via Project Viewpoint; requires ZombieBuddy."
   },
   {
+   "id": "3812617481",
+   "title": "Simple Mod Check - ZombieBuddy Java Mod Verification",
+   "creator": "76561199820381906",
+   "preview": "https://images.steamusercontent.com/ugc/14324229534222319924/54421E4A74FB6E70C28C341DFD2B37C092AB5C93/",
+   "description": "Makes sure every player on your server runs ZombieBuddy and has every Java mod from your mod list loaded and unedited, so everyone plays with the same code. The server side is plain Lua: you do NOT need ZombieBuddy on the server, so it works on rented serv",
+   "tags": [
+    "Build 42",
+    "Misc",
+    "Multiplayer"
+   ],
+   "subs": 13899,
+   "favs": 256,
+   "subs_total": 25105,
+   "favs_total": 297,
+   "created": 1791036924,
+   "updated": 1791058704,
+   "size": 97082,
+   "views": 10709,
+   "source": "text",
+   "ai_reason": "Verifies ZB and Java mods are loaded on client."
+  },
+  {
    "id": "3814074009",
    "title": "Viewpoint Precision FIX",
    "creator": "76561198879376258",
@@ -4435,6 +4523,27 @@
    "views": 3639,
    "source": "text",
    "ai_reason": "Complements 3D camera of PZ3D/Viewpoint, requiring ZombieBuddy."
+  },
+  {
+   "id": "3419028761",
+   "title": "ShaderZ_WaterZ",
+   "creator": "76561198040780708",
+   "preview": "https://images.steamusercontent.com/ugc/33315411538354122/86DA0525E0205F6AF8DC28FF412A0A523DECDA79/",
+   "description": "New Water frag shaders to add a more realistic water to Project Zomboid This only affect the High Quality settings You may have to restart PZ completely to load the new shaders on an existing save. Reflects will change over time and will depends on weather",
+   "tags": [
+    "Misc",
+    "Build 42"
+   ],
+   "subs": 4553,
+   "favs": 391,
+   "subs_total": 20253,
+   "favs_total": 531,
+   "created": 1738437294,
+   "updated": 1738552879,
+   "size": 573173,
+   "views": 19390,
+   "source": "text",
+   "ai_reason": "Shader mods typically require ZombieBuddy/VP for custom rendering."
   },
   {
    "id": "3815225881",
@@ -5550,6 +5659,38 @@
    "ai_reason": "Viewpoint road lights, built on Viewpoint framework requiring ZombieBuddy"
   },
   {
+   "id": "3819451599",
+   "title": "Gyrocopters",
+   "creator": "76561198682498787",
+   "preview": "https://images.steamusercontent.com/ugc/10970237878485063392/E59ADF8B08959866EFE842889CF3FF04542E929E/",
+   "description": "GYROCOPTERS Some planks, scrap metal and an engine. What could go wrong? Two single seat gyrocopters for Build 42. Build your own from salvaged parts or find a factory model on a farm. Viewpoint is optional. https://images.steamusercontent.com/ugc/93098698",
+   "tags": [
+    "Build 42",
+    "Audio",
+    "Framework",
+    "Interface",
+    "Military",
+    "Misc",
+    "Models",
+    "Multiplayer",
+    "Realistic",
+    "Silly/Fun",
+    "Textures",
+    "Vehicles",
+    "WIP"
+   ],
+   "subs": 6361,
+   "favs": 367,
+   "subs_total": 14208,
+   "favs_total": 403,
+   "created": 1791942421,
+   "updated": 1792685699,
+   "size": 59300148,
+   "views": 9685,
+   "source": "text",
+   "ai_reason": "It is a 3D vehicle mod where Viewpoint (and thus ZB) is listed as an optional requirement."
+  },
+  {
    "id": "3818120333",
    "title": "Project Viewpoint Map Mod Furniture - Sprite Edition (works with 6244): Project Russia [B42.22.2][SP/MP]",
    "creator": "76561198798313334",
@@ -6489,6 +6630,30 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3819357845",
+   "title": "Civilian Transport Pack",
+   "creator": "76561197998657707",
+   "preview": "https://images.steamusercontent.com/ugc/16649967415335320221/3BA8F06F4BDCE9F337B89E25D9398E86979944D7/",
+   "description": "Standalone civilian transport mod for Project Zomboid Build 42. Includes RedChili bicycles, skateboards and kick scooters, riding animations, natural loot spawning and multiplayer support. No automatic item gifts or test spawners. Optional Viewpoint compat",
+   "tags": [
+    "Build 42",
+    "Models",
+    "Multiplayer",
+    "Silly/Fun",
+    "Vehicles"
+   ],
+   "subs": 4863,
+   "favs": 226,
+   "subs_total": 11673,
+   "favs_total": 253,
+   "created": 1791926871,
+   "updated": 1795623180,
+   "size": 36659683,
+   "views": 7202,
+   "source": "text",
+   "ai_reason": "It is a vehicle mod with optional Viewpoint compatibility, implying 3D rendering support via ZB."
+  },
+  {
    "id": "3838091936",
    "title": "ViewDoctor | Health Overhaul for Project Zomboid/Viewpoint",
    "creator": "76561198805477797",
@@ -7135,6 +7300,28 @@
    "children": 2,
    "direct": true,
    "via": "zombiebuddy"
+  },
+  {
+   "id": "3419027424",
+   "title": "ShaderZ_NoMoVisionCone",
+   "creator": "76561198040780708",
+   "preview": "https://images.steamusercontent.com/ugc/33315411538349651/F6EA600A6A20701FD65CC78C555F91698456B47E/",
+   "description": "Remove the unnecessary new cone vision effect (Do not grant 360 vision) You may have to restart PZ completely to reload shaders on existing save. For any problem/question, feel free to contact me on ProjectZomboid Official Discord https://discord.gg/theind",
+   "tags": [
+    "QOL",
+    "Misc",
+    "Build 42"
+   ],
+   "subs": 2487,
+   "favs": 268,
+   "subs_total": 10627,
+   "favs_total": 352,
+   "created": 1738437194,
+   "updated": 1738437194,
+   "size": 558113,
+   "views": 15416,
+   "source": "text",
+   "ai_reason": "Shader modification implies ZB/VP dependency for rendering hooks."
   },
   {
    "id": "3816311907",
@@ -9438,6 +9625,30 @@
    "depth": 1
   },
   {
+   "id": "3776055648",
+   "title": "Mixtape Megapack - New Music [B42]",
+   "creator": "76561198047365726",
+   "preview": "https://images.steamusercontent.com/ugc/13594571807314924388/ADD0B69BD1FAFB53E1A157950F3AEE44FC998B87/",
+   "description": "Mixtape Megapack - New Music A Build 42 Stable conversion and expansion of zerosumloop's True Music: Mixtape Megapack, rebuilt for Talismon's New Music framework. new music and subsequently this mixtape mod inherently work with Project Viewpoint. PLEASE EN",
+   "tags": [
+    "Build 42",
+    "Audio",
+    "Items",
+    "Multiplayer",
+    "Pop Culture"
+   ],
+   "subs": 4418,
+   "favs": 118,
+   "subs_total": 6824,
+   "favs_total": 133,
+   "created": 1785641451,
+   "updated": 1787696299,
+   "size": 1862638688,
+   "views": 3766,
+   "source": "text",
+   "ai_reason": "Description explicitly states it works with Project Viewpoint, which requires ZombieBuddy as a dependency."
+  },
+  {
    "id": "3832360617",
    "title": "Visible Wet",
    "creator": "76561198082741380",
@@ -10654,6 +10865,24 @@
    "direct": false,
    "via": "3842318650",
    "depth": 1
+  },
+  {
+   "id": "3830288079",
+   "title": "Keybind Hub [B42]",
+   "creator": "76561199225133584",
+   "preview": "https://images.steamusercontent.com/ugc/9727680500887410399/DDC17AE1AC78026DF8A08338A9047BB47BBF4DED/",
+   "description": "Keybind Hub Every key of the game and of your mods in one window: keyboard, mouse and controller. See what clashes, fix it in one click. Works in full vanilla: no other mod needed. It reads the base game, Project Viewpoint, Viewpoint Hands, Viewpoint Eyes",
+   "tags": [],
+   "subs": 3192,
+   "favs": 395,
+   "subs_total": 5154,
+   "favs_total": 434,
+   "created": 1793382663,
+   "updated": 1793382663,
+   "size": 10837761,
+   "views": 8503,
+   "source": "text",
+   "ai_reason": "Explicitly lists Project Viewpoint and Viewpoint Hands/Eyes as integrations."
   },
   {
    "id": "3810287484",
@@ -12098,6 +12327,26 @@
    "children": 1,
    "direct": true,
    "via": "zombiebuddy"
+  },
+  {
+   "id": "3803278326",
+   "title": "新的一天",
+   "creator": "76561198804213897",
+   "preview": "https://images.steamusercontent.com/ugc/13430527364134887174/9A72A1422355F5C0C6132ECBE8495563F3430390/",
+   "description": "新的一天 · 存活天数提示 每天日出时分，在屏幕正中央显示一次当前角色的存活天数。 功能 每天日出时分，屏幕中央淡入显示 DAY N，第二行显示日期、季节、天气 显示时刻随季节变化：夏天日出早、冬天日出晚（不想这样也可以固定成早上 6 点） 天数按当前角色计算：角色诞生的那天算第 1 天 死亡重生 / 换角色后，重新从第 1 天开始 错过日出才进游戏的话，会补显示一次，不会漏掉当天 自绘字形渲染，中英文数字高度统一，清晰锐利 主文本和副文本的语言可以分别设置，中英混排随你 提醒间隔可调：每天 / 每 3 天",
+   "tags": [
+    "Build 42"
+   ],
+   "subs": 2205,
+   "favs": 112,
+   "subs_total": 3515,
+   "favs_total": 132,
+   "created": 1789662350,
+   "updated": 1790086874,
+   "size": 2415047,
+   "views": 2072,
+   "source": "text",
+   "ai_reason": "Custom font rendering suggests potential hooking, but lacks explicit ZB mention."
   },
   {
    "id": "3845462726",
@@ -13574,6 +13823,27 @@
    "views": 219,
    "source": "text",
    "ai_reason": "Title includes [VP], built on ZombieBuddy"
+  },
+  {
+   "id": "3742551668",
+   "title": "[B42]少女与猫（Anime Girl）主题壁纸",
+   "creator": "76561198098746165",
+   "preview": "https://images.steamusercontent.com/ugc/11348729682638144499/309F929AEB84CF3BD7CBFAE83A67B8D3D97DFC9F/",
+   "description": "(!请注意只能启动一个自定义菜单模组!) B42.20起需要进行以下设置 游戏选项 -> 显示 -> 渲染和性能 -> 取消勾选\"视频效果\" 原模组: https://steamcommunity.com/sharedfiles/filedetails/?id=3121021823 ※我不会搞模组, 只是照抄了一下其他改界面模组的文件结构做了一下移植 一切功劳归原模组作者所有 Workshop ID: 3742551668 Mod ID: MainManu_AnimeGirlB42",
+   "tags": [
+    "Build 42",
+    "Interface"
+   ],
+   "subs": 1300,
+   "favs": 122,
+   "subs_total": 2480,
+   "favs_total": 139,
+   "created": 1781163690,
+   "updated": 1781165791,
+   "size": 7330424,
+   "views": 3801,
+   "source": "text",
+   "ai_reason": "Interface wallpaper; mentions toggling video effects but lacks clear ZB/VP confirmation."
   },
   {
    "id": "3827827224",
@@ -22275,6 +22545,27 @@
    "ai_reason": "Viewpoint compat pack; Viewpoint requires ZombieBuddy."
   },
   {
+   "id": "3756689820",
+   "title": "Custom Bag B42",
+   "creator": "76561198982560070",
+   "preview": "https://images.steamusercontent.com/ugc/14411087882806718742/821B51F4140E3798E1AC745D2CEAFE015C591904/",
+   "description": "Personal mod for personal dedicated server Its overpowered so dont install if you dont want to Using ZombieBuddy Crafting requirements: - Tailoring 5 - Leather Strips x25 - Ripped Sheets x30 - Thread x25 - Metal Bar x4 - Scrap Metal x8 - Scissors Workshop",
+   "tags": [
+    "Build 42",
+    "Items"
+   ],
+   "subs": 96,
+   "favs": 11,
+   "subs_total": 252,
+   "favs_total": 13,
+   "created": 1783070713,
+   "updated": 1783102576,
+   "size": 318784,
+   "views": 1175,
+   "source": "text",
+   "ai_reason": "Explicitly lists ZombieBuddy as a crafting requirement for this mod."
+  },
+  {
    "id": "3612089443",
    "title": "Knox Event Expanded NPC 繁體中文化",
    "creator": "76561198018767749",
@@ -26607,6 +26898,26 @@
    "children": 4,
    "direct": true,
    "via": "zombiebuddy"
+  },
+  {
+   "id": "3792766296",
+   "title": "Echoes Within | AI-Powered Survivor Voice",
+   "creator": "76561198199824861",
+   "preview": "https://images.steamusercontent.com/ugc/17338549998601310440/76B279AC6213DCB7DBADD6E0C1A9051C01EACF8B/",
+   "description": "Let your survivor be driven by an LLM with a first-person inner monologue: press T to type, press V to record a voice question, and your survivor replies in first person above their head. When you are idle they also talk to themselves based on the situatio",
+   "tags": [
+    "Build 42"
+   ],
+   "subs": 40,
+   "favs": 22,
+   "subs_total": 109,
+   "favs_total": 26,
+   "created": 1788093927,
+   "updated": 1788321392,
+   "size": 240441858,
+   "views": 756,
+   "source": "text",
+   "ai_reason": "AI voice and inner monologue feature hints at custom UI/rendering, but ZB requirement is not certain."
   },
   {
    "id": "3819445749",
@@ -31844,6 +32155,24 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3789976169",
+   "title": "BricksReShade",
+   "creator": "76561199579569193",
+   "preview": "https://images.steamusercontent.com/ugc/9551017081656624074/9B7A0173603E6DA2E083C4212FA426F165C5F2AE/",
+   "description": "A light and unobtrusive ReShade preset designed to enhance the atmosphere and visual clarity of Project Zomboid without compromising performance or gameplay ⚠️ NOTE REGARDING THE USER INTERFACE: Due to the way ReShade shaders handle screen depth and lighti",
+   "tags": [],
+   "subs": 20,
+   "favs": 6,
+   "subs_total": 43,
+   "favs_total": 6,
+   "created": 1787677960,
+   "updated": 1787748383,
+   "size": 153161,
+   "views": 462,
+   "source": "text",
+   "ai_reason": "ReShade preset enhances visuals but external shader framework; ZB dependency not explicitly confirmed or denied."
+  },
+  {
    "id": "3829271552",
    "title": "Eyes - Auto HUD Custom Hook [B42]",
    "creator": "76561198086898557",
@@ -34675,6 +35004,28 @@
    "ai_reason": "Shows claim borders in first/third person Viewpoint view, needs ZB."
   },
   {
+   "id": "3839714066",
+   "title": "DDJECX 第一人称射击中文补全",
+   "creator": "76561198448496042",
+   "preview": "https://images.steamusercontent.com/ugc/13303469028533055072/106333AB9ABA50ED9D187BF9C2D0CD56B203F955/",
+   "description": "补充 Viewpoint True Ballistics 等射击扩展的沙盒选项中文。ADS 和投掷设置的主要汉化仍由已有的老余汉化提供。本条目只是翻译，不会自动安装或启用弹道模组；不代表 True Ballistics 已兼容当前联机版本。 适配 B42.22；内容基于 2026-11-13 的本地汉化。请在游戏中选择简体中文。 Mod ID: LocalFPSCN",
+   "tags": [
+    "Build 42",
+    "Interface",
+    "Multiplayer"
+   ],
+   "subs": 17,
+   "favs": 3,
+   "subs_total": 23,
+   "favs_total": 3,
+   "created": 1794675311,
+   "updated": 1794675311,
+   "size": 3536,
+   "views": 117,
+   "source": "text",
+   "ai_reason": "Translates Viewpoint True Ballistics UI; requires VP, which requires ZombieBuddy."
+  },
+  {
    "id": "3840692088",
    "title": "ne_al_true_pack3",
    "creator": "76561199093286905",
@@ -36433,6 +36784,27 @@
    "views": 46,
    "source": "text",
    "ai_reason": "Renders Viewpoint shader fire flames, requires VP hence ZB."
+  },
+  {
+   "id": "3852697293",
+   "title": "VIEWPOINT: Point Blank",
+   "creator": "76561198967858382",
+   "preview": "https://images.steamusercontent.com/ugc/13643473745292258267/6BF4E3C22B156BDEAB05BC55A79CB8907DE85BE5/",
+   "description": "THIS MOD WORKS FOR BOTH FIRST PERSON AND THIRD PERSON OF VIWEWPOINT (also works without viewpoint) A combat focused mod where a single shot can eliminate a target if they are within the effective range. !! UNDERDEVELOPMENT WILL ADD SANDBOX OPTIONS SOON !!",
+   "tags": [
+    "Build 42",
+    "Weapons"
+   ],
+   "subs": 14,
+   "favs": 2,
+   "subs_total": 14,
+   "favs_total": 3,
+   "created": 1796693255,
+   "updated": 1796693255,
+   "size": 87583,
+   "views": 117,
+   "source": "text",
+   "ai_reason": "Title explicitly says 'VIEWPOINT', which requires ZombieBuddy. Text also confirms it works with Viewpoint."
   },
   {
    "id": "3847044463",
