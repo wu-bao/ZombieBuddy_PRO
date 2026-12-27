@@ -1,9 +1,9 @@
 {
- "total": 1904,
+ "total": 1912,
  "counts": {
   "direct": 970,
   "deps": 295,
-  "text": 639
+  "text": 647
  },
  "mods": [
   {
@@ -1270,6 +1270,29 @@
    "children": 2,
    "direct": true,
    "via": "zombiebuddy"
+  },
+  {
+   "id": "3780806520",
+   "title": "Todds mods: Multi purpose item rack",
+   "creator": "76561197961614308",
+   "preview": "https://images.steamusercontent.com/ugc/10549856666315155028/DED40BC798640A8A8A60ACC5EFE99CF1E7BB0E9D/",
+   "description": "A wall-mounted rack that remembers exactly where you place your items. Project viewpoint compatibility mod now available here: https://steamcommunity.com/sharedfiles/filedetails/?id=3822607546 https://i.postimg.cc/yN6FG04T/3581012563-preview-download-ezgif",
+   "tags": [
+    "Build 42",
+    "Misc",
+    "Multiplayer",
+    "QOL"
+   ],
+   "subs": 63303,
+   "favs": 2394,
+   "subs_total": 95361,
+   "favs_total": 2694,
+   "created": 1786320543,
+   "updated": 1793996342,
+   "size": 202433,
+   "views": 78649,
+   "source": "text",
+   "ai_reason": "Explicitly links to Project Viewpoint, requiring ZB."
   },
   {
    "id": "3813760573",
@@ -19770,6 +19793,26 @@
    "depth": 1
   },
   {
+   "id": "3790895726",
+   "title": "LimitRender - 物品图标渲染限制 | 性能优化",
+   "creator": "76561199091041842",
+   "preview": "https://images.steamusercontent.com/ugc/10489117049186841627/51D7EB9D45C787B1F1B568AA51C8570ABA97C61C/",
+   "description": "限制每个物品堆叠在物品栏中渲染的图标数量，显著提升打开大型容器时的游戏性能。纯客户端MOD，兼容所有原版和模组物品。 原版游戏在打开包含大量物品的容器时，会尝试渲染每一个物品图标，导致严重卡顿。例如装有5000根香烟的箱子，帧数可能骤降到10 FPS。 本MOD通过将每个物品堆叠的渲染数量限制为10个，从根本上解决此问题。超出限制的物品仍然存在，只是不渲染图标以节省性能。物品的名称、数量、状态信息不受影响，所有功能正常使用。 【性能提升】 - 1000物品堆叠转移：10 FPS → 60 FPS - 大型仓",
+   "tags": [
+    "Build 42"
+   ],
+   "subs": 266,
+   "favs": 23,
+   "subs_total": 465,
+   "favs_total": 26,
+   "created": 1787829172,
+   "updated": 1787829172,
+   "size": 1368,
+   "views": 228,
+   "source": "text",
+   "ai_reason": "Render restriction hints at ZB usage, but not explicitly confirmed in text."
+  },
+  {
    "id": "3815063579",
    "title": "Blood FX for Viewpoint - 简繁中文汉化",
    "creator": "76561198036732316",
@@ -25275,6 +25318,27 @@
    "depth": 1
   },
   {
+   "id": "3831503504",
+   "title": "[B42] Lockpicking Skill - Existing Character Fix",
+   "creator": "76561198015927126",
+   "preview": "https://images.steamusercontent.com/ugc/17225317010311046156/753EB21F664D08069A9AE7FF7226ACE85A86FF09/",
+   "description": "Compatibility review — 17 November 2026 / Проверка совместимости — 17 ноября 2026 Local release files reviewed for Build 42.22.2 and Viewpoint 0.1.7. An in-game retest after the latest upstream updates is pending. Локальные файлы релиза проверены для Build",
+   "tags": [
+    "Build 42",
+    "Interface"
+   ],
+   "subs": 74,
+   "favs": 2,
+   "subs_total": 150,
+   "favs_total": 2,
+   "created": 1793525695,
+   "updated": 1793525695,
+   "size": 35234,
+   "views": 84,
+   "source": "text",
+   "ai_reason": "Requires Viewpoint 0.1.7, which depends on ZombieBuddy."
+  },
+  {
    "id": "3850769567",
    "title": "Aza's Infinite Generator",
    "creator": "76561198039490063",
@@ -30296,6 +30360,29 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3834677064",
+   "title": "No Double Doses - Drug Mods Dedupe [B42]",
+   "creator": "76561198281527276",
+   "preview": "https://images.steamusercontent.com/ugc/12870092684080976745/9C7B619FEBC7137D054A58E59E1F0C63813DA3D3/",
+   "description": "Running DrugTime 89, N&C's Narcotics and Blazed & Confused together? You end up with the same drugs 2 or 3 times over: three kinds of weed, three painkillers, loot tables stuffed with duplicates. This keeps one of each. Works with Project Viewpoint (1st an",
+   "tags": [
+    "Build 42",
+    "Balance",
+    "Multiplayer",
+    "QOL"
+   ],
+   "subs": 45,
+   "favs": 4,
+   "subs_total": 63,
+   "favs_total": 4,
+   "created": 1793972030,
+   "updated": 1794120271,
+   "size": 166421,
+   "views": 198,
+   "source": "text",
+   "ai_reason": "Mentions working with Project Viewpoint but doesn't explicitly require it."
+  },
+  {
    "id": "3828206189",
    "title": "True_Custom_Models",
    "creator": "76561199093286905",
@@ -34562,6 +34649,27 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3827270184",
+   "title": "V Menu Drag Select",
+   "creator": "76561198296345262",
+   "preview": "https://images.steamusercontent.com/ugc/15703775841277304680/04F83806766C36C859C6900F174F7F37194B9D7C/",
+   "description": "Pick from the V menu in one motion. Hold V, drag the mouse onto an option and let go. - First-person mods (Project Viewpoint): REQUIREMENTS Project Zomboid Build 42.21 or newer. No other mods needed. COMPATIBILITY - Client-side only. Safe to add to or remo",
+   "tags": [
+    "Build 42",
+    "Interface"
+   ],
+   "subs": 13,
+   "favs": 0,
+   "subs_total": 26,
+   "favs_total": 0,
+   "created": 1792958198,
+   "updated": 1792982212,
+   "size": 61603,
+   "views": 104,
+   "source": "text",
+   "ai_reason": "Lists Project Viewpoint as a requirement for the first-person functionality."
+  },
+  {
    "id": "3820812014",
    "title": "VP Sway for Shoot to Thrill",
    "creator": "76561198082325534",
@@ -35914,6 +36022,26 @@
    "via": "zombiebuddy"
   },
   {
+   "id": "3830782416",
+   "title": "Survivor Extraction Tales Ep1",
+   "creator": "76561198025563169",
+   "preview": "https://images.steamusercontent.com/ugc/13035122007752919080/532B3F040828D3A62B58D374626449C73F8D8E78/",
+   "description": "Story Extraction quest for Build 42! Works in Solo and Multiplayer. Works with project Viewpoint, even adds a handy compass for the objectives. You went looking for your brother after the outbreak only to find the house trashed and he and his family gone!",
+   "tags": [
+    "Build 42"
+   ],
+   "subs": 8,
+   "favs": 2,
+   "subs_total": 18,
+   "favs_total": 2,
+   "created": 1793446329,
+   "updated": 1793654574,
+   "size": 192167,
+   "views": 120,
+   "source": "text",
+   "ai_reason": "Works with Project Viewpoint and adds a 3D compass."
+  },
+  {
    "id": "3834680700",
    "title": "Turn Left at the Horde - 1993 Car GPS [B42 | Viewpoint]",
    "creator": "76561198281527276",
@@ -36247,6 +36375,27 @@
    "direct": false,
    "via": "3819166046",
    "depth": 1
+  },
+  {
+   "id": "3830487079",
+   "title": "Fix: No-Aim Forward-Right Strafe",
+   "creator": "76561198084833718",
+   "preview": "https://images.steamusercontent.com/ugc/12462911605827412798/E22C61F23645B72656B8986CA3C9676CFC63429A/",
+   "description": "Fixes the vanilla Bob_WalkNoAim1Hand_DiagR animation, whose root motion moves forward-left instead of forward-right. Visible as W+D walking left when strafing without aiming (unarmed or one-handed), e.g. with Viewpoint's Strafe movement. Only the Translati",
+   "tags": [
+    "Build 42",
+    "Misc"
+   ],
+   "subs": 8,
+   "favs": 2,
+   "subs_total": 15,
+   "favs_total": 2,
+   "created": 1793404091,
+   "updated": 1793404091,
+   "size": 209808,
+   "views": 82,
+   "source": "text",
+   "ai_reason": "Fixes vanilla animation, but references Viewpoint strafe movement."
   },
   {
    "id": "3848749816",
@@ -41142,6 +41291,28 @@
    "views": 32,
    "source": "text",
    "ai_reason": "Mod ID contains 'Viewpoint', indicating reliance on the VP framework."
+  },
+  {
+   "id": "3850172520",
+   "title": "No Cargo Van",
+   "creator": "76561198260302447",
+   "preview": "https://images.steamusercontent.com/ugc/18373670002913251454/48676E5E1F301DEF50ECB5486B8197B639E94E0F/",
+   "description": "Убирает из спавна Franklin New Valuline Cargo Van и его XL-версию из Motorious Zone (fhq92EconolinePanel, fhq92EconolineXLPanel). С Project Viewpoint у них сломан салон. Уже заспавненные фургоны не удаляются - мод действует на новые чанки / новый мир. Оста",
+   "tags": [
+    "Build 42",
+    "Multiplayer",
+    "Vehicles"
+   ],
+   "subs": 2,
+   "favs": 0,
+   "subs_total": 2,
+   "favs_total": 0,
+   "created": 1796315553,
+   "updated": 1796315553,
+   "size": 89211,
+   "views": 25,
+   "source": "text",
+   "ai_reason": "Mentions Project Viewpoint breaking vehicle interiors, but does not explicitly require ZB/VP for function."
   },
   {
    "id": "3837404077",
